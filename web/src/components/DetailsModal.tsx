@@ -13,7 +13,7 @@ import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLink
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
-import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, IconSearch, LogoImdb, LogoTmdb } from "./Icons";
+import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
   mediaId: number;
@@ -500,97 +500,92 @@ export function DetailsModal({
                     <h2 className="detail-hero__title">{detail.title}</h2>
                   )}
                   <div className="detail-actions detail-actions--desktop">
-                    <button className="btn btn--play" onClick={playMovieOrNext}>
-                      <IconPlay />
-                      {detail.kind === "show" && detail.nextEpisode
-                        ? t("details.playEp", { s: detail.nextEpisode.seasonNumber, e: detail.nextEpisode.episodeNumber })
-                        : detail.progress && !detail.progress.completed && detail.progress.positionSec > 5
-                          ? t("common.resume")
-                          : t("common.watch")}
-                    </button>
+                    <div className="detail-actions__primary">
+                      <button className="btn btn--play btn--detail-main" onClick={playMovieOrNext}>
+                        <IconPlay />
+                        {detail.kind === "show" && detail.nextEpisode
+                          ? t("details.playEp", { s: detail.nextEpisode.seasonNumber, e: detail.nextEpisode.episodeNumber })
+                          : detail.progress && !detail.progress.completed && detail.progress.positionSec > 5
+                            ? t("common.resume")
+                            : t("common.watch")}
+                      </button>
 
-                    {nativeLinks && (
-                      <div className="dropdown">
-                        <button
-                          className="btn btn--secondary"
-                          onClick={() => setNativeMenuOpen((o) => !o)}
-                        >
-                          <IconExternal /> {t("common.nativePlayer")}
+                      {nativeLinks && (
+                        <div className="dropdown">
+                          <button
+                            className="btn btn--secondary btn--detail-sec"
+                            onClick={() => setNativeMenuOpen((o) => !o)}
+                          >
+                            <IconExternal size={15} /> {t("common.nativePlayer")}
+                          </button>
+                          {nativeMenuOpen && (
+                            <div className="dropdown-menu">
+                              <button
+                                className="dropdown-item"
+                                onClick={() => {
+                                  setNativeMenuOpen(false);
+                                  onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId);
+                                }}
+                              >
+                                <span>{t("native.openOnPc")}</span>
+                                <small>Windows / MPV / VLC</small>
+                              </button>
+                              <a className="dropdown-item" href={nativeLinks.androidIntentUrl} onClick={() => setNativeMenuOpen(false)}>
+                                <span>{t("native.openAndroid")}</span>
+                                <small>VLC / MX / Nova</small>
+                              </a>
+                              <a className="dropdown-item" href={nativeLinks.vlcUrl} onClick={() => setNativeMenuOpen(false)}>
+                                <span>{t("native.openVlc")}</span>
+                                <small>vlc://</small>
+                              </a>
+                              <a className="dropdown-item" href={nativeLinks.infuseUrl} onClick={() => setNativeMenuOpen(false)}>
+                                <span>{t("native.openInfuse")}</span>
+                                <small>infuse://</small>
+                              </a>
+                              <a className="dropdown-item" href={nativeLinks.m3uUrl} onClick={() => setNativeMenuOpen(false)}>
+                                <span>{t("native.downloadM3u")}</span>
+                                <small>LAN</small>
+                              </a>
+                              <button className="dropdown-item" onClick={copyStreamUrl}>
+                                <span>{t("native.copyUrl")}</span>
+                                <small>HTTP 206</small>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {detail.trailerYoutubeId && (
+                        <button className="btn btn--ghost btn--detail-sec" onClick={() => setShowTrailer(true)}>
+                          {t("details.trailer")}
                         </button>
-                        {nativeMenuOpen && (
-                          <div className="dropdown-menu">
-                            <button
-                              className="dropdown-item"
-                              onClick={() => {
-                                setNativeMenuOpen(false);
-                                onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId);
-                              }}
-                            >
-                              <span>{t("native.openOnPc")}</span>
-                              <small>Windows / MPV / VLC</small>
-                            </button>
-                            <a className="dropdown-item" href={nativeLinks.androidIntentUrl} onClick={() => setNativeMenuOpen(false)}>
-                              <span>{t("native.openAndroid")}</span>
-                              <small>VLC / MX / Nova</small>
-                            </a>
-                            <a className="dropdown-item" href={nativeLinks.vlcUrl} onClick={() => setNativeMenuOpen(false)}>
-                              <span>{t("native.openVlc")}</span>
-                              <small>vlc://</small>
-                            </a>
-                            <a className="dropdown-item" href={nativeLinks.infuseUrl} onClick={() => setNativeMenuOpen(false)}>
-                              <span>{t("native.openInfuse")}</span>
-                              <small>infuse://</small>
-                            </a>
-                            <a className="dropdown-item" href={nativeLinks.m3uUrl} onClick={() => setNativeMenuOpen(false)}>
-                              <span>{t("native.downloadM3u")}</span>
-                              <small>LAN</small>
-                            </a>
-                            <button className="dropdown-item" onClick={copyStreamUrl}>
-                              <span>{t("native.copyUrl")}</span>
-                              <small>HTTP 206</small>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
 
-                    <button
-                      className="icon-btn"
-                      style={{ width: 42, height: 42 }}
-                      title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
-                      onClick={async () => {
-                        await onToggleWatchlist(detail.id);
-                        await load();
-                      }}
-                    >
-                      {detail.inWatchlist ? <IconCheck /> : <IconPlus />}
-                    </button>
-
-                    {targetOwnerId > 0 && (
+                    <div className="detail-actions__toggles">
                       <button
-                        className="btn btn--ghost btn--sm"
-                        onClick={toggleWatched}
-                        title={t("details.markWatched")}
+                        className={`icon-btn detail-circle-btn ${detail.inWatchlist ? "icon-btn--active" : ""}`}
+                        title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                        aria-label={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                        onClick={async () => {
+                          await onToggleWatchlist(detail.id);
+                          await load();
+                        }}
                       >
-                        <IconCheck size={15} />
-                        {movieCompleted ? t("details.watched") : t("details.markWatched")}
+                        {detail.inWatchlist ? <IconCheck size={18} /> : <IconPlus size={18} />}
                       </button>
-                    )}
 
-                    {detail.trailerYoutubeId && (
-                      <button className="btn btn--ghost btn--sm" onClick={() => setShowTrailer(true)}>
-                        {t("details.trailer")}
-                      </button>
-                    )}
-
-                    <button
-                      className="btn btn--ghost btn--sm"
-                      onClick={() => onOpenTmdb(detail)}
-                      title={t("details.identifyTmdbTitle")}
-                      aria-label={t("details.identifyTmdbTitle")}
-                    >
-                      <IconSearch size={14} /> {t("details.identify")}
-                    </button>
+                      {targetOwnerId > 0 && (
+                        <button
+                          className={`icon-btn detail-circle-btn ${movieCompleted ? "icon-btn--watched" : ""}`}
+                          onClick={toggleWatched}
+                          title={movieCompleted ? t("details.watched") : t("details.markWatched")}
+                          aria-label={movieCompleted ? t("details.watched") : t("details.markWatched")}
+                        >
+                          <IconEye size={18} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   </div>
                 </div>
@@ -658,24 +653,10 @@ export function DetailsModal({
                   {nativeLinks && (
                     <button
                       className="btn btn--secondary btn--sm"
+                      style={{ flex: 1 }}
                       onClick={() => onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId)}
                     >
                       <IconExternal size={14} /> {t("common.nativePlayer")}
-                    </button>
-                  )}
-                  <button
-                    className="icon-btn detail-mobile-icon-btn"
-                    title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
-                    onClick={async () => {
-                      await onToggleWatchlist(detail.id);
-                      await load();
-                    }}
-                  >
-                    {detail.inWatchlist ? <IconCheck size={16} /> : <IconPlus size={16} />}
-                  </button>
-                  {targetOwnerId > 0 && (
-                    <button className="btn btn--ghost btn--sm" onClick={toggleWatched}>
-                      <IconCheck size={14} /> {movieCompleted ? t("details.watched") : t("details.markWatched")}
                     </button>
                   )}
                   {detail.trailerYoutubeId && (
@@ -684,13 +665,26 @@ export function DetailsModal({
                     </button>
                   )}
                   <button
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => onOpenTmdb(detail)}
-                    title={t("details.identifyTmdbTitle")}
-                    aria-label={t("details.identifyTmdbTitle")}
+                    className={`icon-btn detail-mobile-icon-btn ${detail.inWatchlist ? "icon-btn--active" : ""}`}
+                    title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                    aria-label={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                    onClick={async () => {
+                      await onToggleWatchlist(detail.id);
+                      await load();
+                    }}
                   >
-                    <IconSearch size={14} /> {t("details.identify")}
+                    {detail.inWatchlist ? <IconCheck size={17} /> : <IconPlus size={17} />}
                   </button>
+                  {targetOwnerId > 0 && (
+                    <button
+                      className={`icon-btn detail-mobile-icon-btn ${movieCompleted ? "icon-btn--watched" : ""}`}
+                      onClick={toggleWatched}
+                      title={movieCompleted ? t("details.watched") : t("details.markWatched")}
+                      aria-label={movieCompleted ? t("details.watched") : t("details.markWatched")}
+                    >
+                      <IconEye size={17} />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -714,7 +708,6 @@ export function DetailsModal({
                               ({formatVoteCount(detail.imdbVotes)})
                             </small>
                           ) : null}
-                          <IconExternal size={11} />
                         </a>
                       ) : (
                         <span className="rating-pill rating-pill--imdb">
@@ -738,7 +731,6 @@ export function DetailsModal({
                         >
                           <LogoTmdb height={10} />
                           {detail.rating ? <strong>{detail.rating.toFixed(1)}</strong> : null}
-                          <IconExternal size={11} />
                         </a>
                       ) : (
                         <span className="rating-pill rating-pill--tmdb">
@@ -833,6 +825,15 @@ export function DetailsModal({
                       </div>
                     </div>
                   )}
+                  <button
+                    type="button"
+                    className="detail-meta-action"
+                    onClick={() => onOpenTmdb(detail)}
+                    title={t("details.identifyTmdbTitle")}
+                  >
+                    <IconSearch size={13} />
+                    <span>{t("details.identifyMeta")}</span>
+                  </button>
                 </aside>
               </div>
 

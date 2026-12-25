@@ -126,6 +126,7 @@ export const ptBR: Translations = {
   "details.unmarkedWatched": "Marcado como não assistido.",
   "details.identifyTmdb": "TMDB",
   "details.identify": "Identificar",
+  "details.identifyMeta": "Identificar metadados",
   "details.identifyTmdbTitle": "Identificar metadados no TMDB",
   "details.openImdb": "Abrir no IMDb",
   "details.openTmdb": "Abrir no TMDB",
