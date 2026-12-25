@@ -838,6 +838,8 @@
 
 /* Catalog Poster Grid */
 .catalog {
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: calc(var(--nav-height) + var(--sat) + 28px) max(var(--gutter), var(--sar)) calc(80px + var(--sab)) max(var(--gutter), var(--sal));
 }
 
@@ -1219,6 +1221,7 @@
     gap: 10px;
     z-index: 28;
     pointer-events: none;
+    transform: translate3d(0, 0, 0);
   }
   .mobile-tabbar--ios-liquid {
     display: flex;

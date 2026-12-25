@@ -40,6 +40,9 @@
 html {
   margin: 0;
   padding: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   background: var(--bg-main);
   color: var(--text-primary);
 }
@@ -48,6 +51,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   background: var(--bg-main);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -58,6 +63,7 @@ body {
 
 #root {
   min-height: 100%;
+  min-height: 100dvh;
   overflow-x: clip;
 }
 

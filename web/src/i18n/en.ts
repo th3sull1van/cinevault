@@ -123,6 +123,7 @@ export const en = {
   "details.markedWatched": "Marked as watched!",
   "details.unmarkedWatched": "Marked as unwatched.",
   "details.identifyTmdb": "TMDB",
+  "details.identify": "Identify",
   "details.identifyTmdbTitle": "Identify metadata on TMDB",
   "details.openImdb": "Open on IMDb",
   "details.openTmdb": "Open on TMDB",

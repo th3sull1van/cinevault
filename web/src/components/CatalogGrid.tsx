@@ -20,6 +20,7 @@ interface CatalogGridProps {
   hiddenCardKey?: string | null;
   cleanArt?: boolean;
   logoLang?: string;
+  loading?: boolean;
   showFilters?: boolean;
   onGenreChange: (g: string) => void;
   onSortChange: (s: "recent" | "title" | "rating" | "year") => void;
@@ -37,6 +38,7 @@ export function CatalogGrid({
   hiddenCardKey,
   cleanArt = true,
   logoLang,
+  loading = false,
   showFilters = true,
   onGenreChange,
   onSortChange,
@@ -52,9 +54,11 @@ export function CatalogGrid({
       <div className="catalog__header">
         <h1 className="catalog__title">
           {title}{" "}
-          <span style={{ fontSize: "0.95rem", color: "var(--text-muted)", fontWeight: 500 }}>
-            ({items.length})
-          </span>
+          {!loading && (
+            <span style={{ fontSize: "0.95rem", color: "var(--text-muted)", fontWeight: 500 }}>
+              ({items.length})
+            </span>
+          )}
         </h1>
         {showFilters && (
           <div className="catalog__controls">
@@ -84,7 +88,9 @@ export function CatalogGrid({
         )}
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <div className="empty-state">{t("common.loading")}</div>
+      ) : items.length === 0 ? (
         <div className="empty-state">{t("catalog.emptyDefault")}</div>
       ) : gridMode === "clean-16x9" ? (
         <div className="catalog-grid--clean">

@@ -13,7 +13,7 @@ import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLink
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
-import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, LogoImdb, LogoTmdb } from "./Icons";
+import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, IconSearch, LogoImdb, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
   mediaId: number;
@@ -122,6 +122,7 @@ export function DetailsModal({
   const [nativeMenuOpen, setNativeMenuOpen] = useState(false);
   const [posterLightbox, setPosterLightbox] = useState(false);
   const [previewLogoLang, setPreviewLogoLang] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState(false);
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
 
   useEffect(() => {
@@ -129,6 +130,10 @@ export function DetailsModal({
   }, [kind, id]);
 
   const activeLogoLang = previewLogoLang ?? logoLang ?? locale;
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [kind, id, activeLogoLang]);
   const [probedSubs, setProbedSubs] = useState<SubtitleTrack[] | null>(null);
 
   const applyDetail = useCallback((d: MediaDetail) => {
@@ -484,11 +489,12 @@ export function DetailsModal({
                     </button>
                   )}
                   <div className="detail-hero__main">
-                  {detail.hasLogo ? (
+                  {detail.hasLogo && !logoError ? (
                     <img
                       className="detail-hero__logo"
                       src={imageUrl(detail.kind, detail.id, "logo", 600, activeLogoLang)}
                       alt={detail.title}
+                      onError={() => setLogoError(true)}
                     />
                   ) : (
                     <h2 className="detail-hero__title">{detail.title}</h2>
@@ -578,12 +584,12 @@ export function DetailsModal({
                     )}
 
                     <button
-                      className="btn btn--ghost btn--sm btn--tmdb-brand"
+                      className="btn btn--ghost btn--sm"
                       onClick={() => onOpenTmdb(detail)}
                       title={t("details.identifyTmdbTitle")}
                       aria-label={t("details.identifyTmdbTitle")}
                     >
-                      <LogoTmdb height={11} />
+                      <IconSearch size={14} /> {t("details.identify")}
                     </button>
                   </div>
                   </div>
@@ -596,6 +602,49 @@ export function DetailsModal({
         <div className={`detail-body morph-body ${isContentVisible ? "morph-body--in" : ""}`}>
           {detail && (
             <>
+              <div className="detail-mobile-header">
+                {detail.hasPoster && (
+                  <button
+                    type="button"
+                    className="detail-hero__poster-btn detail-mobile-header__poster"
+                    onClick={() => setPosterLightbox(true)}
+                    title={t("details.viewPoster")}
+                    aria-label={t("details.viewPoster")}
+                  >
+                    <img
+                      className="detail-hero__poster"
+                      src={imageUrl(detail.kind, detail.id, "poster", 360)}
+                      alt={detail.title}
+                      decoding="async"
+                    />
+                  </button>
+                )}
+                <div className="detail-mobile-header__info">
+                  {detail.hasLogo && !logoError ? (
+                    <img
+                      className="detail-mobile-header__logo"
+                      src={imageUrl(detail.kind, detail.id, "logo", 480, activeLogoLang)}
+                      alt={detail.title}
+                      onError={() => setLogoError(true)}
+                    />
+                  ) : (
+                    <h2 className="detail-mobile-header__title">{detail.title}</h2>
+                  )}
+                  <div className="detail-facts">
+                    {detail.year && <span>{detail.year}</span>}
+                    {badge && (
+                      <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+                        {badge.label}
+                      </span>
+                    )}
+                    {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
+                    {detail.kind === "show" && detail.seasons.length > 0 && (
+                      <span>{t("common.season", { n: detail.seasons.length })}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="detail-actions--mobile">
                 <button className="btn btn--play" onClick={playMovieOrNext}>
                   <IconPlay />
@@ -605,25 +654,24 @@ export function DetailsModal({
                       ? t("common.resume")
                       : t("common.watch")}
                 </button>
-                <div className="row-inline" style={{ justifyContent: "space-between", gap: 8 }}>
+                <div className="detail-mobile-secondary">
                   {nativeLinks && (
                     <button
                       className="btn btn--secondary btn--sm"
-                      style={{ flex: 1 }}
                       onClick={() => onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId)}
                     >
                       <IconExternal size={14} /> {t("common.nativePlayer")}
                     </button>
                   )}
                   <button
-                    className="icon-btn"
+                    className="icon-btn detail-mobile-icon-btn"
                     title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
                     onClick={async () => {
                       await onToggleWatchlist(detail.id);
                       await load();
                     }}
                   >
-                    {detail.inWatchlist ? <IconCheck /> : <IconPlus />}
+                    {detail.inWatchlist ? <IconCheck size={16} /> : <IconPlus size={16} />}
                   </button>
                   {targetOwnerId > 0 && (
                     <button className="btn btn--ghost btn--sm" onClick={toggleWatched}>
@@ -636,12 +684,12 @@ export function DetailsModal({
                     </button>
                   )}
                   <button
-                    className="btn btn--ghost btn--sm btn--tmdb-brand"
+                    className="btn btn--ghost btn--sm"
                     onClick={() => onOpenTmdb(detail)}
                     title={t("details.identifyTmdbTitle")}
                     aria-label={t("details.identifyTmdbTitle")}
                   >
-                    <LogoTmdb height={11} />
+                    <IconSearch size={14} /> {t("details.identify")}
                   </button>
                 </div>
               </div>
@@ -649,6 +697,7 @@ export function DetailsModal({
               <div className="detail-grid">
                 <div>
                   <div className="detail-meta">
+                    <div className="detail-ratings">
                     {(detail.imdbRating || imdbUrl) &&
                       (imdbUrl ? (
                         <a
@@ -698,6 +747,8 @@ export function DetailsModal({
                         </span>
                       ))}
                     {detail.criticRating ? <span>{Math.round(detail.criticRating)}%</span> : null}
+                    </div>
+                    <div className="detail-facts detail-facts--desktop">
                     {detail.year && <span>{detail.year}</span>}
                     {badge && (
                       <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
@@ -708,6 +759,7 @@ export function DetailsModal({
                     {detail.kind === "show" && detail.seasons.length > 0 && (
                       <span>{t("common.season", { n: detail.seasons.length })}</span>
                     )}
+                    </div>
                   </div>
 
                   {detail.tagline && (

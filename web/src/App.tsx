@@ -55,6 +55,8 @@ export function App() {
 
   const [homeData, setHomeData] = useState<HomeData | null>(null);
   const [catalogItems, setCatalogItems] = useState<MediaItem[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const catalogReqIdRef = useRef(0);
 
   const [detailTarget, setDetailTarget] = useState<{
     kind: MediaKind;
@@ -118,16 +120,26 @@ export function App() {
   const loadCatalog = useCallback(async () => {
     if (!activeProfile) return;
     if (tab === "home" && !searchQuery.trim()) return;
-    const list = await api.queryLibrary({
-      profileId: activeProfile.id,
-      kind: searchQuery.trim() ? undefined : tab === "movies" ? "movie" : tab === "shows" ? "show" : undefined,
-      watchlist: !searchQuery.trim() && tab === "watchlist",
-      genre: selectedGenre || undefined,
-      q: searchQuery.trim() || undefined,
-      sort,
-    });
-    setCatalogItems(list);
-  }, [activeProfile, tab, searchQuery, selectedGenre, sort]);
+    const reqId = ++catalogReqIdRef.current;
+    setCatalogLoading(true);
+    try {
+      const list = await api.queryLibrary({
+        profileId: activeProfile.id,
+        kind: searchQuery.trim() ? undefined : tab === "movies" ? "movie" : tab === "shows" ? "show" : undefined,
+        watchlist: !searchQuery.trim() && tab === "watchlist",
+        genre: selectedGenre || undefined,
+        q: searchQuery.trim() || undefined,
+        sort,
+      });
+      if (catalogReqIdRef.current !== reqId) return;
+      setCatalogItems(list);
+    } catch (err) {
+      if (catalogReqIdRef.current !== reqId) return;
+      showToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+    } finally {
+      if (catalogReqIdRef.current === reqId) setCatalogLoading(false);
+    }
+  }, [activeProfile, tab, searchQuery, selectedGenre, sort, showToast, t]);
 
   useEffect(() => {
     void loadHome();
@@ -386,10 +398,14 @@ export function App() {
         profile={activeProfile}
         scanStatus={scanStatus}
         tmdbStatus={tmdbStatus}
-        onTabChange={(t) => {
-          setTab(t);
+        onTabChange={(nextTab) => {
+          setTab(nextTab);
           setSelectedGenre("");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (nextTab !== "home") {
+            setCatalogItems([]);
+            setCatalogLoading(true);
+          }
+          window.scrollTo(0, 0);
         }}
         onSearchChange={setSearchQuery}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -509,6 +525,7 @@ export function App() {
           genres={homeData?.genres ?? []}
           selectedGenre={selectedGenre}
           sort={sort}
+          loading={catalogLoading}
           showFilters={!isSearching}
           hiddenCardKey={detailTarget?.cardKey ?? null}
           cleanArt={cleanArt}

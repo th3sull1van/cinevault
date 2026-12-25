@@ -87,4 +87,17 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(posterBtn).not.toMatch(/will-change/);
     expect(lightbox).not.toMatch(/backdrop-filter/);
   });
+
+  test("keeps full viewport min-height on catalog tabs for iOS dock stability and natural logo sizing", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const catalog = layout.match(/\.catalog\s*\{([^}]*)\}/)?.[1] ?? "";
+    const heroLogo = modals.match(/\.detail-hero__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+
+    expect(tokens).toMatch(/min-height\s*:\s*100dvh/);
+    expect(catalog).toMatch(/min-height\s*:\s*100dvh/);
+    expect(heroLogo).toMatch(/width\s*:\s*auto/);
+    expect(heroLogo).toMatch(/height\s*:\s*auto/);
+  });
 });
