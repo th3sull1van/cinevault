@@ -176,6 +176,39 @@ export function App() {
     [activeProfile, loadHome, loadCatalog, showToast],
   );
 
+  const handleOpenMediaDetails = useCallback((item: MediaItem, meta?: CardOpenMeta) => {
+    setDetailTarget({
+      kind: item.kind,
+      id: item.id,
+      initialItem: meta?.initialItem ?? item,
+      originRect: meta?.originRect,
+      cardKey: meta?.cardKey,
+      cardSlot: meta?.cardSlot,
+    });
+  }, []);
+
+  const handleOpenContinueDetails = useCallback(
+    (kind: MediaKind, id: number, meta?: CardOpenMeta) => {
+      setDetailTarget({
+        kind,
+        id,
+        originRect: meta?.originRect,
+        cardKey: meta?.cardKey,
+        cardSlot: meta?.cardSlot,
+      });
+    },
+    [],
+  );
+
+  const handleRemoveContinue = useCallback(
+    async (e: ContinueWatchingItem) => {
+      if (!activeProfile) return;
+      await api.removeProgress(activeProfile.id, e.ownerKind, e.ownerId);
+      void loadHome();
+    },
+    [activeProfile, loadHome],
+  );
+
   const handlePlayNativeHost = useCallback(
     async (ownerKind: OwnerKind, ownerId: number, title: string, defaultSubId?: number | null) => {
       if (!isLocalHostClient()) {
@@ -366,21 +399,10 @@ export function App() {
                     key={`${entry.ownerKind}-${entry.ownerId}`}
                     entry={entry}
                     cardKey={`cw-${entry.ownerKind}-${entry.ownerId}`}
-                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    isHidden={detailTarget?.cardKey === `cw-${entry.ownerKind}-${entry.ownerId}`}
                     onResume={handleResumeContinue}
-                    onOpenDetails={(kind, id, meta?: CardOpenMeta) =>
-                      setDetailTarget({
-                        kind,
-                        id,
-                        originRect: meta?.originRect,
-                        cardKey: meta?.cardKey,
-                        cardSlot: meta?.cardSlot,
-                      })
-                    }
-                    onRemove={async (e) => {
-                      await api.removeProgress(activeProfile.id, e.ownerKind, e.ownerId);
-                      void loadHome();
-                    }}
+                    onOpenDetails={handleOpenContinueDetails}
+                    onRemove={handleRemoveContinue}
                   />
                 ))}
               </MediaRow>
@@ -393,18 +415,9 @@ export function App() {
                     key={`wl-${item.id}`}
                     item={item}
                     cardKey={`wl-${item.kind}-${item.id}`}
-                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    isHidden={detailTarget?.cardKey === `wl-${item.kind}-${item.id}`}
                     onPlay={handlePlayItem}
-                    onOpenDetails={(i, meta) =>
-                      setDetailTarget({
-                        kind: i.kind,
-                        id: i.id,
-                        initialItem: meta?.initialItem ?? i,
-                        originRect: meta?.originRect,
-                        cardKey: meta?.cardKey,
-                        cardSlot: meta?.cardSlot,
-                      })
-                    }
+                    onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
                   />
                 ))}
@@ -429,18 +442,9 @@ export function App() {
                     key={`${row.id}-${item.id}`}
                     item={item}
                     cardKey={`${row.id}-${item.kind}-${item.id}`}
-                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    isHidden={detailTarget?.cardKey === `${row.id}-${item.kind}-${item.id}`}
                     onPlay={handlePlayItem}
-                    onOpenDetails={(i, meta) =>
-                      setDetailTarget({
-                        kind: i.kind,
-                        id: i.id,
-                        initialItem: meta?.initialItem ?? i,
-                        originRect: meta?.originRect,
-                        cardKey: meta?.cardKey,
-                        cardSlot: meta?.cardSlot,
-                      })
-                    }
+                    onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
                   />
                 ))}

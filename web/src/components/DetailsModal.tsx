@@ -10,7 +10,7 @@ import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, 
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
-import { computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
+import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
 import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, IconSparkles } from "./Icons";
 
@@ -101,29 +101,15 @@ export function DetailsModal({
   const { t } = useI18n();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
+  const phaseRef = useRef<MorphPhase>(originRect ? "collapsed" : "expanding");
+  const pendingDetailRef = useRef<MediaDetail | null>(null);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
   const [targetBox, setTargetBox] = useState<ExpandedModalBox>(() => getTargetBox());
-  const [morphBox, setMorphBox] = useState<RectBox & { borderRadius: number; heroHeight: number }>(() => {
-    if (originRect) {
-      return {
-        ...originRect,
-        borderRadius: cardSlot === "poster" ? 6 : 6,
-        heroHeight: originRect.height,
-      };
-    }
-    const t = getTargetBox();
-    return {
-      left: t.left,
-      top: t.top + 36,
-      width: t.width,
-      height: t.height,
-      borderRadius: t.borderRadius,
-      heroHeight: t.heroHeight,
-    };
-  });
   const [phase, setPhase] = useState<MorphPhase>(originRect ? "collapsed" : "expanding");
+  const [collapseOrigin, setCollapseOrigin] = useState<RectBox | null>(null);
+  const [hiResLoaded, setHiResLoaded] = useState(false);
 
   const [detail, setDetail] = useState<MediaDetail | null>(() =>
     initialItem ? buildInitialDetail(initialItem) : null,
@@ -134,76 +120,77 @@ export function DetailsModal({
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
   const [probedSubs, setProbedSubs] = useState<SubtitleTrack[] | null>(null);
 
+  const applyDetail = useCallback((d: MediaDetail) => {
+    setDetail(d);
+    setProbedCodec(d.codecInfo);
+    if (d.kind === "movie" && d.subtitles) setProbedSubs(d.subtitles);
+    if (d.kind === "movie" && !d.codecInfo) {
+      api
+        .probeMedia("movie", d.id)
+        .then((res) => {
+          setProbedCodec(res.codec);
+          setProbedSubs(res.subtitles);
+        })
+        .catch(() => {});
+    }
+    if (d.kind === "show" && d.nextEpisode) {
+      const idx = d.seasons.findIndex((s) => s.seasonNumber === d.nextEpisode!.seasonNumber);
+      if (idx >= 0) setSeasonIdx(idx);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const d = await api.getMediaDetail(kind, id, profileId);
-      setDetail(d);
-      setProbedCodec(d.codecInfo);
-      if (d.kind === "movie" && d.subtitles) setProbedSubs(d.subtitles);
-      if (d.kind === "movie" && !d.codecInfo) {
-        api
-          .probeMedia("movie", d.id)
-          .then((res) => {
-            setProbedCodec(res.codec);
-            setProbedSubs(res.subtitles);
-          })
-          .catch(() => {});
-      }
-      if (d.kind === "show" && d.nextEpisode) {
-        const idx = d.seasons.findIndex((s) => s.seasonNumber === d.nextEpisode!.seasonNumber);
-        if (idx >= 0) setSeasonIdx(idx);
+      if (closingRef.current) return;
+      if (phaseRef.current === "open") {
+        applyDetail(d);
+      } else {
+        // Defer React re-render and probe until the GPU morph settles
+        pendingDetailRef.current = d;
       }
     } catch (err) {
       onToast(err instanceof Error ? err.message : t("details.errorLoad"));
     }
-  }, [kind, id, profileId, onToast, t]);
+  }, [kind, id, profileId, onToast, t, applyDetail]);
 
   useEffect(() => {
     void load();
   }, [load, refreshToken]);
 
-  // Start physical expansion on the next frame from the card's exact bounding box
+  // Start GPU-composited expansion on the next frame without mutating layout properties
   useLayoutEffect(() => {
-    const next = getTargetBox();
-    setTargetBox(next);
+    phaseRef.current = originRect ? "collapsed" : "expanding";
     const raf = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        if (closingRef.current) return;
+        phaseRef.current = "expanding";
         setPhase("expanding");
-        setMorphBox({
-          left: next.left,
-          top: next.top,
-          width: next.width,
-          height: next.height,
-          borderRadius: next.borderRadius,
-          heroHeight: next.heroHeight,
-        });
       });
     });
     openTimerRef.current = window.setTimeout(() => {
+      if (closingRef.current) return;
+      phaseRef.current = "open";
       setPhase("open");
-    }, 450);
+      if (pendingDetailRef.current) {
+        const nextDetail = pendingDetailRef.current;
+        pendingDetailRef.current = null;
+        applyDetail(nextDetail);
+      }
+    }, 350);
 
     return () => {
       cancelAnimationFrame(raf);
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
-  }, []);
+  }, [originRect, applyDetail]);
 
   // Recompute expanded box on viewport resize / device rotation
   useEffect(() => {
     const onResize = () => {
       if (closingRef.current) return;
-      const next = getTargetBox();
-      setTargetBox(next);
-      setMorphBox({
-        left: next.left,
-        top: next.top,
-        width: next.width,
-        height: next.height,
-        borderRadius: next.borderRadius,
-        heroHeight: next.heroHeight,
-      });
+      setTargetBox(getTargetBox());
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -212,6 +199,7 @@ export function DetailsModal({
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    phaseRef.current = "collapsing";
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
     setShowTrailer(false);
     setNativeMenuOpen(false);
@@ -220,7 +208,7 @@ export function DetailsModal({
       sheetRef.current.scrollTop = 0;
     }
 
-    // Re-measure the original card slot in the DOM to snap back to the exact pixel
+    // Re-measure the original card slot in the DOM once to snap back accurately
     let returnRect: RectBox | null = originRect ?? null;
     if (cardKey) {
       const cardEl = document.querySelector(`[data-card-key="${cardKey}"]`);
@@ -232,30 +220,10 @@ export function DetailsModal({
       }
     }
 
+    setCollapseOrigin(returnRect);
     setPhase("collapsing");
-    if (returnRect) {
-      setMorphBox({
-        left: returnRect.left,
-        top: returnRect.top,
-        width: returnRect.width,
-        height: returnRect.height,
-        borderRadius: 6,
-        heroHeight: returnRect.height,
-      });
-    } else {
-      const t = targetBox;
-      setMorphBox({
-        left: t.left,
-        top: t.top + 36,
-        width: t.width,
-        height: t.height,
-        borderRadius: t.borderRadius,
-        heroHeight: t.heroHeight,
-      });
-    }
-
-    closeTimerRef.current = window.setTimeout(onClose, 380);
-  }, [cardKey, originRect, onClose, targetBox]);
+    closeTimerRef.current = window.setTimeout(onClose, 290);
+  }, [cardKey, originRect, onClose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -360,30 +328,54 @@ export function DetailsModal({
   const activeCodec = probedCodec ?? detail?.codecInfo ?? null;
   const movieCompleted = detail?.kind === "movie" && Boolean(detail.progress?.completed);
 
-  // During collapse/expand, display the exact card image first to avoid visual flash
+  // Keep cached card image visible during morph; fade in high-res backdrop once open
   const isContentVisible = phase === "expanding" || phase === "open";
-  const heroArtUrl = detail
-    ? (detail.hasBackdrop || detail.hasLandscape)
-      ? imageUrl(
-          detail.kind,
-          detail.id,
-          phase === "collapsed" || phase === "collapsing"
-            ? cardSlot === "poster" && detail.hasPoster
-              ? "poster"
-              : detail.hasLandscape
-                ? "landscape"
-                : "backdrop"
-            : detail.hasBackdrop
-              ? "backdrop"
-              : "landscape",
-          1280,
-        )
-      : detail.hasPoster
-        ? imageUrl(detail.kind, detail.id, "poster", 720)
-        : null
+  const previewSlot: "poster" | "landscape" | "backdrop" | null = detail
+    ? cardSlot === "poster" && detail.hasPoster
+      ? "poster"
+      : detail.hasLandscape
+        ? "landscape"
+        : detail.hasBackdrop
+          ? "backdrop"
+          : detail.hasPoster
+            ? "poster"
+            : null
     : null;
+  const previewWidth = previewSlot === "poster" ? 360 : 480;
+  const previewArtUrl = detail && previewSlot ? imageUrl(detail.kind, detail.id, previewSlot, previewWidth) : null;
+  const hiResArtUrl =
+    phase === "open" && detail
+      ? detail.hasBackdrop
+        ? imageUrl(detail.kind, detail.id, "backdrop", 1280)
+        : detail.hasLandscape
+          ? imageUrl(detail.kind, detail.id, "landscape", 1280)
+          : null
+      : null;
 
   const isMobileBox = window.innerWidth <= 720;
+  const collapsedMorph = originRect ? computeCardMorphStyle(originRect, targetBox) : null;
+  const reverseMorph = collapseOrigin ? computeCardMorphStyle(collapseOrigin, targetBox) : null;
+
+  let sheetTransform: string | undefined;
+  let sheetOpacity = 1;
+
+  if (phase === "collapsed") {
+    if (collapsedMorph) {
+      sheetTransform = collapsedMorph.transform;
+    } else {
+      sheetTransform = "translate3d(0, 32px, 0) scale(0.96)";
+      sheetOpacity = 0;
+    }
+  } else if (phase === "expanding") {
+    sheetTransform = "translate3d(0, 0, 0) scale(1)";
+  } else if (phase === "collapsing") {
+    if (reverseMorph) {
+      sheetTransform = reverseMorph.transform;
+    } else {
+      sheetTransform = "translate3d(0, 28px, 0) scale(0.96)";
+      sheetOpacity = 0;
+    }
+  }
 
   return (
     <div
@@ -394,14 +386,15 @@ export function DetailsModal({
         ref={sheetRef}
         className={`morph-sheet morph-sheet--${phase}`}
         style={{
-          left: `${morphBox.left}px`,
-          top: `${morphBox.top}px`,
-          width: `${morphBox.width}px`,
-          height: `${morphBox.height}px`,
-          borderRadius: isMobileBox && phase !== "collapsed" && phase !== "collapsing"
-            ? `${morphBox.borderRadius}px ${morphBox.borderRadius}px 0 0`
-            : `${morphBox.borderRadius}px`,
-          opacity: phase === "collapsing" && !originRect ? 0 : 1,
+          left: `${targetBox.left}px`,
+          top: `${targetBox.top}px`,
+          width: `${targetBox.width}px`,
+          height: `${targetBox.height}px`,
+          borderRadius: isMobileBox
+            ? `${targetBox.borderRadius}px ${targetBox.borderRadius}px 0 0`
+            : `${targetBox.borderRadius}px`,
+          transform: sheetTransform,
+          opacity: sheetOpacity,
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -414,8 +407,8 @@ export function DetailsModal({
         </button>
 
         <div
-          className="detail-hero morph-hero"
-          style={{ height: `${morphBox.heroHeight}px`, maxHeight: "none" }}
+          className="detail-hero"
+          style={{ height: `${targetBox.heroHeight}px`, maxHeight: "none" }}
         >
           {showTrailer && detail?.trailerYoutubeId ? (
             <iframe
@@ -427,11 +420,22 @@ export function DetailsModal({
             />
           ) : (
             <>
-              {heroArtUrl && (
+              {previewArtUrl && (
                 <img
                   className="detail-hero__img"
-                  src={heroArtUrl}
+                  src={previewArtUrl}
                   alt={detail?.title ?? ""}
+                  decoding="async"
+                />
+              )}
+              {hiResArtUrl && hiResArtUrl !== previewArtUrl && (
+                <img
+                  className={`detail-hero__img detail-hero__img--hi ${hiResLoaded ? "detail-hero__img--hi-ready" : ""}`}
+                  src={hiResArtUrl}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  onLoad={() => setHiResLoaded(true)}
                 />
               )}
               <div className={`detail-hero__vignette morph-fade ${isContentVisible ? "morph-fade--in" : ""}`} />
@@ -656,7 +660,7 @@ export function DetailsModal({
                 </aside>
               </div>
 
-              {detail.kind === "show" && activeSeason && (
+              {phase === "open" && detail.kind === "show" && activeSeason && (
                 <section className="episodes-section">
                   <div className="episodes-header">
                     <h3>{t("details.seasonsAndEpisodes")}</h3>

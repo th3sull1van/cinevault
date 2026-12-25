@@ -8,7 +8,7 @@ export type TabId = "home" | "movies" | "shows" | "watchlist";
 
 const TAB_ORDER: TabId[] = ["home", "movies", "shows", "watchlist"];
 
-/** Classifica um gesto de arrasto em swipe horizontal (`next`/`prev`) ignorando scrolls verticais. */
+/** Classifies a drag gesture into a horizontal swipe (`next`/`prev`), ignoring vertical scrolling. */
 export function resolveHorizontalSwipe(
   dx: number,
   dy: number,
@@ -92,5 +92,60 @@ export function computeExpandedModalBox(opts: {
     height,
     borderRadius: 12,
     heroHeight: Math.min(440, Math.round((width * 9) / 16)),
+  };
+}
+
+export interface CardMorphStyle {
+  scale: number;
+  dx: number;
+  dy: number;
+  leftClip: number;
+  rightClip: number;
+  bottomClip: number;
+  transform: string;
+  clipPath: string;
+  openClipPath: string;
+}
+
+/**
+ * Computes GPU-composited `transform` + `clip-path` values (for `transform-origin: 0 0`)
+ * that map the full-size `target` modal box pixel-for-pixel onto the clicked `origin` card
+ * using uniform scaling so artwork never stretches or triggers layout recalculations.
+ */
+export function computeCardMorphStyle(
+  origin: RectBox,
+  target: ExpandedModalBox,
+  cornerRadius = 6,
+): CardMorphStyle {
+  const safeW = Math.max(1, target.width);
+  const safeH = Math.max(1, target.height);
+  const safeHeroH = Math.max(1, target.heroHeight);
+
+  const scaleX = origin.width / safeW;
+  const scaleY = origin.height / safeHeroH;
+  const scale = Math.max(0.12, Math.min(1, Math.max(scaleX, scaleY)));
+
+  const visibleLocalW = Math.min(safeW, Math.max(0, origin.width / scale));
+  const visibleLocalH = Math.min(safeH, Math.max(0, origin.height / scale));
+
+  const horizOverflow = Math.max(0, safeW - visibleLocalW);
+  const leftClip = horizOverflow / 2;
+  const rightClip = horizOverflow / 2;
+  const bottomClip = Math.max(0, safeH - visibleLocalH);
+
+  const dx = origin.left - target.left - leftClip * scale;
+  const dy = origin.top - target.top;
+  const localRadius = Math.round(cornerRadius / scale);
+
+  return {
+    scale,
+    dx,
+    dy,
+    leftClip,
+    rightClip,
+    bottomClip,
+    transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
+    clipPath: `inset(0px ${rightClip.toFixed(1)}px ${bottomClip.toFixed(1)}px ${leftClip.toFixed(1)}px round ${localRadius}px)`,
+    openClipPath: `inset(0px 0px 0px 0px round ${target.borderRadius}px)`,
   };
 }

@@ -22,7 +22,7 @@ export interface CardOpenMeta {
 interface MediaCardProps {
   item: MediaItem;
   cardKey: string;
-  hiddenCardKey?: string | null;
+  isHidden?: boolean;
   onPlay: (item: MediaItem, mode?: "default" | "native") => void;
   onOpenDetails: (item: MediaItem, meta?: CardOpenMeta) => void;
   onToggleWatchlist: (item: MediaItem) => void;
@@ -36,7 +36,7 @@ function captureRect(el: Element): RectBox {
 export const MediaCard = memo(function MediaCard({
   item,
   cardKey,
-  hiddenCardKey,
+  isHidden = false,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
@@ -46,7 +46,7 @@ export const MediaCard = memo(function MediaCard({
   const timerRef = useRef<number | null>(null);
   const hasArt = item.hasLandscape || item.hasBackdrop;
   const imgSlot = item.hasLandscape ? "landscape" : "backdrop";
-  const isMorphed = hiddenCardKey === cardKey;
+  const isMorphed = isHidden;
 
   const openFromEl = (el: Element) => {
     onOpenDetails(item, {
@@ -170,7 +170,7 @@ export const MediaCard = memo(function MediaCard({
 interface ContinueCardProps {
   entry: ContinueWatchingItem;
   cardKey: string;
-  hiddenCardKey?: string | null;
+  isHidden?: boolean;
   onResume: (entry: ContinueWatchingItem) => void;
   onOpenDetails: (kind: "movie" | "show", id: number, meta?: CardOpenMeta) => void;
   onRemove: (entry: ContinueWatchingItem) => void;
@@ -179,7 +179,7 @@ interface ContinueCardProps {
 export const ContinueCard = memo(function ContinueCard({
   entry,
   cardKey,
-  hiddenCardKey,
+  isHidden = false,
   onResume,
   onOpenDetails,
   onRemove,
@@ -199,7 +199,7 @@ export const ContinueCard = memo(function ContinueCard({
       ? `${t("common.seasonShort", { s: entry.seasonNumber ?? 0, e: entry.episodeNumber ?? 0 })} • ${entry.episodeTitle ?? ""}`
       : t("card.watchedPct", { pct: entry.percent });
 
-  const isMorphed = hiddenCardKey === cardKey;
+  const isMorphed = isHidden;
 
   const handleSelect = (el: HTMLElement) => {
     if (timerRef.current) return;

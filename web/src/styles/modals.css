@@ -68,6 +68,15 @@
   object-position: center 22%;
 }
 
+.detail-hero__img--hi {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.detail-hero__img--hi-ready {
+  opacity: 1;
+}
+
 .detail-hero__iframe {
   position: absolute;
   inset: 0;
@@ -273,9 +282,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 6px;
   overflow: hidden;
-  background: linear-gradient(90deg, #1e1e22 25%, #2b2b31 50%, #1e1e22 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.8s linear infinite;
+  background: linear-gradient(135deg, #1e1e22 0%, #27272e 100%);
   cursor: pointer;
 }
 
@@ -466,23 +473,19 @@
   display: none;
 }
 
-/* Physical Shared-Element Card Morph Sheet */
+/* Physical Shared-Element Card Morph Sheet (GPU-composited FLIP) */
 .morph-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
-  transition:
-    background 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(0, 0, 0, 0.82);
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
 .morph-backdrop--visible {
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
 }
 
 .morph-sheet {
@@ -491,25 +494,27 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 32px 84px rgba(0, 0, 0, 0.85);
   overflow: hidden;
-  will-change: left, top, width, height, border-radius;
+  transform-origin: 0 0;
+  contain: layout style;
 }
 
 .morph-sheet--collapsed {
   transition: none;
   overflow: hidden;
+  will-change: transform, opacity;
 }
 
 .morph-sheet--expanding {
   transition:
-    left 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
   overflow: hidden;
+  will-change: transform, opacity;
 }
 
 .morph-sheet--open {
+  transform: none !important;
+  will-change: auto;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -517,82 +522,38 @@
 
 .morph-sheet--collapsing {
   transition:
-    left 0.38s cubic-bezier(0.32, 0.08, 0.24, 1),
-    top 0.38s cubic-bezier(0.32, 0.08, 0.24, 1),
-    width 0.38s cubic-bezier(0.32, 0.08, 0.24, 1),
-    height 0.38s cubic-bezier(0.32, 0.08, 0.24, 1),
-    border-radius 0.38s cubic-bezier(0.32, 0.08, 0.24, 1),
-    opacity 0.24s ease 0.14s;
+    transform 0.26s cubic-bezier(0.32, 0.08, 0.24, 1),
+    opacity 0.22s ease;
   overflow: hidden;
   pointer-events: none;
-}
-
-.morph-hero {
-  transition: height 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.morph-sheet--collapsing .morph-hero {
-  transition: height 0.38s cubic-bezier(0.32, 0.08, 0.24, 1);
+  will-change: transform, opacity;
 }
 
 .morph-fade {
   opacity: 0;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.2s ease;
 }
 
 .morph-fade--in {
   opacity: 1;
-  transition: opacity 0.28s ease 0.12s;
+  transition: opacity 0.24s ease 0.1s;
 }
 
 .morph-body {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.12s ease, transform 0.18s ease;
+  transition: opacity 0.14s ease;
 }
 
 .morph-body--in {
   opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.32s ease 0.14s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
-}
-
-.modal-backdrop--flip {
-  animation: none;
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
-  transition: background 0.32s ease, backdrop-filter 0.32s ease, opacity 0.28s ease;
-}
-
-.modal-backdrop--open {
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.22s ease 0.14s;
 }
 
 .modal-backdrop--closing {
   background: rgba(0, 0, 0, 0) !important;
-  backdrop-filter: blur(0px) !important;
-  -webkit-backdrop-filter: blur(0px) !important;
   opacity: 0;
-  transition: background 0.26s ease, backdrop-filter 0.26s ease, opacity 0.24s ease;
+  transition: opacity 0.24s ease;
   pointer-events: none;
-}
-
-.modal-panel--flip {
-  animation: none;
-  transform-origin: center center;
-  will-change: transform, opacity;
-  transition:
-    transform 0.42s cubic-bezier(0.2, 0.9, 0.24, 1),
-    opacity 0.28s ease;
-}
-
-.modal-panel--closing {
-  transition:
-    transform 0.28s cubic-bezier(0.32, 0, 0.2, 1),
-    opacity 0.22s ease;
 }
 
 .modal-panel--exit {
@@ -636,52 +597,7 @@
   .toast {
     bottom: calc(86px + var(--sab));
   }
-.modal-backdrop--flip {
-  animation: none;
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
-  transition: background 0.32s ease, backdrop-filter 0.32s ease, opacity 0.28s ease;
-}
-
-.modal-backdrop--open {
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.modal-backdrop--closing {
-  background: rgba(0, 0, 0, 0) !important;
-  backdrop-filter: blur(0px) !important;
-  -webkit-backdrop-filter: blur(0px) !important;
-  opacity: 0;
-  transition: background 0.26s ease, backdrop-filter 0.26s ease, opacity 0.24s ease;
-  pointer-events: none;
-}
-
-.modal-panel--flip {
-  animation: none;
-  transform-origin: center center;
-  will-change: transform, opacity;
-  transition:
-    transform 0.42s cubic-bezier(0.2, 0.9, 0.24, 1),
-    opacity 0.28s ease;
-}
-
-.modal-panel--closing {
-  transition:
-    transform 0.28s cubic-bezier(0.32, 0, 0.2, 1),
-    opacity 0.22s ease;
-}
-
-.modal-panel--exit {
-  animation: none;
-  opacity: 0;
-  transform: scale(0.94) translateY(16px);
-  transition: transform 0.22s cubic-bezier(0.32, 0, 0.2, 1), opacity 0.2s ease;
-}
-
-.sheet-handle {
+  .sheet-handle {
     display: block;
     width: 40px;
     height: 4px;

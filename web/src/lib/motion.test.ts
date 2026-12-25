@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  computeCardMorphStyle,
   computeExpandedModalBox,
   computeFlipTransform,
   formatFlipTransform,
@@ -76,5 +77,35 @@ describe("motion & gesture utilities", () => {
     expect(mob.height).toBe(771);
     expect(mob.borderRadius).toBe(18);
     expect(mob.heroHeight).toBe(219);
+  });
+
+  test("computes GPU FLIP card morph mapping landscape and poster cards onto exact origin bounds", () => {
+    const target = { left: 250, top: 70, width: 940, height: 760, borderRadius: 12, heroHeight: 440 };
+
+    // 16:9 landscape card
+    const landOrigin = { left: 60, top: 520, width: 280, height: 158 };
+    const land = computeCardMorphStyle(landOrigin, target);
+    expect(land.scale).toBeGreaterThanOrEqual(0.12);
+    expect(land.scale).toBeLessThanOrEqual(1);
+    expect(land.leftClip).toBeGreaterThanOrEqual(0);
+    expect(land.rightClip).toBeGreaterThanOrEqual(0);
+    expect(land.bottomClip).toBeGreaterThanOrEqual(0);
+    expect(target.left + land.dx + land.leftClip * land.scale).toBeCloseTo(landOrigin.left, 1);
+    expect(target.top + land.dy).toBeCloseTo(landOrigin.top, 1);
+    const landVisW = (target.width - land.leftClip - land.rightClip) * land.scale;
+    const landVisH = (target.height - land.bottomClip) * land.scale;
+    expect(landVisW).toBeCloseTo(landOrigin.width, 1);
+    expect(landVisH).toBeCloseTo(landOrigin.height, 1);
+
+    // 2:3 vertical poster card
+    const posterOrigin = { left: 400, top: 180, width: 180, height: 270 };
+    const poster = computeCardMorphStyle(posterOrigin, target);
+    expect(poster.leftClip).toBeGreaterThan(0);
+    expect(target.left + poster.dx + poster.leftClip * poster.scale).toBeCloseTo(posterOrigin.left, 1);
+    expect(target.top + poster.dy).toBeCloseTo(posterOrigin.top, 1);
+    const posterVisW = (target.width - poster.leftClip - poster.rightClip) * poster.scale;
+    const posterVisH = (target.height - poster.bottomClip) * poster.scale;
+    expect(posterVisW).toBeCloseTo(posterOrigin.width, 1);
+    expect(posterVisH).toBeCloseTo(posterOrigin.height, 1);
   });
 });

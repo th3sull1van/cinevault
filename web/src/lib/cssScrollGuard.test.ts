@@ -39,4 +39,31 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     const bodyZ = Number(bodyMatch![1]!.match(/z-index\s*:\s*(\d+)/)?.[1] ?? "0");
     expect(heroZ).toBeGreaterThan(bodyZ);
   });
+
+  test("modals.css animates card morph on GPU without layout or backdrop-filter transitions", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const expanding = modals.match(/\.morph-sheet--expanding\s*\{([^}]*)\}/)?.[1] ?? "";
+    const collapsing = modals.match(/\.morph-sheet--collapsing\s*\{([^}]*)\}/)?.[1] ?? "";
+    const backdrop = modals.match(/\.morph-backdrop\s*\{([^}]*)\}/)?.[1] ?? "";
+
+    for (const block of [expanding, collapsing]) {
+      expect(block).not.toMatch(/\b(left|top|width|height|border-radius)\s+\d/);
+      expect(block).toContain("transform");
+    }
+    expect(backdrop).not.toMatch(/backdrop-filter/);
+  });
+
+  test("cards and episode thumbs avoid infinite shimmer paint loops and permanent will-change", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const card = layout.match(/\.card-16x9\s*\{([^}]*)\}/)?.[1] ?? "";
+    const media = layout.match(/\.card-16x9__media\s*\{([^}]*)\}/)?.[1] ?? "";
+    const poster = layout.match(/\.poster-card\s*\{([^}]*)\}/)?.[1] ?? "";
+    const thumb = modals.match(/\.episode-thumb\s*\{([^}]*)\}/)?.[1] ?? "";
+
+    expect(card).not.toMatch(/will-change\s*:\s*transform/);
+    expect(media).not.toMatch(/animation\s*:\s*shimmer/);
+    expect(poster).not.toMatch(/animation\s*:\s*shimmer/);
+    expect(thumb).not.toMatch(/animation\s*:\s*shimmer/);
+  });
 });
