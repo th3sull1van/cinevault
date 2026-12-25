@@ -43,16 +43,20 @@ export const MediaCard = memo(function MediaCard({
   cardKey,
   variant = "carousel",
   isHidden = false,
+  cleanArt = true,
+  logoLang,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
 }: MediaCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const activeLogoLang = logoLang ?? locale;
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
   const displayRating = item.imdbRating ?? item.rating;
   const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(item.title);
   const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
+  const showFloatingLogo = cleanArt && item.hasLogo && coverSlot !== null;
   const detailSlot: "backdrop" | "landscape" | "poster" = item.hasBackdrop
     ? "backdrop"
     : item.hasLandscape
@@ -113,6 +117,20 @@ export const MediaCard = memo(function MediaCard({
           />
         ) : (
           <div className="card-16x9__fallback">{item.title}</div>
+        )}
+
+        {showFloatingLogo && (
+          <>
+            <div className="poster-card__scrim" />
+            <img
+              className="poster-card__logo"
+              src={imageUrl(item.kind, item.id, "logo", 340, activeLogoLang)}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+            />
+          </>
         )}
 
         <div className="poster-card__overlay">

@@ -17,7 +17,7 @@ import type {
   SubtitlePrefs,
   TmdbStatus,
 } from "../../shared/types";
-import { api } from "./api";
+import { api, setImageCacheVersion } from "./api";
 import { CatalogGrid } from "./components/CatalogGrid";
 import { DetailsModal, type PlayRequest } from "./components/DetailsModal";
 import { HeroBillboard } from "./components/HeroBillboard";
@@ -71,6 +71,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cleanArt, setCleanArt] = useState<boolean>(() => readCleanArtPref());
   const [logoLangPref, setLogoLangPref] = useState<string>(() => readLogoLangPref());
+  const [, setArtVersion] = useState<number>(0);
   const effectiveLogoLang = resolveEffectiveLogoLang(logoLangPref, locale);
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [nativeSheet, setNativeSheet] = useState<NativeSheetTarget | null>(null);
@@ -100,6 +101,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    void api
+      .systemInfo()
+      .then((sys) => {
+        setImageCacheVersion(sys.imageCacheVersion);
+        setArtVersion(sys.imageCacheVersion);
+      })
+      .catch(() => {});
     loadProfiles()
       .then((list) => {
         const savedId = Number(localStorage.getItem(ACTIVE_PROFILE_KEY) || "0");
@@ -165,6 +173,13 @@ export function App() {
         setScanStatus(sc);
         setTmdbStatus(tm);
         if (wasScanning && !sc.running) {
+          void api
+            .systemInfo()
+            .then((sys) => {
+              setImageCacheVersion(sys.imageCacheVersion);
+              setArtVersion(sys.imageCacheVersion);
+            })
+            .catch(() => {});
           void loadHome();
           void loadCatalog();
         }

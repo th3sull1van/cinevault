@@ -266,4 +266,5 @@ export interface SystemInfo {
   rssMemoryMb: number;
   uptimeSec: number;
   tmdbConfigured: boolean;
+  imageCacheVersion: number;
 }

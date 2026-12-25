@@ -6,7 +6,7 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | Method | Route | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Fast healthcheck (`{ ok: true, uptimeSec }`). |
-| `GET` | `/api/system/info` | `SystemInfo`: LAN IPs/URLs, counts, FFmpeg availability, RSS MB, TMDB configured. |
+| `GET` | `/api/system/info` | `SystemInfo`: LAN IPs/URLs, counts, FFmpeg availability, RSS MB, TMDB configured, `imageCacheVersion`. |
 | `GET` | `/api/settings` | Returns `AppSettings`. |
 | `PUT` | `/api/settings` | Updates `AppSettings` and reschedules the scanner interval when changed. |
 
@@ -37,8 +37,9 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 ## Scanner & TMDB
 | Method | Route | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/scan` | Starts an incremental background scan (`{ force?: boolean }`). |
+| `POST` | `/api/scan` | Starts an incremental background scan (`{ force?: boolean }`). Forced scans also clear image cache and bump `imageCacheVersion`. |
 | `GET` | `/api/scan/status` | Returns `ScanStatus`. |
+| `POST` | `/api/cache/clear` | Clears the local WebP image cache and bumps `imageCacheVersion` to bust client caches immediately. |
 | `GET` | `/api/tmdb/search?kind=movie\|show&q=&year=` | Searches `TmdbSearchResult[]` on TMDB. |
 | `POST` | `/api/tmdb/apply/:kind/:id` | Body `{ tmdbId }`. Downloads metadata/artwork and updates SQLite (+ local folder if enabled). |
 | `POST` | `/api/tmdb/enrich-missing` | Starts background TMDB enrichment for incomplete items. |
@@ -54,6 +55,6 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | `GET` | `/api/hls/:kind/:id/index.m3u8?audioIdx=0` | On-demand fMP4 HLS remux (`-c:v copy`) for `.mkv` on iOS/Safari (max 2 sessions, 2-min idle reaper). |
 | `GET`/`HEAD` | `/api/hls/:kind/:id/:segment` | HLS segments (`init.mp4`, `seg_*.m4s`) with `Range` support. |
 | `GET` | `/api/subtitles/:subId.vtt` | Subtitle converted to WebVTT (`.srt`, `.ass`/`.ssa`, `.vtt`, or embedded MKV). |
-| `GET` | `/api/image/:kind/:id/:slot?w=600&lang=` | Cached WebP image (`kind`: `movie`\|`show`\|`season`\|`episode`; `slot`: `poster`\|`backdrop`\|`landscape`\|`logo`\|`thumb`). Optional BCP 47 `lang` (e.g. `pt-BR`, `en`, `ja`, `default`) resolves localized logos using RFC 4647 fallback (`logo.<locale>.(png\|webp\|svg)` in folder → local cache → base language → sibling → `logo.png`). SVG logos are served directly. |
+| `GET` | `/api/image/:kind/:id/:slot?w=600&lang=&v=` | Cached WebP image with `ETag` / `304 Not Modified` (`must-revalidate`, `kind`: `movie`\|`show`\|`season`\|`episode`; `slot`: `poster`\|`backdrop`\|`landscape`\|`logo`\|`thumb`). Optional BCP 47 `lang` (e.g. `pt-BR`, `en`, `ja`, `default`) resolves localized logos using RFC 4647 fallback (`logo.<locale>.(png\|webp\|svg)` in folder → local cache → base language → sibling → `logo.png`). Optional `v` matches `imageCacheVersion` for immediate client cache busting. SVG logos are served directly. |
 | `POST` | `/api/play-native/:kind/:id` | Launches the media file in the host PC's native player (`nativePlayerCmd` or OS default). |
 | `GET` | `/api/playlist/:kind/:id.m3u` | Downloads an `.m3u` playlist pointing to the LAN Direct Play stream URL. |

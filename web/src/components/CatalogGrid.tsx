@@ -33,6 +33,8 @@ export function CatalogGrid({
   selectedGenre,
   sort,
   hiddenCardKey,
+  cleanArt = true,
+  logoLang,
   loading = false,
   showFilters = true,
   onGenreChange,
@@ -138,6 +140,8 @@ export function CatalogGrid({
                 item={item}
                 cardKey={cardKey}
                 variant="grid"
+                cleanArt={cleanArt}
+                logoLang={logoLang}
                 isHidden={hiddenCardKey === cardKey}
                 onPlay={onPlay}
                 onOpenDetails={onOpenDetails}

@@ -40,6 +40,13 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+let imageCacheVersion = "";
+
+/** Updates the global image cache-busting query token appended to `/api/image/*` URLs. */
+export function setImageCacheVersion(v: number | string | null | undefined): void {
+  imageCacheVersion = v != null && String(v).trim() ? String(v).trim() : "";
+}
+
 export function imageUrl(
   kind: "movie" | "show" | "season" | "episode",
   id: number,
@@ -48,7 +55,8 @@ export function imageUrl(
   lang?: string,
 ): string {
   const langQuery = slot === "logo" && lang ? `&lang=${encodeURIComponent(lang)}` : "";
-  return `/api/image/${kind}/${id}/${slot}?w=${w}${langQuery}`;
+  const versionQuery = imageCacheVersion ? `&v=${encodeURIComponent(imageCacheVersion)}` : "";
+  return `/api/image/${kind}/${id}/${slot}?w=${w}${langQuery}${versionQuery}`;
 }
 
 export const api = {
@@ -115,6 +123,8 @@ export const api = {
   startScan: (force = false) =>
     req<ScanStatus>("/api/scan", { method: "POST", body: JSON.stringify({ force }) }),
   scanStatus: () => req<ScanStatus>("/api/scan/status"),
+  clearImageCache: () =>
+    req<{ ok: boolean; imageCacheVersion: number }>("/api/cache/clear", { method: "POST" }),
 
   tmdbSearch: (kind: MediaKind, q: string, year?: number | null) => {
     const sp = new URLSearchParams({ kind, q });

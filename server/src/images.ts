@@ -198,6 +198,7 @@ export function resolveLocalizedLogoPath(opts: {
 export interface CachedImageResult {
   filePath: string;
   contentType: string;
+  etag: string;
 }
 
 const MAX_WORKERS = 3;
@@ -237,16 +238,19 @@ export function createImageCache(cacheDir: string) {
 
     // Serve vector SVG logos directly with zero transcoding
     if (sourcePath.toLowerCase().endsWith(".svg")) {
-      return { filePath: sourcePath, contentType: "image/svg+xml" };
+      const svgStat = statSync(sourcePath);
+      const svgKey = Bun.hash(`${sourcePath}:${Math.floor(svgStat.mtimeMs)}:svg`).toString(16);
+      return { filePath: sourcePath, contentType: "image/svg+xml", etag: `"${svgKey}"` };
     }
 
     const safeWidth = Math.max(120, Math.min(2400, Math.floor(width || 600)));
     const st = statSync(sourcePath);
     const key = Bun.hash(`${sourcePath}:${Math.floor(st.mtimeMs)}:${safeWidth}:${slot}`).toString(16);
     const destPath = join(cacheDir, `${key}.webp`);
+    const etag = `"${key}"`;
 
     if (existsSync(destPath)) {
-      return { filePath: destPath, contentType: "image/webp" };
+      return { filePath: destPath, contentType: "image/webp", etag };
     }
 
     const pending = inflight.get(destPath);
@@ -256,7 +260,7 @@ export function createImageCache(cacheDir: string) {
       await acquire();
       try {
         if (existsSync(destPath)) {
-          return { filePath: destPath, contentType: "image/webp" };
+          return { filePath: destPath, contentType: "image/webp", etag };
         }
         const scaleExpr =
           slot === "logo" ? `scale='min(${safeWidth},iw)':-1` : `scale='min(${safeWidth},iw)':-2`;
@@ -273,11 +277,12 @@ export function createImageCache(cacheDir: string) {
             return {
               filePath: sourcePath,
               contentType: sourcePath.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg",
+              etag,
             };
           }
           throw new Error(`Failed to convert image (exit code ${code}).`);
         }
-        return { filePath: destPath, contentType: "image/webp" };
+        return { filePath: destPath, contentType: "image/webp", etag };
       } finally {
         release();
       }

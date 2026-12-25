@@ -81,6 +81,7 @@ describe("CineVault HTTP API integration", () => {
     expect(info.appName).toBe("CineVault");
     expect(info.moviesCount).toBe(1);
     expect(typeof info.rssMemoryMb).toBe("number");
+    expect(typeof info.imageCacheVersion).toBe("number");
   });
 
   test("settings GET/PUT and profiles CRUD work over HTTP", async () => {
@@ -196,6 +197,20 @@ describe("CineVault HTTP API integration", () => {
     expect(enRes.status).toBe(200);
     expect(ptRes.headers.get("Content-Type")).toBe("image/webp");
     expect(enRes.headers.get("Content-Type")).toBe("image/webp");
+    expect(ptRes.headers.get("Cache-Control")).toContain("must-revalidate");
+    const ptEtag = ptRes.headers.get("ETag");
+    expect(ptEtag).toBeTruthy();
+
+    const notModified = await fetch(`${baseUrl}/api/image/movie/${movieId}/logo?w=200&lang=pt-BR`, {
+      headers: { "If-None-Match": ptEtag! },
+    });
+    expect(notModified.status).toBe(304);
+
+    const beforeClear = (await fetch(`${baseUrl}/api/system/info`).then((r) => r.json()) as any).imageCacheVersion;
+    const clearRes = await fetch(`${baseUrl}/api/cache/clear`, { method: "POST" }).then((r) => r.json()) as any;
+    expect(clearRes.ok).toBe(true);
+    expect(clearRes.imageCacheVersion).toBeGreaterThan(beforeClear);
+
     const ptBytes = new Uint8Array(await ptRes.arrayBuffer());
     const enBytes = new Uint8Array(await enRes.arrayBuffer());
     expect(Buffer.compare(ptBytes, enBytes)).not.toBe(0);

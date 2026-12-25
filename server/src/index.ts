@@ -101,9 +101,28 @@ export function createServer(opts: ServerOptions = {}) {
   const imageCache = createImageCache(imageCacheDir);
   const hlsManager = createHlsManager(hlsCacheDir);
   const imdbSync = createImdbRatingsSync(db, { fetchFn: opts.imdbFetchFn });
+
+  function getImageCacheVersion(): number {
+    const raw = db.getMetaValue("imageCacheVersion");
+    const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    const initial = Date.now();
+    db.setMetaValue("imageCacheVersion", String(initial));
+    return initial;
+  }
+
+  function bumpImageCacheVersion(): number {
+    const next = Math.max(Date.now(), getImageCacheVersion() + 1);
+    db.setMetaValue("imageCacheVersion", String(next));
+    return next;
+  }
+
   const tmdb = createTmdbClient(db, {
     logoCacheDir,
-    onImageUpdated: () => imageCache.clearCache(),
+    onImageUpdated: () => {
+      imageCache.clearCache();
+      bumpImageCacheVersion();
+    },
   });
   const scanner = createScanner(db, {
     onScanComplete: () => {
@@ -238,6 +257,7 @@ export function createServer(opts: ServerOptions = {}) {
             rssMemoryMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
             uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
             tmdbConfigured: Boolean(db.getSettings().tmdbApiKey.trim()),
+            imageCacheVersion: getImageCacheVersion(),
           };
           return json(info);
         }
@@ -369,11 +389,20 @@ export function createServer(opts: ServerOptions = {}) {
         // Scanner
         if (path === "/api/scan" && method === "POST") {
           const body = (await req.json().catch(() => ({}))) as { force?: boolean };
+          if (body.force) {
+            imageCache.clearCache();
+            bumpImageCacheVersion();
+          }
           void scanner.runScan(Boolean(body.force));
           return json(scanner.getStatus(), 202);
         }
         if (path === "/api/scan/status" && method === "GET") {
           return json(scanner.getStatus());
+        }
+        if (path === "/api/cache/clear" && method === "POST") {
+          imageCache.clearCache();
+          const imageCacheVersion = bumpImageCacheVersion();
+          return json({ ok: true, imageCacheVersion });
         }
 
         // TMDB
@@ -443,10 +472,21 @@ export function createServer(opts: ServerOptions = {}) {
             return new Response("Image not found.", { status: 404 });
           }
           const cached = await imageCache.getCachedImage(src, w, slot);
+          const ifNoneMatch = req.headers.get("If-None-Match");
+          if (ifNoneMatch && ifNoneMatch === cached.etag) {
+            return new Response(null, {
+              status: 304,
+              headers: {
+                ETag: cached.etag,
+                "Cache-Control": "public, max-age=60, must-revalidate",
+              },
+            });
+          }
           return new Response(Bun.file(cached.filePath), {
             headers: {
               "Content-Type": cached.contentType,
-              "Cache-Control": "public, max-age=31536000, immutable",
+              ETag: cached.etag,
+              "Cache-Control": "public, max-age=60, must-revalidate",
             },
           });
         }
