@@ -118,6 +118,7 @@ export function DetailsModal({
   const [seasonIdx, setSeasonIdx] = useState(0);
   const [showTrailer, setShowTrailer] = useState(false);
   const [nativeMenuOpen, setNativeMenuOpen] = useState(false);
+  const [posterLightbox, setPosterLightbox] = useState(false);
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
   const [probedSubs, setProbedSubs] = useState<SubtitleTrack[] | null>(null);
 
@@ -204,6 +205,7 @@ export function DetailsModal({
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
     setShowTrailer(false);
     setNativeMenuOpen(false);
+    setPosterLightbox(false);
 
     if (sheetRef.current) {
       sheetRef.current.scrollTop = 0;
@@ -228,11 +230,17 @@ export function DetailsModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
+      if (e.key === "Escape") {
+        if (posterLightbox) {
+          setPosterLightbox(false);
+          return;
+        }
+        requestClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [requestClose]);
+  }, [requestClose, posterLightbox]);
 
   const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
   const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
@@ -447,7 +455,26 @@ export function DetailsModal({
               )}
               <div className={`detail-hero__vignette morph-fade ${isContentVisible ? "morph-fade--in" : ""}`} />
               {detail && (
-                <div className={`detail-hero__content morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}>
+                <div
+                  className={`detail-hero__content morph-fade ${detail.hasPoster ? "detail-hero__content--with-poster" : ""} ${isContentVisible ? "morph-fade--in" : ""}`}
+                >
+                  {detail.hasPoster && (
+                    <button
+                      type="button"
+                      className="detail-hero__poster-btn"
+                      onClick={() => setPosterLightbox(true)}
+                      title={t("details.viewPoster")}
+                      aria-label={t("details.viewPoster")}
+                    >
+                      <img
+                        className="detail-hero__poster"
+                        src={imageUrl(detail.kind, detail.id, "poster", 360)}
+                        alt={detail.title}
+                        decoding="async"
+                      />
+                    </button>
+                  )}
+                  <div className="detail-hero__main">
                   {detail.hasLogo ? (
                     <img
                       className="detail-hero__logo"
@@ -549,6 +576,7 @@ export function DetailsModal({
                     >
                       <LogoTmdb height={11} />
                     </button>
+                  </div>
                   </div>
                 </div>
               )}
@@ -819,6 +847,39 @@ export function DetailsModal({
           )}
         </div>
       </div>
+
+      {posterLightbox && detail?.hasPoster && (
+        <div
+          className="poster-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={detail.title}
+          onClick={(e) => {
+            e.stopPropagation();
+            setPosterLightbox(false);
+          }}
+        >
+          <button
+            type="button"
+            className="modal-close"
+            style={{ position: "fixed", top: "calc(18px + var(--sat))", right: "calc(18px + var(--sar))" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPosterLightbox(false);
+            }}
+            aria-label={t("common.close")}
+          >
+            <IconClose />
+          </button>
+          <img
+            className="poster-lightbox__img"
+            src={imageUrl(detail.kind, detail.id, "poster", 1000)}
+            alt={detail.title}
+            decoding="async"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

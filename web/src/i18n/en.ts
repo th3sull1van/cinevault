@@ -127,6 +127,7 @@ export const en = {
   "details.openImdb": "Open on IMDb",
   "details.openTmdb": "Open on TMDB",
   "details.imdbVotes": "{votes} votes",
+  "details.viewPoster": "View full poster",
   "details.trailer": "Trailer",
   "details.missingMetaBadge": "Missing metadata",
   "details.originalTitle": "Original title",

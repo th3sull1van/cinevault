@@ -117,7 +117,7 @@ export function CatalogGrid({
                 <div className="poster-card__title">{item.title}</div>
                 <div className="poster-card__sub">
                   {item.year ?? ""}
-                  {item.rating ? ` • ★ ${item.rating.toFixed(1)}` : ""}
+                  {(item.imdbRating ?? item.rating) ? ` • ★ ${(item.imdbRating ?? item.rating)!.toFixed(1)}` : ""}
                 </div>
               </div>
             </div>

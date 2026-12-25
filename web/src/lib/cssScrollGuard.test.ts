@@ -78,4 +78,13 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(logoHover).not.toMatch(/opacity\s*:\s*0/);
     expect(logoHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-\d+px,\s*0\)/);
   });
+
+  test("details hero poster frame keeps 2:3 ratio without adding permanent will-change or blur", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const posterBtn = modals.match(/\.detail-hero__poster-btn\s*\{([^}]*)\}/)?.[1] ?? "";
+    const lightbox = modals.match(/\.poster-lightbox\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(posterBtn).toMatch(/aspect-ratio\s*:\s*2\s*\/\s*3/);
+    expect(posterBtn).not.toMatch(/will-change/);
+    expect(lightbox).not.toMatch(/backdrop-filter/);
+  });
 });
