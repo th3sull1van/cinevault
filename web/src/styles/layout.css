@@ -670,7 +670,8 @@
   object-fit: contain;
   object-position: left bottom;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transform-origin: left bottom;
+  transition: transform 0.24s var(--ease-cinema), opacity 0.2s ease;
 }
 
 .card-16x9__logo--compact {
@@ -691,6 +692,7 @@
   text-overflow: ellipsis;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
   pointer-events: none;
+  transition: opacity 0.18s ease;
 }
 
 .card-16x9__label--display {
@@ -703,6 +705,8 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  transform-origin: left bottom;
+  transition: transform 0.24s var(--ease-cinema), opacity 0.18s ease;
 }
 
 .card-16x9__overlay {
@@ -722,14 +726,24 @@
 }
 
 .card-16x9:hover .card-16x9__label,
-.card-16x9:focus-visible .card-16x9__label,
-.card-16x9:hover .card-16x9__logo,
-.card-16x9:focus-visible .card-16x9__logo {
+.card-16x9:focus-visible .card-16x9__label {
   opacity: 0;
 }
 
-.card-16x9__label {
-  transition: opacity 0.18s ease;
+.card-16x9:hover .card-16x9__logo,
+.card-16x9:focus-visible .card-16x9__logo {
+  transform: translate3d(0, -38px, 0) scale(0.84);
+}
+
+.card-16x9:hover .card-16x9__logo--compact,
+.card-16x9:focus-visible .card-16x9__logo--compact {
+  transform: translate3d(0, -24px, 0) scale(0.86);
+}
+
+.card-16x9:hover .card-16x9__label--display,
+.card-16x9:focus-visible .card-16x9__label--display {
+  opacity: 1;
+  transform: translate3d(0, -38px, 0) scale(0.92);
 }
 
 .card-16x9__top-actions {
@@ -991,6 +1005,11 @@
   .card-16x9:hover .card-16x9__label,
   .card-16x9:hover .card-16x9__logo {
     opacity: 1;
+  }
+  .card-16x9:hover .card-16x9__logo,
+  .card-16x9:hover .card-16x9__logo--compact,
+  .card-16x9:hover .card-16x9__label--display {
+    transform: none;
   }
 }
 

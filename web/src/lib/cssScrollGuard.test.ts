@@ -66,4 +66,16 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(poster).not.toMatch(/animation\s*:\s*shimmer/);
     expect(thumb).not.toMatch(/animation\s*:\s*shimmer/);
   });
+
+  test("card logo slides upward on hover with GPU transform instead of fading out", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const desktopLayout = layout.split("@media (hover: none)")[0] ?? layout;
+    const hideBlock = desktopLayout.match(/\.card-16x9:hover \.card-16x9__label,[^{]*\{([^}]*)\}/)?.[0] ?? "";
+    expect(hideBlock).not.toContain(".card-16x9__logo");
+
+    const logoHover =
+      desktopLayout.match(/\.card-16x9:hover \.card-16x9__logo,\s*\.card-16x9:focus-visible \.card-16x9__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(logoHover).not.toMatch(/opacity\s*:\s*0/);
+    expect(logoHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-\d+px,\s*0\)/);
+  });
 });
