@@ -16,7 +16,8 @@
    - `hls.ts`: on-demand fMP4 HLS remux manager (`-c:v copy`) for `.mkv` compatibility on iOS/iPadOS Safari. Caps concurrent sessions at **2** and reaps idle sessions after 2 minutes.
    - `subtitles.ts`: converts `.srt`, `.ass`/`.ssa`, and `.vtt` into WebVTT (strict UTF-8 with `windows-1252` fallback). Embedded MKV tracks are extracted once to `data/cache/subs/`.
    - `images.ts`: converts artwork to local WebP in `data/cache/images/` via `ffmpeg` with **max 3 concurrent workers** and **in-flight promise deduplication**. Preserves alpha transparency for logos and resolves localized logos from `data/cache/logos/`.
-   - `tmdb.ts`: TMDB v3 REST client, fetches poster/backdrop/landscape/transparent logo (plus localized `en`/`pt` logos cached in `data/cache/logos/`) and season/episode data; writes `.nfo`/artwork to disk only when `writeLocalMetadata` is enabled.
+   - `tmdb.ts`: TMDB v3 REST client, fetches poster/backdrop/landscape/transparent logo (plus localized `en`/`pt` logos cached in `data/cache/logos/`) and season/episode data (including `external_ids` for TV IMDb IDs); writes `.nfo`/artwork to disk only when `writeLocalMetadata` is enabled.
+   - `imdb.ts`: zero-dependency streaming sync for IMDb's official daily dataset (`https://datasets.imdbws.com/title.ratings.tsv.gz`), extracting `imdb_rating` and `imdb_votes` only for library `imdb_id` entries.
    - `index.ts`: `Bun.serve` on `0.0.0.0:8096`, exporting `createServer()` for isolated tests on ephemeral port `0`.
 3. **`web/` (React + TypeScript + Vite):**
    - Lightweight SPA compiled to `web/dist/` and served directly by Bun.
@@ -34,7 +35,7 @@
 
 - `settings (key PK, value)`
 - `profiles (id PK, name, avatar_bg, avatar_icon, subtitle_prefs_json, default_player, created_at)`
-- `media_items (id PK, kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered, genres_json, tags_json, cast_json, directors_json, studios_json, tmdb_id, imdb_id, tvdb_id, collection_id, trailer_youtube_id, folder_path UNIQUE, video_path, poster_path, backdrop_path, landscape_path, logo_path, file_size, codec_info_json, date_added, metadata_complete, folder_mtime, updated_at)`
+- `media_items (id PK, kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered, genres_json, tags_json, cast_json, directors_json, studios_json, tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id, folder_path UNIQUE, video_path, poster_path, backdrop_path, landscape_path, logo_path, file_size, codec_info_json, date_added, metadata_complete, folder_mtime, updated_at)`
 - `seasons (id PK, show_id FK, season_number, title, plot, poster_path, folder_path, UNIQUE(show_id, season_number))`
 - `episodes (id PK, show_id FK, season_id FK, season_number, episode_number, title, plot, rating, runtime_min, air_date, video_path UNIQUE, thumb_path, file_size, codec_info_json, date_added, metadata_complete)`
 - `subtitles (id PK, owner_kind, owner_id, source, stream_index, file_path, language, label, format, is_default)`

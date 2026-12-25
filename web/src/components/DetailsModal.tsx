@@ -9,10 +9,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
+import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
-import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, IconSparkles } from "./Icons";
+import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, LogoImdb, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
   mediaId: number;
@@ -234,6 +235,8 @@ export function DetailsModal({
   }, [requestClose]);
 
   const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
+  const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
+  const tmdbUrl = detail ? buildTmdbUrl(detail.kind, detail.tmdbId) : null;
   const allEpisodes = detail?.seasons.flatMap((s) => s.episodes) ?? [];
   const activeSeason = detail?.seasons[seasonIdx] ?? detail?.seasons[0] ?? null;
 
@@ -538,8 +541,13 @@ export function DetailsModal({
                       </button>
                     )}
 
-                    <button className="btn btn--ghost btn--sm" onClick={() => onOpenTmdb(detail)}>
-                      <IconSparkles size={14} /> {t("details.identifyTmdb")}
+                    <button
+                      className="btn btn--ghost btn--sm btn--tmdb-brand"
+                      onClick={() => onOpenTmdb(detail)}
+                      title={t("details.identifyTmdbTitle")}
+                      aria-label={t("details.identifyTmdbTitle")}
+                    >
+                      <LogoTmdb height={11} />
                     </button>
                   </div>
                 </div>
@@ -590,8 +598,13 @@ export function DetailsModal({
                       {t("details.trailer")}
                     </button>
                   )}
-                  <button className="btn btn--ghost btn--sm" onClick={() => onOpenTmdb(detail)}>
-                    <IconSparkles size={14} /> {t("details.identifyTmdb")}
+                  <button
+                    className="btn btn--ghost btn--sm btn--tmdb-brand"
+                    onClick={() => onOpenTmdb(detail)}
+                    title={t("details.identifyTmdbTitle")}
+                    aria-label={t("details.identifyTmdbTitle")}
+                  >
+                    <LogoTmdb height={11} />
                   </button>
                 </div>
               </div>
@@ -599,7 +612,54 @@ export function DetailsModal({
               <div className="detail-grid">
                 <div>
                   <div className="detail-meta">
-                    {detail.rating && <span className="meta-rating">★ {detail.rating.toFixed(1)}</span>}
+                    {(detail.imdbRating || imdbUrl) &&
+                      (imdbUrl ? (
+                        <a
+                          className="rating-pill rating-pill--imdb"
+                          href={imdbUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t("details.openImdb")}
+                        >
+                          <LogoImdb height={16} />
+                          {detail.imdbRating ? <strong>{detail.imdbRating.toFixed(1)}</strong> : null}
+                          {detail.imdbVotes ? (
+                            <small className="rating-pill__votes">
+                              ({formatVoteCount(detail.imdbVotes)})
+                            </small>
+                          ) : null}
+                          <IconExternal size={11} />
+                        </a>
+                      ) : (
+                        <span className="rating-pill rating-pill--imdb">
+                          <LogoImdb height={16} />
+                          <strong>{detail.imdbRating!.toFixed(1)}</strong>
+                          {detail.imdbVotes ? (
+                            <small className="rating-pill__votes">
+                              ({formatVoteCount(detail.imdbVotes)})
+                            </small>
+                          ) : null}
+                        </span>
+                      ))}
+                    {(detail.rating || tmdbUrl) &&
+                      (tmdbUrl ? (
+                        <a
+                          className="rating-pill rating-pill--tmdb"
+                          href={tmdbUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t("details.openTmdb")}
+                        >
+                          <LogoTmdb height={10} />
+                          {detail.rating ? <strong>{detail.rating.toFixed(1)}</strong> : null}
+                          <IconExternal size={11} />
+                        </a>
+                      ) : (
+                        <span className="rating-pill rating-pill--tmdb">
+                          <LogoTmdb height={10} />
+                          <strong>{detail.rating!.toFixed(1)}</strong>
+                        </span>
+                      ))}
                     {detail.criticRating ? <span>{Math.round(detail.criticRating)}%</span> : null}
                     {detail.year && <span>{detail.year}</span>}
                     {badge && (

@@ -28,6 +28,8 @@ describe("CineVault HTTP API integration", () => {
       year: 2025,
       plot: "Test synopsis.",
       rating: 8.5,
+      imdbId: "tt1375666",
+      tmdbId: "27205",
       genres: ["Action"],
       folderPath: tmpDir,
       videoPath: fakeVideo,
@@ -53,6 +55,13 @@ describe("CineVault HTTP API integration", () => {
       imageCacheDir: join(tmpDir, "imgcache"),
       logoCacheDir: join(tmpDir, "logocache"),
       subCacheDir: join(tmpDir, "subcache"),
+      imdbFetchFn: (async () =>
+        new Response(
+          Bun.gzipSync(
+            Buffer.from("tconst\taverageRating\tnumVotes\ntt1375666\t8.8\t2612345\n", "utf8"),
+          ),
+          { status: 200 },
+        )) as unknown as typeof fetch,
     });
     baseUrl = `http://127.0.0.1:${server.port}`;
     writeFileSync(join(tmpDir, "index.html"), "<!doctype html><title>CineVault</title>", "utf8");
@@ -190,5 +199,32 @@ describe("CineVault HTTP API integration", () => {
     const ptBytes = new Uint8Array(await ptRes.arrayBuffer());
     const enBytes = new Uint8Array(await enRes.arrayBuffer());
     expect(Buffer.compare(ptBytes, enBytes)).not.toBe(0);
+  });
+
+  test("syncs IMDb ratings via HTTP API and exposes them on media detail", async () => {
+    const syncRes = await fetch(`${baseUrl}/api/imdb/sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force: true }),
+    });
+    expect(syncRes.status).toBe(202);
+
+    // Wait briefly for in-process mock sync to complete
+    let status: any = null;
+    for (let i = 0; i < 20; i++) {
+      status = await fetch(`${baseUrl}/api/imdb/status`).then((r) => r.json());
+      if (!status.running && status.matched === 1) break;
+      await Bun.sleep(20);
+    }
+    expect(status.matched).toBe(1);
+    expect(status.totalWithImdbId).toBe(1);
+
+    const detail = await fetch(`${baseUrl}/api/media/movie/${movieId}?profileId=1`).then((r) =>
+      r.json() as Promise<any>,
+    );
+    expect(detail.imdbRating).toBe(8.8);
+    expect(detail.imdbVotes).toBe(2612345);
+    expect(detail.imdbId).toBe("tt1375666");
+    expect(detail.tmdbId).toBe("27205");
   });
 });

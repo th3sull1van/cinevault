@@ -159,6 +159,20 @@ describe("NFO parser edge cases", () => {
     expect(m.imdbId).toBe("tt1234567");
   });
 
+  test("parses optional IMDb ratings block when present", () => {
+    const xml = `<?xml version="1.0" encoding="utf-8"?>
+<movie>
+  <title>Inception</title>
+  <ratings>
+    <rating name="themoviedb" max="10"><value>8.4</value><votes>35000</votes></rating>
+    <rating name="imdb" max="10" default="true"><value>8.8</value><votes>2600000</votes></rating>
+  </ratings>
+</movie>`;
+    const m = parseMovieNfo(xml);
+    expect(m.imdbRating).toBeCloseTo(8.8, 1);
+    expect(m.imdbVotes).toBe(2600000);
+  });
+
   test("handles malformed or empty XML without throwing", () => {
     expect(() => parseMovieNfo("")).not.toThrow();
     expect(() => parseMovieNfo("<movie><title>Quebrado")).not.toThrow();

@@ -25,6 +25,8 @@ export interface ParsedMediaNfo {
   cast: CastMember[];
   tmdbId: string | null;
   imdbId: string | null;
+  imdbRating: number | null;
+  imdbVotes: number | null;
   tvdbId: string | null;
   collectionId: string | null;
   trailerYoutubeId: string | null;
@@ -194,6 +196,19 @@ function extractRootBlock(xml: string, rootTag: string): string {
   return match?.[1] ?? "";
 }
 
+const IMDB_RATING_BLOCK_RE = /<rating\b[^>]*\bname=["']imdb["'][^>]*>([\s\S]*?)<\/rating>/i;
+
+function parseImdbRatingBlock(xml: string): { rating: number | null; votes: number | null } {
+  const ratingsSection = extractRootBlock(xml, "ratings") || xml;
+  const match = IMDB_RATING_BLOCK_RE.exec(ratingsSection);
+  if (!match?.[1]) return { rating: null, votes: null };
+  const block = match[1];
+  return {
+    rating: parseNumber(getFirstTag(block, "value")),
+    votes: parseIntSafe(getFirstTag(block, "votes")),
+  };
+}
+
 function parseMediaBlock(block: string): ParsedMediaNfo {
   if (!block) {
     return {
@@ -214,6 +229,8 @@ function parseMediaBlock(block: string): ParsedMediaNfo {
       cast: [],
       tmdbId: null,
       imdbId: null,
+      imdbRating: null,
+      imdbVotes: null,
       tvdbId: null,
       collectionId: null,
       trailerYoutubeId: null,
@@ -223,6 +240,7 @@ function parseMediaBlock(block: string): ParsedMediaNfo {
 
   // Strip <actor> blocks before looking for top-level tags like <title>/<role>/<thumb>
   const topBlock = block.replace(/<actor(?:\s[^>]*)?>[\s\S]*?<\/actor>/gi, "");
+  const imdbScore = parseImdbRatingBlock(topBlock);
 
   return {
     title: getFirstTag(topBlock, "title"),
@@ -245,6 +263,8 @@ function parseMediaBlock(block: string): ParsedMediaNfo {
       getFirstTag(topBlock, "imdbid") ??
       getFirstTag(topBlock, "imdb_id") ??
       getUniqueId(topBlock, "imdb"),
+    imdbRating: imdbScore.rating,
+    imdbVotes: imdbScore.votes,
     tvdbId: getFirstTag(topBlock, "tvdbid") ?? getUniqueId(topBlock, "tvdb"),
     collectionId: getFirstTag(topBlock, "collectionnumber"),
     trailerYoutubeId: extractYoutubeId(getFirstTag(topBlock, "trailer")),

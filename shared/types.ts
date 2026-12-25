@@ -105,6 +105,8 @@ export interface MediaItem {
   studios: string[];
   tmdbId: string | null;
   imdbId: string | null;
+  imdbRating: number | null;
+  imdbVotes: number | null;
   tvdbId: string | null;
   collectionId: string | null;
   trailerYoutubeId: string | null;
@@ -227,6 +229,14 @@ export interface TmdbStatus {
   updated: number;
   failed: number;
   lastRunAt: string | null;
+  error: string | null;
+}
+
+export interface ImdbSyncStatus {
+  running: boolean;
+  matched: number;
+  totalWithImdbId: number;
+  lastSyncAt: string | null;
   error: string | null;
 }
 

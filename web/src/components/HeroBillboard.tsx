@@ -10,7 +10,7 @@ import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { formatDurationMin, formatMpaaBadge } from "../lib/format";
 import { resolveHorizontalSwipe, type RectBox } from "../lib/motion";
-import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
+import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus, LogoImdb } from "./Icons";
 
 interface HeroBillboardProps {
   items: MediaItem[];
@@ -84,6 +84,12 @@ export function HeroBillboard({
           )}
 
           <div className="hero__meta">
+            {item.imdbRating ? (
+              <span className="hero__imdb">
+                <LogoImdb height={16} />
+                <strong>{item.imdbRating.toFixed(1)}</strong>
+              </span>
+            ) : null}
             {item.rating && <span className="meta-rating">★ {item.rating.toFixed(1)}</span>}
             {item.year && <span>{item.year}</span>}
             {badge && (

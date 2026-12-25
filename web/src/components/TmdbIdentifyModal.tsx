@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { MediaDetail, TmdbSearchResult } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import { IconClose, IconSparkles } from "./Icons";
+import { IconClose, LogoTmdb } from "./Icons";
 
 interface TmdbIdentifyModalProps {
   media: MediaDetail;
@@ -64,8 +64,8 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
           <IconClose />
         </button>
         <div className="modal-header">
-          <h2>
-            <IconSparkles size={18} /> {t("tmdb.title")}
+          <h2 className="brand-heading">
+            <LogoTmdb height={14} /> <span>{t("tmdb.identifyHeading")}</span>
           </h2>
         </div>
 

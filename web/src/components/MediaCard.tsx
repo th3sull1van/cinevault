@@ -49,6 +49,7 @@ export const MediaCard = memo(function MediaCard({
   const timerRef = useRef<number | null>(null);
   const art = selectCardArtwork(item, cleanArt);
   const imgSlot = art.imageSlot ?? "backdrop";
+  const displayRating = item.imdbRating ?? item.rating;
   const isMorphed = isHidden;
 
   const openFromEl = (el: Element) => {
@@ -122,7 +123,7 @@ export const MediaCard = memo(function MediaCard({
         <div className="card-16x9__overlay">
           <div className="card-16x9__top-actions">
             <span className="card-16x9__meta">
-              {item.rating ? <span className="meta-rating">★ {item.rating.toFixed(1)}</span> : null}
+              {displayRating ? <span className="meta-rating">★ {displayRating.toFixed(1)}</span> : null}
               {item.year ? <span>{item.year}</span> : null}
             </span>
             <button

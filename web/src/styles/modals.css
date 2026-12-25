@@ -189,6 +189,56 @@
   font-weight: 600;
 }
 
+.brand-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn--tmdb-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  border-color: rgba(1, 180, 228, 0.35);
+}
+
+.btn--tmdb-brand:hover {
+  border-color: rgba(1, 180, 228, 0.78);
+  background: rgba(1, 180, 228, 0.14);
+}
+
+.rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f5f5f5;
+  text-decoration: none;
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.rating-pill--imdb:hover {
+  border-color: rgba(245, 197, 24, 0.75);
+  background: rgba(245, 197, 24, 0.12);
+}
+
+.rating-pill--tmdb:hover {
+  border-color: rgba(1, 180, 228, 0.75);
+  background: rgba(1, 180, 228, 0.14);
+}
+
+.rating-pill__votes {
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 0.76rem;
+}
+
 .detail-plot {
   color: #dfdfdf;
   line-height: 1.55;

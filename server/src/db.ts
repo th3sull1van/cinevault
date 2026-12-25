@@ -54,6 +54,8 @@ export interface UpsertMediaInput {
   studios?: string[];
   tmdbId?: string | null;
   imdbId?: string | null;
+  imdbRating?: number | null;
+  imdbVotes?: number | null;
   tvdbId?: string | null;
   collectionId?: string | null;
   trailerYoutubeId?: string | null;
@@ -166,6 +168,8 @@ interface MediaRowDb {
   studios_json: string;
   tmdb_id: string | null;
   imdb_id: string | null;
+  imdb_rating: number | null;
+  imdb_votes: number | null;
   tvdb_id: string | null;
   collection_id: string | null;
   trailer_youtube_id: string | null;
@@ -214,6 +218,8 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     studios: safeParseJson<string[]>(row.studios_json, []),
     tmdbId: row.tmdb_id,
     imdbId: row.imdb_id,
+    imdbRating: row.imdb_rating ?? null,
+    imdbVotes: row.imdb_votes ?? null,
     tvdbId: row.tvdb_id,
     collectionId: row.collection_id,
     trailerYoutubeId: row.trailer_youtube_id,
@@ -269,6 +275,8 @@ CREATE TABLE IF NOT EXISTS media_items (
   studios_json TEXT NOT NULL DEFAULT '[]',
   tmdb_id TEXT,
   imdb_id TEXT,
+  imdb_rating REAL,
+  imdb_votes INTEGER,
   tvdb_id TEXT,
   collection_id TEXT,
   trailer_youtube_id TEXT,
@@ -369,6 +377,17 @@ export function createDb(dbPath: string) {
   sql.exec("PRAGMA cache_size = -16000;");
   sql.exec("PRAGMA temp_store = MEMORY;");
   sql.exec(SCHEMA_SQL);
+
+  // Idempotent migration for existing databases created before IMDb ratings columns
+  const mediaCols = new Set(
+    (sql.prepare("PRAGMA table_info(media_items)").all() as Array<{ name: string }>).map((c) => c.name),
+  );
+  if (!mediaCols.has("imdb_rating")) {
+    sql.exec("ALTER TABLE media_items ADD COLUMN imdb_rating REAL;");
+  }
+  if (!mediaCols.has("imdb_votes")) {
+    sql.exec("ALTER TABLE media_items ADD COLUMN imdb_votes INTEGER;");
+  }
 
   // Seed default settings without overwriting saved preferences
   const insertSettingIgnore = sql.prepare(
@@ -571,8 +590,29 @@ export function createDb(dbPath: string) {
 
   function upsertMedia(input: UpsertMediaInput): number {
     const existing = sql
-      .prepare("SELECT id, codec_info_json FROM media_items WHERE folder_path = ?")
-      .get(input.folderPath) as { id: number; codec_info_json: string | null } | null;
+      .prepare(
+        "SELECT id, codec_info_json, imdb_id, imdb_rating, imdb_votes FROM media_items WHERE folder_path = ?",
+      )
+      .get(input.folderPath) as {
+      id: number;
+      codec_info_json: string | null;
+      imdb_id: string | null;
+      imdb_rating: number | null;
+      imdb_votes: number | null;
+    } | null;
+
+    const nextImdbId = input.imdbId ?? null;
+    let nextImdbRating: number | null = input.imdbRating ?? null;
+    let nextImdbVotes: number | null = input.imdbVotes ?? null;
+    if (existing && input.imdbRating === undefined) {
+      if (nextImdbId === existing.imdb_id) {
+        nextImdbRating = existing.imdb_rating;
+        nextImdbVotes = existing.imdb_votes;
+      } else {
+        nextImdbRating = null;
+        nextImdbVotes = null;
+      }
+    }
 
     const params = [
       input.kind,
@@ -592,7 +632,9 @@ export function createDb(dbPath: string) {
       JSON.stringify(input.directors ?? []),
       JSON.stringify(input.studios ?? []),
       input.tmdbId ?? null,
-      input.imdbId ?? null,
+      nextImdbId,
+      nextImdbRating,
+      nextImdbVotes,
       input.tvdbId ?? null,
       input.collectionId ?? null,
       input.trailerYoutubeId ?? null,
@@ -615,7 +657,7 @@ export function createDb(dbPath: string) {
             kind = ?, title = ?, original_title = ?, year = ?, tagline = ?, plot = ?,
             rating = ?, critic_rating = ?, mpaa = ?, runtime_min = ?, premiered = ?,
             genres_json = ?, tags_json = ?, cast_json = ?, directors_json = ?, studios_json = ?,
-            tmdb_id = ?, imdb_id = ?, tvdb_id = ?, collection_id = ?, trailer_youtube_id = ?,
+            tmdb_id = ?, imdb_id = ?, imdb_rating = ?, imdb_votes = ?, tvdb_id = ?, collection_id = ?, trailer_youtube_id = ?,
             video_path = ?, poster_path = ?, backdrop_path = ?, landscape_path = ?, logo_path = ?,
             file_size = ?, date_added = ?, metadata_complete = ?, folder_mtime = ?, updated_at = ?
           WHERE id = ?`,
@@ -629,10 +671,10 @@ export function createDb(dbPath: string) {
         `INSERT INTO media_items (
           kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered,
           genres_json, tags_json, cast_json, directors_json, studios_json,
-          tmdb_id, imdb_id, tvdb_id, collection_id, trailer_youtube_id,
+          tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id,
           video_path, poster_path, backdrop_path, landscape_path, logo_path,
           file_size, date_added, metadata_complete, folder_mtime, updated_at, folder_path
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(...params, input.folderPath);
     return Number(res.lastInsertRowid);
@@ -1152,7 +1194,7 @@ export function createDb(dbPath: string) {
 
     let orderBy = "COALESCE(m.date_added, m.updated_at) DESC, m.id DESC";
     if (q.sort === "title") orderBy = "LOWER(m.title) ASC";
-    else if (q.sort === "rating") orderBy = "COALESCE(m.rating, 0) DESC, LOWER(m.title) ASC";
+    else if (q.sort === "rating") orderBy = "COALESCE(m.imdb_rating, m.rating, 0) DESC, LOWER(m.title) ASC";
     else if (q.sort === "year") orderBy = "COALESCE(m.year, 0) DESC, LOWER(m.title) ASC";
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
@@ -1218,7 +1260,7 @@ export function createDb(dbPath: string) {
     // Hero: prioritize items with backdrop + logo and high rating
     const heroCandidates = allItems
       .filter((i) => i.hasBackdrop && i.hasLogo && i.plot)
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+      .sort((a, b) => (b.imdbRating ?? b.rating ?? 0) - (a.imdbRating ?? a.rating ?? 0));
     const heroItems = (heroCandidates.length > 0 ? heroCandidates : allItems.filter((i) => i.hasBackdrop)).slice(0, 6);
 
     const rows: MediaRowData[] = [];
@@ -1226,8 +1268,8 @@ export function createDb(dbPath: string) {
     if (recent.length > 0) rows.push({ id: "recent", title: "Recently Added", items: recent });
 
     const topRated = [...allItems]
-      .filter((i) => (i.rating ?? 0) > 0)
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      .filter((i) => (i.imdbRating ?? i.rating ?? 0) > 0)
+      .sort((a, b) => (b.imdbRating ?? b.rating ?? 0) - (a.imdbRating ?? a.rating ?? 0))
       .slice(0, 20);
     if (topRated.length > 0) rows.push({ id: "top-rated", title: "Top Rated", items: topRated });
 
@@ -1305,6 +1347,47 @@ export function createDb(dbPath: string) {
     return { moviesCount, showsCount, episodesCount, missingMetadataCount };
   }
 
+  function listImdbIds(): Array<{ id: number; imdbId: string; hasImdbRating: boolean }> {
+    return (
+      sql
+        .prepare(
+          "SELECT id, imdb_id, imdb_rating FROM media_items WHERE imdb_id IS NOT NULL AND TRIM(imdb_id) != ''",
+        )
+        .all() as Array<{ id: number; imdb_id: string; imdb_rating: number | null }>
+    ).map((r) => ({
+      id: r.id,
+      imdbId: r.imdb_id.trim(),
+      hasImdbRating: r.imdb_rating !== null && r.imdb_rating !== undefined,
+    }));
+  }
+
+  function updateImdbRatings(
+    entries: Array<{ imdbId: string; rating: number; votes: number }>,
+  ): number {
+    if (entries.length === 0) return 0;
+    const stmt = sql.prepare(
+      "UPDATE media_items SET imdb_rating = ?, imdb_votes = ? WHERE imdb_id = ?",
+    );
+    let updated = 0;
+    const tx = sql.transaction((rows: Array<{ imdbId: string; rating: number; votes: number }>) => {
+      for (const row of rows) {
+        const res = stmt.run(row.rating, row.votes, row.imdbId);
+        updated += res.changes;
+      }
+    });
+    tx(entries);
+    return updated;
+  }
+
+  function getMetaValue(key: string): string | null {
+    const row = sql.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | null;
+    return row?.value ?? null;
+  }
+
+  function setMetaValue(key: string, value: string): void {
+    stmtSetSetting.run(key, value);
+  }
+
   function close(): void {
     sql.close();
   }
@@ -1312,6 +1395,8 @@ export function createDb(dbPath: string) {
   return {
     getSettings,
     updateSettings,
+    getMetaValue,
+    setMetaValue,
     listProfiles,
     getProfile,
     createProfile,
@@ -1340,6 +1425,8 @@ export function createDb(dbPath: string) {
     queryLibrary,
     getHomeData,
     listMissingMetadataMedia,
+    listImdbIds,
+    updateImdbRatings,
     getCounts,
     close,
   };

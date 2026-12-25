@@ -8,6 +8,7 @@ import type {
   CodecInfo,
   DefaultPlayer,
   HomeData,
+  ImdbSyncStatus,
   MediaDetail,
   MediaItem,
   MediaKind,
@@ -127,6 +128,10 @@ export const api = {
     }),
   tmdbEnrichMissing: () => req<TmdbStatus>("/api/tmdb/enrich-missing", { method: "POST" }),
   tmdbStatus: () => req<TmdbStatus>("/api/tmdb/status"),
+
+  imdbSync: (force = false) =>
+    req<ImdbSyncStatus>("/api/imdb/sync", { method: "POST", body: JSON.stringify({ force }) }),
+  imdbStatus: () => req<ImdbSyncStatus>("/api/imdb/status"),
 
   playNativeHost: (ownerKind: OwnerKind, ownerId: number) =>
     req<{ ok: boolean }>(`/api/play-native/${ownerKind}/${ownerId}`, { method: "POST" }),

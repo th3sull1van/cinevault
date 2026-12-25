@@ -5,10 +5,18 @@
 
 import qrcode from "qrcode-generator";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AppSettings, DefaultPlayer, Profile, ScanStatus, SystemInfo, TmdbStatus } from "../../../shared/types";
+import type {
+  AppSettings,
+  DefaultPlayer,
+  ImdbSyncStatus,
+  Profile,
+  ScanStatus,
+  SystemInfo,
+  TmdbStatus,
+} from "../../../shared/types";
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
-import { IconClose, IconSparkles } from "./Icons";
+import { IconClose, LogoImdb, LogoTmdb } from "./Icons";
 
 interface SettingsModalProps {
   profile: Profile;
@@ -36,6 +44,7 @@ export function SettingsModal({
   const { locale, setLocale, t } = useI18n();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [info, setInfo] = useState<SystemInfo | null>(null);
+  const [imdbStatus, setImdbStatus] = useState<ImdbSyncStatus | null>(null);
   const [defaultPlayer, setDefaultPlayer] = useState<DefaultPlayer>(profile.defaultPlayer);
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -57,13 +66,35 @@ export function SettingsModal({
   }, [requestClose]);
 
   useEffect(() => {
-    Promise.all([api.getSettings(), api.systemInfo()])
-      .then(([s, sys]) => {
+    Promise.all([api.getSettings(), api.systemInfo(), api.imdbStatus()])
+      .then(([s, sys, imdb]) => {
         setSettings(s);
         setInfo(sys);
+        setImdbStatus(imdb);
       })
       .catch((err) => onToast(err instanceof Error ? err.message : t("settings.errorLoad")));
   }, [onToast, t]);
+
+  useEffect(() => {
+    if (!imdbStatus?.running) return;
+    let cancelled = false;
+    const id = window.setTimeout(async () => {
+      try {
+        const next = await api.imdbStatus();
+        if (cancelled) return;
+        setImdbStatus(next);
+        if (!next.running) {
+          onLibraryChanged();
+        }
+      } catch {
+        // ignore transient poll error
+      }
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, [imdbStatus?.running, onLibraryChanged]);
 
   const primaryLanUrl = info?.lanUrls[0] ?? window.location.origin;
 
@@ -282,10 +313,10 @@ export function SettingsModal({
                 )}
               </section>
 
-              {/* TMDB */}
+              {/* TMDB & IMDb */}
               <section className="settings-card">
-                <h3>
-                  <IconSparkles size={15} /> {t("settings.tmdbTitle")}
+                <h3 className="brand-heading">
+                  <LogoTmdb height={12} /> <span>{t("settings.tmdbTitle")}</span>
                 </h3>
                 <div className="field">
                   <label>{t("settings.tmdbKeyLabel")}</label>
@@ -329,7 +360,28 @@ export function SettingsModal({
                       ? t("settings.enriching")
                       : `${t("settings.enrichBtn")} (${info?.missingMetadataCount ?? 0})`}
                   </button>
+                  <button
+                    className="btn btn--ghost btn--sm brand-heading"
+                    disabled={imdbStatus?.running}
+                    onClick={async () => {
+                      const next = await api.imdbSync(true);
+                      setImdbStatus({ ...next, running: true });
+                      onToast(t("settings.imdbSynced"));
+                    }}
+                  >
+                    <LogoImdb height={14} />
+                    <span>{imdbStatus?.running ? t("settings.imdbSyncing") : t("settings.imdbSyncBtn")}</span>
+                  </button>
                 </div>
+                {imdbStatus && (
+                  <small style={{ color: "var(--text-muted)" }}>
+                    {t("settings.imdbStatus", {
+                      matched: imdbStatus.matched,
+                      total: imdbStatus.totalWithImdbId,
+                    })}{" "}
+                    — {t("settings.imdbHint")}
+                  </small>
+                )}
                 {tmdbStatus?.running && (
                   <div>
                     <div className="progress-track">
@@ -340,6 +392,9 @@ export function SettingsModal({
                     </small>
                   </div>
                 )}
+                <small style={{ color: "var(--text-muted)", fontSize: "0.74rem" }}>
+                  {t("settings.tmdbAttribution")}
+                </small>
               </section>
 
               <div className="row-inline" style={{ justifyContent: "flex-end" }}>

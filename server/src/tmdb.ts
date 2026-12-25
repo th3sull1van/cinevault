@@ -189,7 +189,7 @@ export function createTmdbClient(
     const append =
       kind === "movie"
         ? "credits,images,videos,release_dates"
-        : "credits,images,videos,content_ratings";
+        : "credits,images,videos,content_ratings,external_ids";
     const data = await apiGet(`/${kind === "movie" ? "movie" : "tv"}/${tmdbId}`, {
       language: lang,
       append_to_response: append,

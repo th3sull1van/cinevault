@@ -43,6 +43,8 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | `POST` | `/api/tmdb/apply/:kind/:id` | Body `{ tmdbId }`. Downloads metadata/artwork and updates SQLite (+ local folder if enabled). |
 | `POST` | `/api/tmdb/enrich-missing` | Starts background TMDB enrichment for incomplete items. |
 | `GET` | `/api/tmdb/status` | Returns `TmdbStatus`. |
+| `POST` | `/api/imdb/sync` | Starts IMDb official dataset sync (`title.ratings.tsv.gz`, `{ force?: boolean }`). |
+| `GET` | `/api/imdb/status` | Returns `ImdbSyncStatus` (`running`, `matched`, `totalWithImdbId`, `lastSyncAt`). |
 
 ## Streaming, Subtitles, Images & Native Player
 | Method | Route | Description |

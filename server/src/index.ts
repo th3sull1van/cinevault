@@ -20,6 +20,7 @@ import {
 } from "./config";
 import { createDb, type CineVaultDb } from "./db";
 import { createHlsManager } from "./hls";
+import { createImdbRatingsSync } from "./imdb";
 import { createImageCache, resolveLocalizedLogoPath, type ImageSlot } from "./images";
 import { probeMedia } from "./probe";
 import { createScanner } from "./scanner";
@@ -78,6 +79,7 @@ export interface ServerOptions {
   logoCacheDir?: string;
   subCacheDir?: string;
   hlsCacheDir?: string;
+  imdbFetchFn?: typeof fetch;
 }
 
 /** Creates and starts the CineVault server. */
@@ -93,6 +95,7 @@ export function createServer(opts: ServerOptions = {}) {
 
   const imageCache = createImageCache(imageCacheDir);
   const hlsManager = createHlsManager(hlsCacheDir);
+  const imdbSync = createImdbRatingsSync(db, { fetchFn: opts.imdbFetchFn });
   const tmdb = createTmdbClient(db, {
     logoCacheDir,
     onImageUpdated: () => imageCache.clearCache(),
@@ -102,6 +105,9 @@ export function createServer(opts: ServerOptions = {}) {
       const s = db.getSettings();
       if (s.tmdbApiKey && db.getCounts().missingMetadataCount > 0) {
         void tmdb.enrichMissingMetadata();
+      }
+      if (opts.autoScan !== false) {
+        void imdbSync.sync(false);
       }
     },
   });
@@ -370,6 +376,9 @@ export function createServer(opts: ServerOptions = {}) {
           const id = Number.parseInt(tmdbApplyMatch[2]!, 10);
           const body = (await req.json()) as { tmdbId: number };
           const detail = await tmdb.applyMetadata(kind, id, Number(body.tmdbId));
+          if (opts.autoScan !== false && detail.imdbId && detail.imdbRating == null) {
+            void imdbSync.sync(false);
+          }
           return json(detail);
         }
         if (path === "/api/tmdb/enrich-missing" && method === "POST") {
@@ -378,6 +387,16 @@ export function createServer(opts: ServerOptions = {}) {
         }
         if (path === "/api/tmdb/status" && method === "GET") {
           return json(tmdb.getStatus());
+        }
+
+        // IMDb official ratings sync
+        if (path === "/api/imdb/sync" && method === "POST") {
+          const body = (await req.json().catch(() => ({}))) as { force?: boolean };
+          void imdbSync.sync(Boolean(body.force));
+          return json(imdbSync.getStatus(), 202);
+        }
+        if (path === "/api/imdb/status" && method === "GET") {
+          return json(imdbSync.getStatus());
         }
 
         // Subtitles WebVTT
@@ -545,6 +564,7 @@ export function createServer(opts: ServerOptions = {}) {
     db,
     scanner,
     tmdb,
+    imdbSync,
     stop: (closeActive = true) => {
       scanner.stopScheduler();
       hlsManager.stopAll();
