@@ -1,0 +1,560 @@
+/**
+ * @module server/src/index
+ * CineVault HTTP server (`Bun.serve`). Exports `createServer()` for isolated tests
+ * and starts listening on `0.0.0.0:8096` when executed directly.
+ */
+
+import { existsSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
+import type { CodecInfo, MediaKind, OwnerKind, SystemInfo } from "../../shared/types";
+import {
+  APP_NAME,
+  APP_VERSION,
+  DB_PATH,
+  getLanIps,
+  HLS_CACHE_DIR,
+  IMAGE_CACHE_DIR,
+  SUB_CACHE_DIR,
+  WEB_DIST_DIR,
+} from "./config";
+import { createDb, type CineVaultDb } from "./db";
+import { createHlsManager } from "./hls";
+import { createImageCache, type ImageSlot } from "./images";
+import { probeMedia } from "./probe";
+import { createScanner } from "./scanner";
+import {
+  buildM3uPlaylist,
+  handleCompatStream,
+  handleDirectStream,
+  launchNativePlayer,
+} from "./streaming";
+import { getSubtitleVtt } from "./subtitles";
+import { createTmdbClient } from "./tmdb";
+
+const STATIC_MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+};
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function errorJson(message: string, status = 400): Response {
+  return json({ error: message }, status);
+}
+
+function checkFfmpeg(): boolean {
+  try {
+    return Boolean(Bun.which("ffmpeg") && Bun.which("ffprobe"));
+  } catch {
+    return false;
+  }
+}
+
+export interface ServerOptions {
+  db?: CineVaultDb;
+  port?: number;
+  hostname?: string;
+  autoScan?: boolean;
+  webDistDir?: string;
+  imageCacheDir?: string;
+  subCacheDir?: string;
+  hlsCacheDir?: string;
+}
+
+/** Creates and starts the CineVault server. */
+export function createServer(opts: ServerOptions = {}) {
+  const startedAt = Date.now();
+  const db = opts.db ?? createDb(DB_PATH);
+  const webDistDir = opts.webDistDir ?? WEB_DIST_DIR;
+  const imageCacheDir = opts.imageCacheDir ?? IMAGE_CACHE_DIR;
+  const subCacheDir = opts.subCacheDir ?? SUB_CACHE_DIR;
+  const hlsCacheDir = opts.hlsCacheDir ?? HLS_CACHE_DIR;
+  const ffmpegAvailable = checkFfmpeg();
+
+  const imageCache = createImageCache(imageCacheDir);
+  const hlsManager = createHlsManager(hlsCacheDir);
+  const tmdb = createTmdbClient(db, {
+    onImageUpdated: () => imageCache.clearCache(),
+  });
+  const scanner = createScanner(db, {
+    onScanComplete: () => {
+      const s = db.getSettings();
+      if (s.tmdbApiKey && db.getCounts().missingMetadataCount > 0) {
+        void tmdb.enrichMissingMetadata();
+      }
+    },
+  });
+
+  const configuredPort = opts.port ?? db.getSettings().port ?? 8096;
+  const hostname = opts.hostname ?? "0.0.0.0";
+
+  function resolveOwnerVideo(ownerKind: OwnerKind, ownerId: number): { videoPath: string | null; title: string; codecInfoJson: string | null } | null {
+    if (ownerKind === "movie") {
+      const m = db.getMediaPaths(ownerId);
+      if (!m || m.kind !== "movie") return null;
+      return { videoPath: m.videoPath, title: m.title, codecInfoJson: m.codecInfoJson };
+    }
+    const ep = db.getEpisodePaths(ownerId);
+    if (!ep) return null;
+    const show = db.getMediaPaths(ep.showId);
+    const label = `${show?.title ?? "Show"} - S${ep.seasonNumber}E${ep.episodeNumber} - ${ep.title}`;
+    return { videoPath: ep.videoPath, title: label, codecInfoJson: ep.codecInfoJson };
+  }
+
+  async function ensureProbed(ownerKind: OwnerKind, ownerId: number): Promise<CodecInfo> {
+    const target = resolveOwnerVideo(ownerKind, ownerId);
+    if (!target?.videoPath) throw new Error("Video not found.");
+    if (target.codecInfoJson) {
+      try {
+        return JSON.parse(target.codecInfoJson) as CodecInfo;
+      } catch {
+        // re-probe if corrupted
+      }
+    }
+    const result = await probeMedia(target.videoPath);
+    db.updateCodecInfo(ownerKind, ownerId, result.codec);
+    db.replaceEmbeddedSubtitles(ownerKind, ownerId, result.embeddedSubtitles);
+    return result.codec;
+  }
+
+  function resolveImagePath(kind: string, id: number, slot: ImageSlot): string | null {
+    if (kind === "season") {
+      return db.getSeasonPosterPath(id);
+    }
+    if (kind === "episode") {
+      const ep = db.getEpisodePaths(id);
+      if (!ep) return null;
+      if (ep.thumbPath) return ep.thumbPath;
+      const show = db.getMediaPaths(ep.showId);
+      return show?.landscapePath ?? show?.backdropPath ?? null;
+    }
+    const m = db.getMediaPaths(id);
+    if (!m) return null;
+    if (slot === "poster") return m.posterPath;
+    if (slot === "logo") return m.logoPath;
+    if (slot === "landscape") return m.landscapePath ?? m.backdropPath;
+    if (slot === "backdrop") return m.backdropPath ?? m.landscapePath;
+    return m.landscapePath ?? m.backdropPath ?? m.posterPath;
+  }
+
+  function serveStatic(pathname: string): Response {
+    const safeRel = normalize(pathname === "/" ? "index.html" : pathname).replace(/^(\.\.(\/|\\|$))+/, "");
+    let fullPath = join(webDistDir, safeRel);
+    if (!existsSync(fullPath) || statSync(fullPath).isDirectory()) {
+      fullPath = join(webDistDir, "index.html");
+    }
+    if (!existsSync(fullPath)) {
+      return new Response("Frontend not built yet. Run: bun run build:web", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+    const ext = extname(fullPath).toLowerCase();
+    const isAsset = pathname.startsWith("/assets/");
+    return new Response(Bun.file(fullPath), {
+      headers: {
+        "Content-Type": STATIC_MIME[ext] ?? "application/octet-stream",
+        "Cache-Control": isAsset ? "public, max-age=31536000, immutable" : "no-cache",
+      },
+    });
+  }
+
+  const server = Bun.serve({
+    hostname,
+    port: configuredPort,
+    idleTimeout: 120,
+    async fetch(req) {
+      const url = new URL(req.url);
+      const path = url.pathname;
+      const method = req.method;
+
+      if (method === "OPTIONS") {
+        return new Response(null, { status: 204 });
+      }
+
+      if (!path.startsWith("/api/")) {
+        return serveStatic(path);
+      }
+
+      try {
+        // Health & System Info
+        if (path === "/api/health" && method === "GET") {
+          return json({ ok: true, uptimeSec: Math.floor((Date.now() - startedAt) / 1000) });
+        }
+
+        if (path === "/api/system/info" && method === "GET") {
+          const counts = db.getCounts();
+          const lanIps = getLanIps();
+          const actualPort = server.port ?? configuredPort;
+          const info: SystemInfo = {
+            appName: APP_NAME,
+            version: APP_VERSION,
+            port: actualPort,
+            lanIps,
+            lanUrls: lanIps.map((ip) => `http://${ip}:${actualPort}`),
+            ...counts,
+            ffmpegAvailable,
+            rssMemoryMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
+            uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
+            tmdbConfigured: Boolean(db.getSettings().tmdbApiKey.trim()),
+          };
+          return json(info);
+        }
+
+        // Settings
+        if (path === "/api/settings") {
+          if (method === "GET") return json(db.getSettings());
+          if (method === "PUT") {
+            const body = (await req.json()) as Record<string, unknown>;
+            const updated = db.updateSettings(body);
+            scanner.startScheduler();
+            return json(updated);
+          }
+        }
+
+        // Profiles
+        if (path === "/api/profiles") {
+          if (method === "GET") return json(db.listProfiles());
+          if (method === "POST") {
+            const body = (await req.json()) as any;
+            return json(db.createProfile(body), 201);
+          }
+        }
+        const profileMatch = path.match(/^\/api\/profiles\/(\d+)$/);
+        if (profileMatch) {
+          const id = Number.parseInt(profileMatch[1]!, 10);
+          if (method === "PUT") {
+            const body = (await req.json()) as any;
+            const updated = db.updateProfile(id, body);
+            return updated ? json(updated) : errorJson("Profile not found.", 404);
+          }
+          if (method === "DELETE") {
+            db.deleteProfile(id);
+            return json({ ok: true });
+          }
+        }
+
+        // Home & Library
+        if (path === "/api/home" && method === "GET") {
+          const profileId = Number.parseInt(url.searchParams.get("profileId") ?? "1", 10) || 1;
+          return json(db.getHomeData(profileId));
+        }
+
+        if (path === "/api/library" && method === "GET") {
+          const kindParam = url.searchParams.get("kind");
+          const kind = kindParam === "movie" || kindParam === "show" ? kindParam : undefined;
+          const sortParam = url.searchParams.get("sort");
+          const sort =
+            sortParam === "recent" || sortParam === "title" || sortParam === "rating" || sortParam === "year"
+              ? sortParam
+              : "recent";
+          const profileId = Number.parseInt(url.searchParams.get("profileId") ?? "1", 10) || 1;
+          const watchlistOnly = url.searchParams.get("watchlist") === "1";
+          return json(
+            db.queryLibrary({
+              kind,
+              genre: url.searchParams.get("genre") ?? undefined,
+              q: url.searchParams.get("q") ?? undefined,
+              sort,
+              profileId,
+              watchlistOnly,
+            }),
+          );
+        }
+
+        // Media Detail & Probe
+        const probeMatch = path.match(/^\/api\/media\/(movie|episode)\/(\d+)\/probe$/);
+        if (probeMatch && method === "POST") {
+          const ownerKind = probeMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(probeMatch[2]!, 10);
+          const codec = await ensureProbed(ownerKind, ownerId);
+          const subtitles = db.getSubtitles(ownerKind, ownerId);
+          return json({ codec, subtitles });
+        }
+
+        const mediaMatch = path.match(/^\/api\/media\/(movie|show)\/(\d+)$/);
+        if (mediaMatch && method === "GET") {
+          const kind = mediaMatch[1] as MediaKind;
+          const id = Number.parseInt(mediaMatch[2]!, 10);
+          const profileId = Number.parseInt(url.searchParams.get("profileId") ?? "1", 10) || 1;
+          const detail = db.getMediaDetail(kind, id, profileId);
+          return detail ? json(detail) : errorJson("Media item not found.", 404);
+        }
+
+        // Watch progress & Watchlist
+        if (path === "/api/progress" && method === "POST") {
+          const body = (await req.json()) as any;
+          const prog = db.saveProgress(
+            Number(body.profileId) || 1,
+            body.ownerKind === "episode" ? "episode" : "movie",
+            Number(body.ownerId),
+            Number(body.positionSec) || 0,
+            Number(body.durationSec) || 0,
+          );
+          return json(prog);
+        }
+        if (path === "/api/progress" && method === "DELETE") {
+          const profileId = Number.parseInt(url.searchParams.get("profileId") ?? "1", 10) || 1;
+          const ownerKind: OwnerKind = url.searchParams.get("ownerKind") === "episode" ? "episode" : "movie";
+          const ownerId = Number.parseInt(url.searchParams.get("ownerId") ?? "0", 10);
+          db.deleteProgress(profileId, ownerKind, ownerId);
+          return json({ ok: true });
+        }
+        if (path === "/api/progress/mark-watched" && method === "POST") {
+          const body = (await req.json()) as any;
+          db.markWatched(
+            Number(body.profileId) || 1,
+            body.ownerKind === "episode" ? "episode" : "movie",
+            Number(body.ownerId),
+            Boolean(body.completed),
+          );
+          return json({ ok: true });
+        }
+        if (path === "/api/watchlist/toggle" && method === "POST") {
+          const body = (await req.json()) as any;
+          const inWatchlist = db.toggleWatchlist(Number(body.profileId) || 1, Number(body.mediaId));
+          return json({ inWatchlist });
+        }
+
+        // Scanner
+        if (path === "/api/scan" && method === "POST") {
+          const body = (await req.json().catch(() => ({}))) as { force?: boolean };
+          void scanner.runScan(Boolean(body.force));
+          return json(scanner.getStatus(), 202);
+        }
+        if (path === "/api/scan/status" && method === "GET") {
+          return json(scanner.getStatus());
+        }
+
+        // TMDB
+        if (path === "/api/tmdb/search" && method === "GET") {
+          const kind: MediaKind = url.searchParams.get("kind") === "show" ? "show" : "movie";
+          const q = url.searchParams.get("q") ?? "";
+          const yearRaw = url.searchParams.get("year");
+          const year = yearRaw ? Number.parseInt(yearRaw, 10) : null;
+          if (!q.trim()) return json([]);
+          return json(await tmdb.search(kind, q, year));
+        }
+        const tmdbApplyMatch = path.match(/^\/api\/tmdb\/apply\/(movie|show)\/(\d+)$/);
+        if (tmdbApplyMatch && method === "POST") {
+          const kind = tmdbApplyMatch[1] as MediaKind;
+          const id = Number.parseInt(tmdbApplyMatch[2]!, 10);
+          const body = (await req.json()) as { tmdbId: number };
+          const detail = await tmdb.applyMetadata(kind, id, Number(body.tmdbId));
+          return json(detail);
+        }
+        if (path === "/api/tmdb/enrich-missing" && method === "POST") {
+          void tmdb.enrichMissingMetadata();
+          return json(tmdb.getStatus(), 202);
+        }
+        if (path === "/api/tmdb/status" && method === "GET") {
+          return json(tmdb.getStatus());
+        }
+
+        // Subtitles WebVTT
+        const subMatch = path.match(/^\/api\/subtitles\/(\d+)\.vtt$/);
+        if (subMatch && method === "GET") {
+          const subId = Number.parseInt(subMatch[1]!, 10);
+          const track = db.getSubtitleById(subId);
+          if (!track) return new Response("Subtitle not found.", { status: 404 });
+          const owner = resolveOwnerVideo(track.ownerKind, track.ownerId);
+          const vtt = await getSubtitleVtt(track, owner?.videoPath ?? null, subCacheDir);
+          return new Response(vtt, {
+            headers: {
+              "Content-Type": "text/vtt; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+            },
+          });
+        }
+
+        // Images WebP Cache
+        const imgMatch = path.match(/^\/api\/image\/(movie|show|season|episode)\/(\d+)\/(poster|backdrop|landscape|logo|thumb)$/);
+        if (imgMatch && method === "GET") {
+          const kind = imgMatch[1]!;
+          const id = Number.parseInt(imgMatch[2]!, 10);
+          const slot = imgMatch[3] as ImageSlot;
+          const w = Number.parseInt(url.searchParams.get("w") ?? "600", 10) || 600;
+          const src = resolveImagePath(kind, id, slot);
+          if (!src || !existsSync(src)) {
+            return new Response("Image not found.", { status: 404 });
+          }
+          const cached = await imageCache.getCachedImage(src, w, slot);
+          return new Response(Bun.file(cached.filePath), {
+            headers: {
+              "Content-Type": cached.contentType,
+              "Cache-Control": "public, max-age=31536000, immutable",
+            },
+          });
+        }
+
+        // HLS fMP4 Zero-Reencode (iOS / Safari MKV support)
+        const hlsPlaylistMatch = path.match(/^\/api\/hls\/(movie|episode)\/(\d+)\/index\.m3u8$/);
+        if (hlsPlaylistMatch && method === "GET") {
+          const ownerKind = hlsPlaylistMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(hlsPlaylistMatch[2]!, 10);
+          const audioIdx = Number.parseInt(url.searchParams.get("audioIdx") ?? "0", 10) || 0;
+          const target = resolveOwnerVideo(ownerKind, ownerId);
+          if (!target?.videoPath) return new Response("Video not found.", { status: 404 });
+          let videoCodec: string | null = null;
+          if (target.codecInfoJson) {
+            try {
+              videoCodec = (JSON.parse(target.codecInfoJson) as CodecInfo).video?.codec ?? null;
+            } catch {
+              // ignore
+            }
+          }
+          const session = await hlsManager.ensureSession(`${ownerKind}:${ownerId}`, target.videoPath, {
+            audioIdx,
+            videoCodec,
+          });
+          // Rewrite init/segment URLs preserving ?audioIdx= when non-zero
+          let m3u8 = await Bun.file(session.playlistPath).text();
+          if (audioIdx > 0) {
+            m3u8 = m3u8
+              .replace(/URI="init\.mp4"/g, `URI="init.mp4?audioIdx=${audioIdx}"`)
+              .replace(/(seg_\d+\.m4s)/g, `$1?audioIdx=${audioIdx}`);
+          }
+          return new Response(m3u8, {
+            headers: {
+              "Content-Type": "application/vnd.apple.mpegurl",
+              "Cache-Control": "no-store",
+            },
+          });
+        }
+
+        const hlsSegMatch = path.match(/^\/api\/hls\/(movie|episode)\/(\d+)\/(init\.mp4|seg_\d+\.m4s)$/);
+        if (hlsSegMatch && (method === "GET" || method === "HEAD")) {
+          const ownerKind = hlsSegMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(hlsSegMatch[2]!, 10);
+          const segName = hlsSegMatch[3]!;
+          const audioIdx = Number.parseInt(url.searchParams.get("audioIdx") ?? "0", 10) || 0;
+          const segPath = hlsManager.getSegmentPath(`${ownerKind}:${ownerId}`, segName, audioIdx);
+          if (!segPath) return new Response("Segment not found.", { status: 404 });
+          return handleDirectStream(req, segPath);
+        }
+
+        // Streaming Direct Play & Compat Audio-Only Remux
+        const compatMatch = path.match(/^\/api\/stream\/(movie|episode)\/(\d+)\/compat$/);
+        if (compatMatch && (method === "GET" || method === "HEAD")) {
+          const ownerKind = compatMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(compatMatch[2]!, 10);
+          const target = resolveOwnerVideo(ownerKind, ownerId);
+          if (!target?.videoPath) return new Response("Video not found.", { status: 404 });
+          const startSec = Number.parseFloat(url.searchParams.get("start") ?? "0") || 0;
+          const audioIdx = Number.parseInt(url.searchParams.get("audioIdx") ?? "0", 10) || 0;
+          let videoCodec: string | null = null;
+          if (target.codecInfoJson) {
+            try {
+              videoCodec = (JSON.parse(target.codecInfoJson) as CodecInfo).video?.codec ?? null;
+            } catch {
+              // ignore
+            }
+          }
+          return handleCompatStream(req, target.videoPath, { startSec, audioIdx, videoCodec });
+        }
+
+        const streamMatch = path.match(/^\/api\/stream\/(movie|episode)\/(\d+)$/);
+        if (streamMatch && (method === "GET" || method === "HEAD")) {
+          const ownerKind = streamMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(streamMatch[2]!, 10);
+          const target = resolveOwnerVideo(ownerKind, ownerId);
+          if (!target?.videoPath) return new Response("Video not found.", { status: 404 });
+          return handleDirectStream(req, target.videoPath);
+        }
+
+        // Native Player & M3U Playlist
+        const nativeMatch = path.match(/^\/api\/play-native\/(movie|episode)\/(\d+)$/);
+        if (nativeMatch && method === "POST") {
+          const ownerKind = nativeMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(nativeMatch[2]!, 10);
+          const target = resolveOwnerVideo(ownerKind, ownerId);
+          if (!target?.videoPath) return errorJson("Video not found.", 404);
+          const subs = db.getSubtitles(ownerKind, ownerId).filter((s) => s.source === "external");
+          const defaultSub = subs.find((s) => s.isDefault) ?? subs[0] ?? null;
+          const result = launchNativePlayer(
+            db.getSettings().nativePlayerCmd,
+            target.videoPath,
+            defaultSub?.filePath ?? null,
+          );
+          return result.ok ? json({ ok: true }) : errorJson(result.error ?? "Failed to launch player.", 500);
+        }
+
+        const m3uMatch = path.match(/^\/api\/playlist\/(movie|episode)\/(\d+)\.m3u$/);
+        if (m3uMatch && method === "GET") {
+          const ownerKind = m3uMatch[1] as OwnerKind;
+          const ownerId = Number.parseInt(m3uMatch[2]!, 10);
+          const target = resolveOwnerVideo(ownerKind, ownerId);
+          if (!target) return new Response("Media item not found.", { status: 404 });
+          const streamUrl = `${url.origin}/api/stream/${ownerKind}/${ownerId}`;
+          const m3u = buildM3uPlaylist(target.title, streamUrl);
+          const safeName = target.title.replace(/[^\w\- ]+/g, "").trim() || "cinevault";
+          return new Response(m3u, {
+            headers: {
+              "Content-Type": "audio/x-mpegurl; charset=utf-8",
+              "Content-Disposition": `attachment; filename="${safeName}.m3u"`,
+            },
+          });
+        }
+
+        return errorJson("Route not found.", 404);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return errorJson(msg, 500);
+      }
+    },
+  });
+
+  if (opts.autoScan !== false) {
+    scanner.startScheduler();
+    void scanner.runScan(false);
+  }
+
+  return {
+    port: server.port,
+    server,
+    db,
+    scanner,
+    tmdb,
+    stop: (closeActive = true) => {
+      scanner.stopScheduler();
+      hlsManager.stopAll();
+      server.stop(closeActive);
+    },
+  };
+}
+
+if (import.meta.main) {
+  const instance = createServer();
+  const ips = getLanIps();
+  console.log(`\n  CineVault v${APP_VERSION} running!`);
+  console.log(`  Local: http://localhost:${instance.port}`);
+  for (const ip of ips) {
+    console.log(`  LAN:   http://${ip}:${instance.port}`);
+  }
+  console.log("");
+
+  const shutdown = () => {
+    instance.stop(true);
+    instance.db.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}

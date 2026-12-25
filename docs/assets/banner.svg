@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="CineVault — Lightweight Netflix-Style Personal Media Server">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090C"/>
+      <stop offset="55%" stop-color="#121216"/>
+      <stop offset="100%" stop-color="#170B0D"/>
+    </linearGradient>
+
+    <radialGradient id="redGlowLeft" cx="18%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#E50914" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#E50914" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#E50914" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="redGlowRight" cx="88%" cy="18%" r="44%">
+      <stop offset="0%" stop-color="#E50914" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#B20710" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="iconFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1F1F24"/>
+      <stop offset="100%" stop-color="#111114"/>
+    </linearGradient>
+
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E50914" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#E50914" stop-opacity="0.9"/>
+      <stop offset="75%" stop-color="#FF4757" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#E50914" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+
+    <filter id="emblemShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#E50914" flood-opacity="0.32"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1280" height="340" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Base gradient + ambient cinema lighting + subtle grid -->
+    <rect width="1280" height="340" fill="url(#bg)"/>
+    <rect width="1280" height="340" fill="url(#grid)"/>
+    <rect width="1280" height="340" fill="url(#redGlowLeft)"/>
+    <rect width="1280" height="340" fill="url(#redGlowRight)"/>
+
+    <!-- Faint decorative filmstrip bars on right -->
+    <g opacity="0.12" transform="translate(1035, -35) rotate(12)">
+      <rect x="0" y="0" width="170" height="420" rx="14" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+      <rect x="18" y="24" width="134" height="78" rx="8" fill="#E50914" fill-opacity="0.35"/>
+      <rect x="18" y="122" width="134" height="78" rx="8" fill="#FFFFFF" fill-opacity="0.14"/>
+      <rect x="18" y="220" width="134" height="78" rx="8" fill="#E50914" fill-opacity="0.22"/>
+      <rect x="18" y="318" width="134" height="78" rx="8" fill="#FFFFFF" fill-opacity="0.10"/>
+    </g>
+
+    <!-- Bottom crimson sheen line -->
+    <rect x="0" y="337" width="1280" height="3" fill="url(#accentLine)"/>
+
+    <!-- Official CineVault Icon Emblem -->
+    <g transform="translate(116, 86)" filter="url(#emblemShadow)">
+      <rect width="168" height="168" rx="38" fill="url(#iconFrame)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+      <g transform="translate(20, 20)">
+        <path d="M92 40.5A34 34 0 1 0 92 87.5" fill="none" stroke="#E50914" stroke-width="18" stroke-linecap="round"/>
+        <polygon points="58,48 84,64 58,80" fill="#FFFFFF"/>
+      </g>
+    </g>
+
+    <!-- Wordmark & Tagline -->
+    <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
+      <text x="330" y="148" fill="#FFFFFF" font-size="68" font-weight="800" letter-spacing="4">CINE<tspan fill="#E50914">VAULT</tspan></text>
+      <text x="332" y="192" fill="#D4D4D8" font-size="23" font-weight="500" letter-spacing="0.2">Lightweight Netflix-Style Personal Media Server</text>
+
+      <!-- Feature Pills -->
+      <g transform="translate(332, 222)" font-size="14" font-weight="600">
+        <rect x="0" y="0" width="182" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <circle cx="18" cy="17" r="4" fill="#E50914"/>
+        <text x="31" y="22" fill="#F4F4F5">HTTP 206 Direct Play</text>
+
+        <rect x="196" y="0" width="188" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <circle cx="214" cy="17" r="4" fill="#22C55E"/>
+        <text x="227" y="22" fill="#F4F4F5">Zero Video Re-encode</text>
+
+        <rect x="398" y="0" width="154" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <circle cx="416" cy="17" r="4" fill="#38BDF8"/>
+        <text x="429" y="22" fill="#F4F4F5">Zero Server Deps</text>
+
+        <rect x="566" y="0" width="144" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <circle cx="584" cy="17" r="4" fill="#FBBF24"/>
+        <text x="597" y="22" fill="#F4F4F5">EN &amp; PT-BR i18n</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Crisp Outer Border -->
+  <rect x="1" y="1" width="1278" height="338" rx="23" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="2"/>
+</svg>

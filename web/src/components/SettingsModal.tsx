@@ -1,0 +1,345 @@
+/**
+ * @module web/src/components/SettingsModal
+ * Server settings, interface language, library folders, TMDB, native player, and LAN QR code.
+ */
+
+import qrcode from "qrcode-generator";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AppSettings, DefaultPlayer, Profile, ScanStatus, SystemInfo, TmdbStatus } from "../../../shared/types";
+import { api } from "../api";
+import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
+import { IconClose, IconSparkles } from "./Icons";
+
+interface SettingsModalProps {
+  profile: Profile;
+  scanStatus: ScanStatus | null;
+  tmdbStatus: TmdbStatus | null;
+  onClose: () => void;
+  onProfileUpdated: (p: Profile) => void;
+  onToast: (msg: string) => void;
+  onLibraryChanged: () => void;
+}
+
+export function SettingsModal({
+  profile,
+  scanStatus,
+  tmdbStatus,
+  onClose,
+  onProfileUpdated,
+  onToast,
+  onLibraryChanged,
+}: SettingsModalProps) {
+  const { locale, setLocale, t } = useI18n();
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [info, setInfo] = useState<SystemInfo | null>(null);
+  const [defaultPlayer, setDefaultPlayer] = useState<DefaultPlayer>(profile.defaultPlayer);
+  const [saving, setSaving] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    window.setTimeout(onClose, 220);
+  }, [onClose]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [requestClose]);
+
+  useEffect(() => {
+    Promise.all([api.getSettings(), api.systemInfo()])
+      .then(([s, sys]) => {
+        setSettings(s);
+        setInfo(sys);
+      })
+      .catch((err) => onToast(err instanceof Error ? err.message : t("settings.errorLoad")));
+  }, [onToast, t]);
+
+  const primaryLanUrl = info?.lanUrls[0] ?? window.location.origin;
+
+  const qrSvg = useMemo(() => {
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(primaryLanUrl);
+      qr.make();
+      return qr.createSvgTag({ scalable: true, margin: 0 });
+    } catch {
+      return "";
+    }
+  }, [primaryLanUrl]);
+
+  const save = async () => {
+    if (!settings) return;
+    setSaving(true);
+    try {
+      const updated = await api.updateSettings(settings);
+      setSettings(updated);
+      if (defaultPlayer !== profile.defaultPlayer) {
+        const upProfile = await api.updateProfile(profile.id, { defaultPlayer });
+        onProfileUpdated(upProfile);
+      }
+      onToast(t("settings.saved"));
+      onLibraryChanged();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t("settings.errorSave"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const scanPct =
+    scanStatus && scanStatus.total > 0
+      ? Math.round((scanStatus.processed / scanStatus.total) * 100)
+      : 0;
+  const tmdbPct =
+    tmdbStatus && tmdbStatus.total > 0
+      ? Math.round((tmdbStatus.processed / tmdbStatus.total) * 100)
+      : 0;
+
+  return (
+    <div className={`modal-backdrop ${closing ? "modal-backdrop--closing" : ""}`} onClick={requestClose}>
+      <div className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <button className="modal-close" onClick={requestClose} aria-label={t("common.close")}>
+          <IconClose />
+        </button>
+        <div className="modal-header">
+          <h2>{t("settings.title")}</h2>
+        </div>
+
+        <div className="modal-body">
+          {/* Interface Language */}
+          <section className="settings-card">
+            <h3>{t("common.interfaceLanguage")}</h3>
+            <div className="field">
+              <select
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+              >
+                {SUPPORTED_LOCALES.map((loc) => (
+                  <option key={loc.code} value={loc.code}>
+                    {loc.label}
+                  </option>
+                ))}
+              </select>
+              <small style={{ color: "var(--text-muted)" }}>{t("settings.langHint")}</small>
+            </div>
+          </section>
+
+          {/* Local Network & QR Code */}
+          <section className="settings-card">
+            <h3>{t("settings.lanTitle")}</h3>
+            <div className="lan-grid">
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>
+                  {t("settings.lanDesc")}
+                </p>
+                <code
+                  style={{
+                    background: "#121212",
+                    border: "1px solid var(--border-subtle)",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    fontSize: "0.95rem",
+                    color: "#fff",
+                  }}
+                >
+                  {primaryLanUrl}
+                </code>
+                <div className="row-inline">
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(primaryLanUrl).catch(() => {});
+                      onToast(t("settings.addressCopied"));
+                    }}
+                  >
+                    {t("settings.copyAddress")}
+                  </button>
+                  {info && (
+                    <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+                      {t("settings.stats", {
+                        ram: info.rssMemoryMb,
+                        movies: info.moviesCount,
+                        shows: info.showsCount,
+                        episodes: info.episodesCount,
+                      })}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {qrSvg && <div className="qr-box" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
+            </div>
+          </section>
+
+          {settings && (
+            <>
+              {/* Playback Preferences */}
+              <section className="settings-card">
+                <h3>{t("settings.playbackTitle", { name: profile.name })}</h3>
+                <div className="field">
+                  <label>{t("settings.defaultActionLabel")}</label>
+                  <select
+                    value={defaultPlayer}
+                    onChange={(e) => setDefaultPlayer(e.target.value as DefaultPlayer)}
+                  >
+                    <option value="web">{t("settings.defaultWeb")}</option>
+                    <option value="native">{t("settings.defaultNative")}</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>{t("settings.nativeCmdLabel")}</label>
+                  <input
+                    value={settings.nativePlayerCmd}
+                    onChange={(e) => setSettings({ ...settings, nativePlayerCmd: e.target.value })}
+                    placeholder={t("settings.nativeCmdPlaceholder")}
+                  />
+                </div>
+              </section>
+
+              {/* Library & Scanner */}
+              <section className="settings-card">
+                <h3>{t("settings.libraryTitle")}</h3>
+                <div className="field">
+                  <label>{t("settings.moviesPathLabel")}</label>
+                  <input
+                    value={settings.moviesPath}
+                    onChange={(e) => setSettings({ ...settings, moviesPath: e.target.value })}
+                    placeholder={t("settings.moviesPathPlaceholder")}
+                  />
+                </div>
+                <div className="field">
+                  <label>{t("settings.showsPathLabel")}</label>
+                  <input
+                    value={settings.showsPath}
+                    onChange={(e) => setSettings({ ...settings, showsPath: e.target.value })}
+                    placeholder={t("settings.showsPathPlaceholder")}
+                  />
+                </div>
+                <div className="field">
+                  <label>{t("settings.scanIntervalLabel")}</label>
+                  <select
+                    value={settings.scanIntervalMin}
+                    onChange={(e) => setSettings({ ...settings, scanIntervalMin: Number(e.target.value) })}
+                  >
+                    <option value={0}>{t("settings.intervalOff")}</option>
+                    <option value={15}>{t("settings.interval15")}</option>
+                    <option value={30}>{t("settings.interval30")}</option>
+                    <option value={60}>{t("settings.interval60")}</option>
+                  </select>
+                </div>
+                <div className="row-inline">
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    disabled={scanStatus?.running}
+                    onClick={async () => {
+                      await api.startScan(false);
+                      onToast(t("settings.scanStarted"));
+                    }}
+                  >
+                    {scanStatus?.running ? t("settings.scanning") : t("settings.updateLibrary")}
+                  </button>
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    disabled={scanStatus?.running}
+                    onClick={async () => {
+                      await api.startScan(true);
+                      onToast(t("settings.fullScanStarted"));
+                    }}
+                  >
+                    {t("settings.fullRescan")}
+                  </button>
+                </div>
+                {scanStatus?.running && (
+                  <div>
+                    <div className="progress-track">
+                      <div style={{ width: `${scanPct}%` }} />
+                    </div>
+                    <small style={{ color: "var(--text-muted)" }}>
+                      {scanStatus.processed}/{scanStatus.total} • {scanStatus.currentItem}
+                    </small>
+                  </div>
+                )}
+              </section>
+
+              {/* TMDB */}
+              <section className="settings-card">
+                <h3>
+                  <IconSparkles size={15} /> {t("settings.tmdbTitle")}
+                </h3>
+                <div className="field">
+                  <label>{t("settings.tmdbKeyLabel")}</label>
+                  <input
+                    type="password"
+                    value={settings.tmdbApiKey}
+                    onChange={(e) => setSettings({ ...settings, tmdbApiKey: e.target.value })}
+                    placeholder={t("settings.tmdbKeyPlaceholder")}
+                  />
+                </div>
+                <div className="row-inline">
+                  <div className="field" style={{ flex: 1, minWidth: 160 }}>
+                    <label>{t("settings.tmdbLangLabel")}</label>
+                    <select
+                      value={settings.tmdbLanguage}
+                      onChange={(e) => setSettings({ ...settings, tmdbLanguage: e.target.value })}
+                    >
+                      <option value="en-US">English (US)</option>
+                      <option value="pt-BR">Português (Brasil)</option>
+                    </select>
+                  </div>
+                  <label className="row-inline" style={{ marginTop: 18, fontSize: "0.86rem", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={settings.writeLocalMetadata}
+                      onChange={(e) => setSettings({ ...settings, writeLocalMetadata: e.target.checked })}
+                    />
+                    {t("settings.writeLocalLabel")}
+                  </label>
+                </div>
+                <div className="row-inline">
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    disabled={tmdbStatus?.running || !settings.tmdbApiKey.trim()}
+                    onClick={async () => {
+                      await api.tmdbEnrichMissing();
+                      onToast(t("settings.enrichStarted"));
+                    }}
+                  >
+                    {tmdbStatus?.running
+                      ? t("settings.enriching")
+                      : `${t("settings.enrichBtn")} (${info?.missingMetadataCount ?? 0})`}
+                  </button>
+                </div>
+                {tmdbStatus?.running && (
+                  <div>
+                    <div className="progress-track">
+                      <div style={{ width: `${tmdbPct}%` }} />
+                    </div>
+                    <small style={{ color: "var(--text-muted)" }}>
+                      {tmdbStatus.processed}/{tmdbStatus.total} • {tmdbStatus.currentItem}
+                    </small>
+                  </div>
+                )}
+              </section>
+
+              <div className="row-inline" style={{ justifyContent: "flex-end" }}>
+                <button className="btn btn--ghost" onClick={requestClose}>
+                  {t("common.close")}
+                </button>
+                <button className="btn btn--accent" disabled={saving} onClick={save}>
+                  {saving ? t("common.saving") : t("settings.saveChanges")}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

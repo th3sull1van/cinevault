@@ -1,0 +1,19 @@
+{
+  "name": "cinevault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CineVault — Lightweight Netflix-style personal media server (Bun + React + .NET 10 WebView2) built with TDD",
+  "scripts": {
+    "dev:server": "bun --watch server/src/index.ts",
+    "start:server": "bun server/src/index.ts",
+    "dev:web": "bun --cwd web run dev",
+    "build:web": "bun --cwd web run build",
+    "build:desktop": "dotnet publish desktop/CineVault.csproj -c Release -r win-x64 --no-self-contained -o dist/windows",
+    "build:all": "bun run build:web && bun run build:desktop",
+    "test": "bun test server/tests web/src",
+    "test:server": "bun test server/tests",
+    "test:web": "bun test web/src",
+    "typecheck:server": "bunx -p typescript tsc -p server/tsconfig.json --noEmit",
+    "typecheck:web": "bun --cwd web run typecheck"
+  }
+}

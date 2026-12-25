@@ -1,0 +1,756 @@
+/**
+ * @module web/src/components/DetailsModal
+ * Details sheet with **physical shared-element morph expansion and collapse**
+ * starting from the exact position, size, and artwork of the clicked card and
+ * shrinking back into its original carousel/grid slot when closed.
+ */
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, SubtitleTrack } from "../../../shared/types";
+import { api, imageUrl } from "../api";
+import { useI18n } from "../i18n";
+import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
+import { computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
+import { buildNativeLinks } from "../lib/nativeLinks";
+import { IconCheck, IconClose, IconExternal, IconPlay, IconPlus, IconSparkles } from "./Icons";
+
+export interface PlayRequest {
+  mediaId: number;
+  mediaKind: MediaKind;
+  ownerKind: OwnerKind;
+  ownerId: number;
+  title: string;
+  subtitle?: string;
+  startSec: number;
+  subtitles: SubtitleTrack[];
+  codecInfo: CodecInfo | null;
+  nextEpisode?: {
+    episode: Episode;
+    showTitle: string;
+    allEpisodes: Episode[];
+  } | null;
+}
+
+interface DetailsModalProps {
+  kind: MediaKind;
+  id: number;
+  profileId: number;
+  initialItem?: MediaItem | null;
+  originRect?: RectBox | null;
+  cardKey?: string | null;
+  cardSlot?: "landscape" | "backdrop" | "poster";
+  onClose: () => void;
+  onPlayWeb: (req: PlayRequest) => void;
+  onPlayNativeHost: (ownerKind: OwnerKind, ownerId: number, title: string, defaultSubId?: number | null) => void;
+  onToggleWatchlist: (mediaId: number) => Promise<void>;
+  onOpenTmdb: (detail: MediaDetail) => void;
+  onToast: (msg: string) => void;
+  refreshToken: number;
+}
+
+type MorphPhase = "collapsed" | "expanding" | "open" | "collapsing";
+
+function readSafeAreaTop(): number {
+  try {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;";
+    document.body.appendChild(probe);
+    const val = probe.getBoundingClientRect().height || 0;
+    probe.remove();
+    return val;
+  } catch {
+    return 0;
+  }
+}
+
+function getTargetBox(): ExpandedModalBox {
+  const isMobile = window.innerWidth <= 720;
+  return computeExpandedModalBox({
+    viewportW: window.innerWidth,
+    viewportH: window.innerHeight,
+    isMobile,
+    safeTop: isMobile ? readSafeAreaTop() : 0,
+  });
+}
+
+function buildInitialDetail(item: MediaItem): MediaDetail {
+  return {
+    ...item,
+    subtitles: [],
+    seasons: [],
+    nextEpisode: null,
+  };
+}
+
+export function DetailsModal({
+  kind,
+  id,
+  profileId,
+  initialItem,
+  originRect,
+  cardKey,
+  cardSlot,
+  onClose,
+  onPlayWeb,
+  onPlayNativeHost,
+  onToggleWatchlist,
+  onOpenTmdb,
+  onToast,
+  refreshToken,
+}: DetailsModalProps) {
+  const { t } = useI18n();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef(false);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const [targetBox, setTargetBox] = useState<ExpandedModalBox>(() => getTargetBox());
+  const [morphBox, setMorphBox] = useState<RectBox & { borderRadius: number; heroHeight: number }>(() => {
+    if (originRect) {
+      return {
+        ...originRect,
+        borderRadius: cardSlot === "poster" ? 6 : 6,
+        heroHeight: originRect.height,
+      };
+    }
+    const t = getTargetBox();
+    return {
+      left: t.left,
+      top: t.top + 36,
+      width: t.width,
+      height: t.height,
+      borderRadius: t.borderRadius,
+      heroHeight: t.heroHeight,
+    };
+  });
+  const [phase, setPhase] = useState<MorphPhase>(originRect ? "collapsed" : "expanding");
+
+  const [detail, setDetail] = useState<MediaDetail | null>(() =>
+    initialItem ? buildInitialDetail(initialItem) : null,
+  );
+  const [seasonIdx, setSeasonIdx] = useState(0);
+  const [showTrailer, setShowTrailer] = useState(false);
+  const [nativeMenuOpen, setNativeMenuOpen] = useState(false);
+  const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
+  const [probedSubs, setProbedSubs] = useState<SubtitleTrack[] | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api.getMediaDetail(kind, id, profileId);
+      setDetail(d);
+      setProbedCodec(d.codecInfo);
+      if (d.kind === "movie" && d.subtitles) setProbedSubs(d.subtitles);
+      if (d.kind === "movie" && !d.codecInfo) {
+        api
+          .probeMedia("movie", d.id)
+          .then((res) => {
+            setProbedCodec(res.codec);
+            setProbedSubs(res.subtitles);
+          })
+          .catch(() => {});
+      }
+      if (d.kind === "show" && d.nextEpisode) {
+        const idx = d.seasons.findIndex((s) => s.seasonNumber === d.nextEpisode!.seasonNumber);
+        if (idx >= 0) setSeasonIdx(idx);
+      }
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t("details.errorLoad"));
+    }
+  }, [kind, id, profileId, onToast, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load, refreshToken]);
+
+  // Start physical expansion on the next frame from the card's exact bounding box
+  useLayoutEffect(() => {
+    const next = getTargetBox();
+    setTargetBox(next);
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setPhase("expanding");
+        setMorphBox({
+          left: next.left,
+          top: next.top,
+          width: next.width,
+          height: next.height,
+          borderRadius: next.borderRadius,
+          heroHeight: next.heroHeight,
+        });
+      });
+    });
+    openTimerRef.current = window.setTimeout(() => {
+      setPhase("open");
+    }, 450);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  // Recompute expanded box on viewport resize / device rotation
+  useEffect(() => {
+    const onResize = () => {
+      if (closingRef.current) return;
+      const next = getTargetBox();
+      setTargetBox(next);
+      setMorphBox({
+        left: next.left,
+        top: next.top,
+        width: next.width,
+        height: next.height,
+        borderRadius: next.borderRadius,
+        heroHeight: next.heroHeight,
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    setShowTrailer(false);
+    setNativeMenuOpen(false);
+
+    if (sheetRef.current) {
+      sheetRef.current.scrollTop = 0;
+    }
+
+    // Re-measure the original card slot in the DOM to snap back to the exact pixel
+    let returnRect: RectBox | null = originRect ?? null;
+    if (cardKey) {
+      const cardEl = document.querySelector(`[data-card-key="${cardKey}"]`);
+      if (cardEl) {
+        const r = cardEl.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          returnRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+        }
+      }
+    }
+
+    setPhase("collapsing");
+    if (returnRect) {
+      setMorphBox({
+        left: returnRect.left,
+        top: returnRect.top,
+        width: returnRect.width,
+        height: returnRect.height,
+        borderRadius: 6,
+        heroHeight: returnRect.height,
+      });
+    } else {
+      const t = targetBox;
+      setMorphBox({
+        left: t.left,
+        top: t.top + 36,
+        width: t.width,
+        height: t.height,
+        borderRadius: t.borderRadius,
+        heroHeight: t.heroHeight,
+      });
+    }
+
+    closeTimerRef.current = window.setTimeout(onClose, 380);
+  }, [cardKey, originRect, onClose, targetBox]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [requestClose]);
+
+  const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
+  const allEpisodes = detail?.seasons.flatMap((s) => s.episodes) ?? [];
+  const activeSeason = detail?.seasons[seasonIdx] ?? detail?.seasons[0] ?? null;
+
+  const movieSubs = probedSubs ?? detail?.subtitles ?? [];
+  const movieDefaultSub = movieSubs.find((s) => s.isDefault) ?? movieSubs[0] ?? null;
+
+  const targetOwnerKind: OwnerKind = detail?.kind === "movie" ? "movie" : "episode";
+  const targetOwnerId = detail
+    ? detail.kind === "movie"
+      ? detail.id
+      : (detail.nextEpisode?.episodeId ?? allEpisodes[0]?.id ?? 0)
+    : 0;
+  const targetDefaultSubId =
+    detail?.kind === "movie"
+      ? movieDefaultSub?.id
+      : allEpisodes.find((e) => e.id === targetOwnerId)?.subtitles?.find((s) => s.isDefault)?.id;
+
+  const nativeLinks =
+    detail && targetOwnerId > 0
+      ? buildNativeLinks({
+          origin: window.location.origin,
+          ownerKind: targetOwnerKind,
+          ownerId: targetOwnerId,
+          title: detail.title,
+          defaultSubId: targetDefaultSubId,
+        })
+      : null;
+
+  const playEpisode = (ep: Episode) => {
+    if (!detail) return;
+    const idx = allEpisodes.findIndex((e) => e.id === ep.id);
+    const next = idx >= 0 && idx + 1 < allEpisodes.length ? allEpisodes[idx + 1]! : null;
+    const startSec = ep.progress && !ep.progress.completed ? ep.progress.positionSec : 0;
+    onPlayWeb({
+      mediaId: detail.id,
+      mediaKind: "show",
+      ownerKind: "episode",
+      ownerId: ep.id,
+      title: detail.title,
+      subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
+      startSec,
+      subtitles: ep.subtitles ?? [],
+      codecInfo: ep.codecInfo,
+      nextEpisode: next ? { episode: next, showTitle: detail.title, allEpisodes } : null,
+    });
+  };
+
+  const playMovieOrNext = () => {
+    if (!detail) return;
+    if (detail.kind === "movie") {
+      const startSec = detail.progress && !detail.progress.completed ? detail.progress.positionSec : 0;
+      onPlayWeb({
+        mediaId: detail.id,
+        mediaKind: "movie",
+        ownerKind: "movie",
+        ownerId: detail.id,
+        title: detail.title,
+        subtitle: detail.year ? String(detail.year) : undefined,
+        startSec,
+        subtitles: movieSubs,
+        codecInfo: probedCodec ?? detail.codecInfo,
+      });
+    } else if (allEpisodes.length > 0) {
+      const epId = detail.nextEpisode?.episodeId ?? allEpisodes[0]!.id;
+      const epIdx = allEpisodes.findIndex((e) => e.id === epId);
+      playEpisode(allEpisodes[epIdx >= 0 ? epIdx : 0]!);
+    }
+  };
+
+  const toggleWatched = async () => {
+    if (!detail || !targetOwnerId) return;
+    const currentlyDone =
+      detail.kind === "movie"
+        ? Boolean(detail.progress?.completed)
+        : Boolean(allEpisodes.find((e) => e.id === targetOwnerId)?.progress?.completed);
+    await api.markWatched(profileId, targetOwnerKind, targetOwnerId, !currentlyDone);
+    onToast(!currentlyDone ? t("details.markedWatched") : t("details.unmarkedWatched"));
+    await load();
+  };
+
+  const copyStreamUrl = async () => {
+    if (!nativeLinks) return;
+    try {
+      await navigator.clipboard.writeText(nativeLinks.streamUrl);
+      onToast(t("native.urlCopied"));
+    } catch {
+      onToast(nativeLinks.streamUrl);
+    }
+    setNativeMenuOpen(false);
+  };
+
+  const activeCodec = probedCodec ?? detail?.codecInfo ?? null;
+  const movieCompleted = detail?.kind === "movie" && Boolean(detail.progress?.completed);
+
+  // During collapse/expand, display the exact card image first to avoid visual flash
+  const isContentVisible = phase === "expanding" || phase === "open";
+  const heroArtUrl = detail
+    ? (detail.hasBackdrop || detail.hasLandscape)
+      ? imageUrl(
+          detail.kind,
+          detail.id,
+          phase === "collapsed" || phase === "collapsing"
+            ? cardSlot === "poster" && detail.hasPoster
+              ? "poster"
+              : detail.hasLandscape
+                ? "landscape"
+                : "backdrop"
+            : detail.hasBackdrop
+              ? "backdrop"
+              : "landscape",
+          1280,
+        )
+      : detail.hasPoster
+        ? imageUrl(detail.kind, detail.id, "poster", 720)
+        : null
+    : null;
+
+  const isMobileBox = window.innerWidth <= 720;
+
+  return (
+    <div
+      className={`morph-backdrop ${isContentVisible ? "morph-backdrop--visible" : ""}`}
+      onClick={requestClose}
+    >
+      <div
+        ref={sheetRef}
+        className={`morph-sheet morph-sheet--${phase}`}
+        style={{
+          left: `${morphBox.left}px`,
+          top: `${morphBox.top}px`,
+          width: `${morphBox.width}px`,
+          height: `${morphBox.height}px`,
+          borderRadius: isMobileBox && phase !== "collapsed" && phase !== "collapsing"
+            ? `${morphBox.borderRadius}px ${morphBox.borderRadius}px 0 0`
+            : `${morphBox.borderRadius}px`,
+          opacity: phase === "collapsing" && !originRect ? 0 : 1,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className={`modal-close morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}
+          onClick={requestClose}
+          aria-label={t("common.close")}
+        >
+          <IconClose />
+        </button>
+
+        <div
+          className="detail-hero morph-hero"
+          style={{ height: `${morphBox.heroHeight}px`, maxHeight: "none" }}
+        >
+          {showTrailer && detail?.trailerYoutubeId ? (
+            <iframe
+              className="detail-hero__iframe"
+              src={`https://www.youtube.com/embed/${detail.trailerYoutubeId}?autoplay=1&rel=0`}
+              allow="autoplay; encrypted-media; fullscreen"
+              allowFullScreen
+              title={`Trailer ${detail.title}`}
+            />
+          ) : (
+            <>
+              {heroArtUrl && (
+                <img
+                  className="detail-hero__img"
+                  src={heroArtUrl}
+                  alt={detail?.title ?? ""}
+                />
+              )}
+              <div className={`detail-hero__vignette morph-fade ${isContentVisible ? "morph-fade--in" : ""}`} />
+              {detail && (
+                <div className={`detail-hero__content morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}>
+                  {detail.hasLogo ? (
+                    <img
+                      className="detail-hero__logo"
+                      src={imageUrl(detail.kind, detail.id, "logo", 600)}
+                      alt={detail.title}
+                    />
+                  ) : (
+                    <h2 className="detail-hero__title">{detail.title}</h2>
+                  )}
+                  <div className="detail-actions detail-actions--desktop">
+                    <button className="btn btn--play" onClick={playMovieOrNext}>
+                      <IconPlay />
+                      {detail.kind === "show" && detail.nextEpisode
+                        ? t("details.playEp", { s: detail.nextEpisode.seasonNumber, e: detail.nextEpisode.episodeNumber })
+                        : detail.progress && !detail.progress.completed && detail.progress.positionSec > 5
+                          ? t("common.resume")
+                          : t("common.watch")}
+                    </button>
+
+                    {nativeLinks && (
+                      <div className="dropdown">
+                        <button
+                          className="btn btn--secondary"
+                          onClick={() => setNativeMenuOpen((o) => !o)}
+                        >
+                          <IconExternal /> {t("common.nativePlayer")}
+                        </button>
+                        {nativeMenuOpen && (
+                          <div className="dropdown-menu">
+                            <button
+                              className="dropdown-item"
+                              onClick={() => {
+                                setNativeMenuOpen(false);
+                                onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId);
+                              }}
+                            >
+                              <span>{t("native.openOnPc")}</span>
+                              <small>Windows / MPV / VLC</small>
+                            </button>
+                            <a className="dropdown-item" href={nativeLinks.androidIntentUrl} onClick={() => setNativeMenuOpen(false)}>
+                              <span>{t("native.openAndroid")}</span>
+                              <small>VLC / MX / Nova</small>
+                            </a>
+                            <a className="dropdown-item" href={nativeLinks.vlcUrl} onClick={() => setNativeMenuOpen(false)}>
+                              <span>{t("native.openVlc")}</span>
+                              <small>vlc://</small>
+                            </a>
+                            <a className="dropdown-item" href={nativeLinks.infuseUrl} onClick={() => setNativeMenuOpen(false)}>
+                              <span>{t("native.openInfuse")}</span>
+                              <small>infuse://</small>
+                            </a>
+                            <a className="dropdown-item" href={nativeLinks.m3uUrl} onClick={() => setNativeMenuOpen(false)}>
+                              <span>{t("native.downloadM3u")}</span>
+                              <small>LAN</small>
+                            </a>
+                            <button className="dropdown-item" onClick={copyStreamUrl}>
+                              <span>{t("native.copyUrl")}</span>
+                              <small>HTTP 206</small>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <button
+                      className="icon-btn"
+                      style={{ width: 42, height: 42 }}
+                      title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                      onClick={async () => {
+                        await onToggleWatchlist(detail.id);
+                        await load();
+                      }}
+                    >
+                      {detail.inWatchlist ? <IconCheck /> : <IconPlus />}
+                    </button>
+
+                    {targetOwnerId > 0 && (
+                      <button
+                        className="btn btn--ghost btn--sm"
+                        onClick={toggleWatched}
+                        title={t("details.markWatched")}
+                      >
+                        <IconCheck size={15} />
+                        {movieCompleted ? t("details.watched") : t("details.markWatched")}
+                      </button>
+                    )}
+
+                    {detail.trailerYoutubeId && (
+                      <button className="btn btn--ghost btn--sm" onClick={() => setShowTrailer(true)}>
+                        {t("details.trailer")}
+                      </button>
+                    )}
+
+                    <button className="btn btn--ghost btn--sm" onClick={() => onOpenTmdb(detail)}>
+                      <IconSparkles size={14} /> {t("details.identifyTmdb")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className={`detail-body morph-body ${isContentVisible ? "morph-body--in" : ""}`}>
+          {detail && (
+            <>
+              <div className="detail-actions--mobile">
+                <button className="btn btn--play" onClick={playMovieOrNext}>
+                  <IconPlay />
+                  {detail.kind === "show" && detail.nextEpisode
+                    ? t("details.playEp", { s: detail.nextEpisode.seasonNumber, e: detail.nextEpisode.episodeNumber })
+                    : detail.progress && !detail.progress.completed && detail.progress.positionSec > 5
+                      ? t("common.resume")
+                      : t("common.watch")}
+                </button>
+                <div className="row-inline" style={{ justifyContent: "space-between", gap: 8 }}>
+                  {nativeLinks && (
+                    <button
+                      className="btn btn--secondary btn--sm"
+                      style={{ flex: 1 }}
+                      onClick={() => onPlayNativeHost(targetOwnerKind, targetOwnerId, detail.title, targetDefaultSubId)}
+                    >
+                      <IconExternal size={14} /> {t("common.nativePlayer")}
+                    </button>
+                  )}
+                  <button
+                    className="icon-btn"
+                    title={detail.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                    onClick={async () => {
+                      await onToggleWatchlist(detail.id);
+                      await load();
+                    }}
+                  >
+                    {detail.inWatchlist ? <IconCheck /> : <IconPlus />}
+                  </button>
+                  {targetOwnerId > 0 && (
+                    <button className="btn btn--ghost btn--sm" onClick={toggleWatched}>
+                      <IconCheck size={14} /> {movieCompleted ? t("details.watched") : t("details.markWatched")}
+                    </button>
+                  )}
+                  {detail.trailerYoutubeId && (
+                    <button className="btn btn--ghost btn--sm" onClick={() => setShowTrailer(true)}>
+                      {t("details.trailer")}
+                    </button>
+                  )}
+                  <button className="btn btn--ghost btn--sm" onClick={() => onOpenTmdb(detail)}>
+                    <IconSparkles size={14} /> {t("details.identifyTmdb")}
+                  </button>
+                </div>
+              </div>
+
+              <div className="detail-grid">
+                <div>
+                  <div className="detail-meta">
+                    {detail.rating && <span className="meta-rating">★ {detail.rating.toFixed(1)}</span>}
+                    {detail.criticRating ? <span>{Math.round(detail.criticRating)}%</span> : null}
+                    {detail.year && <span>{detail.year}</span>}
+                    {badge && (
+                      <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+                        {badge.label}
+                      </span>
+                    )}
+                    {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
+                    {detail.kind === "show" && detail.seasons.length > 0 && (
+                      <span>{t("common.season", { n: detail.seasons.length })}</span>
+                    )}
+                  </div>
+
+                  {detail.tagline && (
+                    <p style={{ fontStyle: "italic", color: "var(--text-secondary)", margin: "0 0 8px" }}>
+                      “{detail.tagline}”
+                    </p>
+                  )}
+
+                  <p className="detail-plot">
+                    {detail.plot || t("details.missingMetaBadge")}
+                  </p>
+
+                  {activeCodec && (
+                    <div className="tech-badges">
+                      {activeCodec.video && (
+                        <>
+                          <span className="tech-badge">{activeCodec.video.resolutionLabel}</span>
+                          <span className="tech-badge">
+                            {activeCodec.video.codec.toUpperCase()}
+                            {activeCodec.video.bitDepth ? ` ${activeCodec.video.bitDepth}-bit` : ""}
+                          </span>
+                        </>
+                      )}
+                      {activeCodec.audioTracks[0] && (
+                        <span className={`tech-badge ${activeCodec.needsAudioCompat ? "tech-badge--warn" : ""}`}>
+                          {activeCodec.audioTracks[0].codec.toUpperCase()}{" "}
+                          {activeCodec.audioTracks[0].channels === 6 ? "5.1" : `${activeCodec.audioTracks[0].channels}.0`}
+                          {activeCodec.needsAudioCompat ? ` • ${t("details.audioCompat")}` : ` • ${t("details.directPlay")}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <aside className="detail-side">
+                  {detail.originalTitle && detail.originalTitle !== detail.title && (
+                    <p><span>{t("details.originalTitle")}:</span> {detail.originalTitle}</p>
+                  )}
+                  {detail.cast.length > 0 && (
+                    <p><span>{t("details.cast")}:</span> {detail.cast.slice(0, 6).map((c) => c.name).join(", ")}</p>
+                  )}
+                  {detail.directors.length > 0 && (
+                    <p><span>{t("details.director")}:</span> {detail.directors.join(", ")}</p>
+                  )}
+                  {detail.genres.length > 0 && (
+                    <p><span>{t("details.genres")}:</span> {detail.genres.join(", ")}</p>
+                  )}
+                  {detail.studios.length > 0 && (
+                    <p><span>{t("details.studio")}:</span> {detail.studios.slice(0, 3).join(", ")}</p>
+                  )}
+                </aside>
+              </div>
+
+              {detail.kind === "show" && activeSeason && (
+                <section className="episodes-section">
+                  <div className="episodes-header">
+                    <h3>{t("details.seasonsAndEpisodes")}</h3>
+                    {detail.seasons.length > 1 && (
+                      <select
+                        className="select-ctrl"
+                        value={seasonIdx}
+                        onChange={(e) => setSeasonIdx(Number(e.target.value))}
+                      >
+                        {detail.seasons.map((s, idx) => (
+                          <option key={s.id} value={idx}>
+                            {s.title} ({s.episodes.length} eps)
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <div>
+                    {activeSeason.episodes.map((ep) => {
+                      const pct = ep.progress
+                        ? ep.progress.completed
+                          ? 100
+                          : progressPercent(ep.progress.positionSec, ep.progress.durationSec)
+                        : 0;
+                      const epSubId = ep.subtitles?.find((s) => s.isDefault)?.id ?? ep.subtitles?.[0]?.id ?? null;
+
+                      return (
+                        <div key={ep.id} className="episode-row">
+                          <div className="episode-num">{ep.episodeNumber}</div>
+                          <div className="episode-thumb" onClick={() => playEpisode(ep)}>
+                            <img
+                              src={
+                                ep.hasThumb
+                                  ? imageUrl("episode", ep.id, "thumb", 320)
+                                  : imageUrl("show", detail.id, detail.hasLandscape ? "landscape" : "backdrop", 320)
+                              }
+                              alt={ep.title}
+                              loading="lazy"
+                            />
+                            {pct > 0 && (
+                              <div className="card-progress">
+                                <div className="card-progress__bar" style={{ width: `${pct}%` }} />
+                              </div>
+                            )}
+                          </div>
+                          <div className="episode-info">
+                            <h4>
+                              {ep.title}{" "}
+                              {ep.runtimeMin ? (
+                                <small style={{ color: "var(--text-muted)", fontWeight: 500 }}>
+                                  • {ep.runtimeMin} min
+                                </small>
+                              ) : null}
+                            </h4>
+                            <p>{ep.plot || ""}</p>
+                          </div>
+                          <div className="episode-actions">
+                            <button
+                              className="mini-btn mini-btn--play"
+                              title={t("common.watch")}
+                              onClick={() => playEpisode(ep)}
+                            >
+                              <IconPlay size={14} />
+                            </button>
+                            <button
+                              className="mini-btn"
+                              title={t("native.title")}
+                              onClick={() => onPlayNativeHost("episode", ep.id, `${detail.title} - ${ep.title}`, epSubId)}
+                            >
+                              <IconExternal size={14} />
+                            </button>
+                            <button
+                              className="mini-btn"
+                              title={ep.progress?.completed ? t("details.unmarkedWatched") : t("details.markWatched")}
+                              style={ep.progress?.completed ? { borderColor: "var(--match)", color: "var(--match)" } : undefined}
+                              onClick={async () => {
+                                await api.markWatched(profileId, "episode", ep.id, !ep.progress?.completed);
+                                await load();
+                              }}
+                            >
+                              <IconCheck size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

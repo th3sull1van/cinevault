@@ -1,0 +1,96 @@
+/**
+ * @module web/src/lib/motion
+ * Pure helpers for horizontal swipe gestures, mobile dock pill index, and shared-element FLIP morph geometry.
+ */
+
+export type SwipeDirection = "next" | "prev" | null;
+export type TabId = "home" | "movies" | "shows" | "watchlist";
+
+const TAB_ORDER: TabId[] = ["home", "movies", "shows", "watchlist"];
+
+/** Classifica um gesto de arrasto em swipe horizontal (`next`/`prev`) ignorando scrolls verticais. */
+export function resolveHorizontalSwipe(
+  dx: number,
+  dy: number,
+  minDistance = 42,
+): SwipeDirection {
+  const absX = Math.abs(dx);
+  const absY = Math.abs(dy);
+  if (absX < minDistance || absX <= absY * 1.2) return null;
+  return dx < 0 ? "next" : "prev";
+}
+
+/** Returns the active tab index (0..3) for the sliding pill, or `-1` while searching. */
+export function getActiveTabIndex(tab: TabId, isSearching: boolean): number {
+  if (isSearching) return -1;
+  return TAB_ORDER.indexOf(tab);
+}
+
+export interface RectBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface FlipTransform {
+  dx: number;
+  dy: number;
+  scale: number;
+}
+
+/** Computes a center-to-center FLIP transform between the clicked card (`origin`) and modal (`target`). */
+export function computeFlipTransform(origin: RectBox, target: RectBox): FlipTransform {
+  if (target.width <= 0 || target.height <= 0) {
+    return { dx: 0, dy: 0, scale: 0.92 };
+  }
+  const ox = origin.left + origin.width / 2;
+  const oy = origin.top + origin.height / 2;
+  const tx = target.left + target.width / 2;
+  const ty = target.top + target.height / 2;
+  const ratio = Math.max(origin.width / target.width, origin.height / target.height);
+  const scale = Math.max(0.2, Math.min(0.96, ratio));
+  return { dx: ox - tx, dy: oy - ty, scale };
+}
+
+/** Formats a `FlipTransform` as a GPU-accelerated CSS `translate3d` string. */
+export function formatFlipTransform(t: FlipTransform): string {
+  return `translate3d(${t.dx.toFixed(1)}px, ${t.dy.toFixed(1)}px, 0) scale(${t.scale.toFixed(3)})`;
+}
+
+export interface ExpandedModalBox extends RectBox {
+  borderRadius: number;
+  heroHeight: number;
+}
+
+/** Computes the final expanded details sheet box (centered desktop modal or mobile sheet). */
+export function computeExpandedModalBox(opts: {
+  viewportW: number;
+  viewportH: number;
+  isMobile: boolean;
+  safeTop: number;
+}): ExpandedModalBox {
+  if (opts.isMobile) {
+    const top = Math.max(14, opts.safeTop + 14);
+    return {
+      left: 0,
+      top,
+      width: opts.viewportW,
+      height: Math.max(320, opts.viewportH - top),
+      borderRadius: 18,
+      heroHeight: Math.round((opts.viewportW * 9) / 16),
+    };
+  }
+  const width = Math.min(940, Math.max(320, opts.viewportW - 48));
+  const height = Math.min(760, Math.max(360, opts.viewportH - 64));
+  const left = Math.round((opts.viewportW - width) / 2);
+  const top = Math.max(32, Math.round((opts.viewportH - height) / 2));
+  return {
+    left,
+    top,
+    width,
+    height,
+    borderRadius: 12,
+    heroHeight: Math.min(440, Math.round((width * 9) / 16)),
+  };
+}

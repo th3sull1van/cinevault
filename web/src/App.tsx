@@ -1,0 +1,574 @@
+/**
+ * @module web/src/App
+ * Main CineVault shell: profiles, Home/Movies/TV Shows/My List/Search navigation,
+ * lightweight scan/TMDB status polling, modals, and cinema player.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ContinueWatchingItem,
+  HomeData,
+  MediaDetail,
+  MediaItem,
+  MediaKind,
+  OwnerKind,
+  Profile,
+  ScanStatus,
+  SubtitlePrefs,
+  TmdbStatus,
+} from "../../shared/types";
+import { api } from "./api";
+import { CatalogGrid } from "./components/CatalogGrid";
+import { DetailsModal, type PlayRequest } from "./components/DetailsModal";
+import { HeroBillboard } from "./components/HeroBillboard";
+import { ContinueCard, MediaCard, type CardOpenMeta } from "./components/MediaCard";
+import { MediaRow } from "./components/MediaRow";
+import { Navbar, type NavTab } from "./components/Navbar";
+import { NativePlayerSheet, type NativeSheetTarget } from "./components/NativePlayerSheet";
+import { ProfileGate } from "./components/ProfileGate";
+import { SettingsModal } from "./components/SettingsModal";
+import { TmdbIdentifyModal } from "./components/TmdbIdentifyModal";
+import { WebPlayer } from "./components/WebPlayer";
+import { useI18n } from "./i18n";
+import { isLocalHostClient } from "./lib/nativeLinks";
+import type { RectBox } from "./lib/motion";
+
+const ACTIVE_PROFILE_KEY = "cinevault.activeProfileId";
+
+export function App() {
+  const { t } = useI18n();
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+  const [booted, setBooted] = useState(false);
+
+  const [tab, setTab] = useState<NavTab>("home");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState("");
+  const [sort, setSort] = useState<"recent" | "title" | "rating" | "year">("recent");
+
+  const [homeData, setHomeData] = useState<HomeData | null>(null);
+  const [catalogItems, setCatalogItems] = useState<MediaItem[]>([]);
+
+  const [detailTarget, setDetailTarget] = useState<{
+    kind: MediaKind;
+    id: number;
+    initialItem?: MediaItem | null;
+    originRect?: RectBox | null;
+    cardKey?: string | null;
+    cardSlot?: "landscape" | "backdrop" | "poster";
+  } | null>(null);
+  const [detailRefresh, setDetailRefresh] = useState(0);
+  const [tmdbTarget, setTmdbTarget] = useState<MediaDetail | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
+  const [nativeSheet, setNativeSheet] = useState<NativeSheetTarget | null>(null);
+
+  const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
+  const [tmdbStatus, setTmdbStatus] = useState<TmdbStatus | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const loadProfiles = useCallback(async () => {
+    const list = await api.listProfiles();
+    setProfiles(list);
+    setActiveProfile((curr) => {
+      if (curr) {
+        const updated = list.find((p) => p.id === curr.id);
+        if (updated) return updated;
+      }
+      return null;
+    });
+    return list;
+  }, []);
+
+  useEffect(() => {
+    loadProfiles()
+      .then((list) => {
+        const savedId = Number(localStorage.getItem(ACTIVE_PROFILE_KEY) || "0");
+        if (savedId) {
+          const found = list.find((p) => p.id === savedId);
+          if (found) setActiveProfile(found);
+        }
+      })
+      .finally(() => setBooted(true));
+  }, [loadProfiles]);
+
+  const loadHome = useCallback(async () => {
+    if (!activeProfile) return;
+    const data = await api.getHome(activeProfile.id);
+    setHomeData(data);
+  }, [activeProfile]);
+
+  const loadCatalog = useCallback(async () => {
+    if (!activeProfile) return;
+    if (tab === "home" && !searchQuery.trim()) return;
+    const list = await api.queryLibrary({
+      profileId: activeProfile.id,
+      kind: searchQuery.trim() ? undefined : tab === "movies" ? "movie" : tab === "shows" ? "show" : undefined,
+      watchlist: !searchQuery.trim() && tab === "watchlist",
+      genre: selectedGenre || undefined,
+      q: searchQuery.trim() || undefined,
+      sort,
+    });
+    setCatalogItems(list);
+  }, [activeProfile, tab, searchQuery, selectedGenre, sort]);
+
+  useEffect(() => {
+    void loadHome();
+  }, [loadHome]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void loadCatalog();
+    }, searchQuery ? 180 : 0);
+    return () => window.clearTimeout(id);
+  }, [loadCatalog, searchQuery]);
+
+  // Lightweight scan/TMDB status polling (2s when active, 10s when idle)
+  useEffect(() => {
+    let timer: number;
+    let cancelled = false;
+    let wasScanning = false;
+
+    const tick = async () => {
+      try {
+        const [sc, tm] = await Promise.all([api.scanStatus(), api.tmdbStatus()]);
+        if (cancelled) return;
+        setScanStatus(sc);
+        setTmdbStatus(tm);
+        if (wasScanning && !sc.running) {
+          void loadHome();
+          void loadCatalog();
+        }
+        wasScanning = sc.running || tm.running;
+        timer = window.setTimeout(tick, sc.running || tm.running ? 2000 : 10000);
+      } catch {
+        timer = window.setTimeout(tick, 10000);
+      }
+    };
+    void tick();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [loadHome, loadCatalog]);
+
+  const selectProfile = (p: Profile) => {
+    localStorage.setItem(ACTIVE_PROFILE_KEY, String(p.id));
+    setActiveProfile(p);
+  };
+
+  const handleToggleWatchlist = useCallback(
+    async (itemOrId: MediaItem | number) => {
+      if (!activeProfile) return;
+      const mediaId = typeof itemOrId === "number" ? itemOrId : itemOrId.id;
+      const res = await api.toggleWatchlist(activeProfile.id, mediaId);
+      showToast(res.inWatchlist ? t("details.addedToList") : t("details.removedFromList"));
+      void loadHome();
+      void loadCatalog();
+    },
+    [activeProfile, loadHome, loadCatalog, showToast],
+  );
+
+  const handlePlayNativeHost = useCallback(
+    async (ownerKind: OwnerKind, ownerId: number, title: string, defaultSubId?: number | null) => {
+      if (!isLocalHostClient()) {
+        setNativeSheet({ ownerKind, ownerId, title, defaultSubId });
+        return;
+      }
+      try {
+        await api.playNativeHost(ownerKind, ownerId);
+        showToast(t("native.launching"));
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("details.nativeLaunchError"));
+      }
+    },
+    [showToast],
+  );
+
+  const handlePlayItem = useCallback(
+    async (item: MediaItem, mode: "default" | "native" = "default") => {
+      if (!activeProfile) return;
+      const useNative = mode === "native" || (mode === "default" && activeProfile.defaultPlayer === "native");
+      const detail = await api.getMediaDetail(item.kind, item.id, activeProfile.id);
+
+      if (detail.kind === "movie") {
+        const defaultSubId = detail.subtitles.find((s) => s.isDefault)?.id ?? detail.subtitles[0]?.id ?? null;
+        if (useNative) {
+          void handlePlayNativeHost("movie", detail.id, detail.title, defaultSubId);
+          return;
+        }
+        setPlayRequest({
+          mediaId: detail.id,
+          mediaKind: "movie",
+          ownerKind: "movie",
+          ownerId: detail.id,
+          title: detail.title,
+          subtitle: detail.year ? String(detail.year) : undefined,
+          startSec: detail.progress && !detail.progress.completed ? detail.progress.positionSec : 0,
+          subtitles: detail.subtitles,
+          codecInfo: detail.codecInfo,
+        });
+      } else {
+        const allEps = detail.seasons.flatMap((s) => s.episodes);
+        if (allEps.length === 0) {
+          showToast(t("catalog.emptyDefault"));
+          return;
+        }
+        const epId = detail.nextEpisode?.episodeId ?? allEps[0]!.id;
+        const idx = allEps.findIndex((e) => e.id === epId);
+        const ep = allEps[idx >= 0 ? idx : 0]!;
+        if (useNative) {
+          void handlePlayNativeHost("episode", ep.id, `${detail.title} - ${ep.title}`);
+          return;
+        }
+        const next = idx >= 0 && idx + 1 < allEps.length ? allEps[idx + 1]! : null;
+        setPlayRequest({
+          mediaId: detail.id,
+          mediaKind: "show",
+          ownerKind: "episode",
+          ownerId: ep.id,
+          title: detail.title,
+          subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
+          startSec: ep.progress && !ep.progress.completed ? ep.progress.positionSec : 0,
+          subtitles: ep.subtitles ?? [],
+          codecInfo: ep.codecInfo,
+          nextEpisode: next ? { episode: next, showTitle: detail.title, allEpisodes: allEps } : null,
+        });
+      }
+    },
+    [activeProfile, handlePlayNativeHost, showToast],
+  );
+
+  const handleResumeContinue = useCallback(
+    async (entry: ContinueWatchingItem) => {
+      if (!activeProfile) return;
+      if (activeProfile.defaultPlayer === "native") {
+        void handlePlayNativeHost(entry.ownerKind, entry.ownerId, entry.title);
+        return;
+      }
+      const detail = await api.getMediaDetail(entry.kind, entry.mediaId, activeProfile.id);
+      if (entry.ownerKind === "movie") {
+        setPlayRequest({
+          mediaId: detail.id,
+          mediaKind: "movie",
+          ownerKind: "movie",
+          ownerId: detail.id,
+          title: detail.title,
+          startSec: entry.positionSec,
+          subtitles: detail.subtitles,
+          codecInfo: detail.codecInfo,
+        });
+      } else {
+        const allEps = detail.seasons.flatMap((s) => s.episodes);
+        const idx = allEps.findIndex((e) => e.id === entry.ownerId);
+        const ep = allEps[idx >= 0 ? idx : 0];
+        if (!ep) return;
+        const next = idx >= 0 && idx + 1 < allEps.length ? allEps[idx + 1]! : null;
+        setPlayRequest({
+          mediaId: detail.id,
+          mediaKind: "show",
+          ownerKind: "episode",
+          ownerId: ep.id,
+          title: detail.title,
+          subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
+          startSec: entry.positionSec,
+          subtitles: ep.subtitles ?? [],
+          codecInfo: ep.codecInfo,
+          nextEpisode: next ? { episode: next, showTitle: detail.title, allEpisodes: allEps } : null,
+        });
+      }
+    },
+    [activeProfile, handlePlayNativeHost],
+  );
+
+  const handleSubtitlePrefsChange = useCallback(
+    (prefs: SubtitlePrefs) => {
+      if (!activeProfile) return;
+      setActiveProfile({ ...activeProfile, subtitlePrefs: prefs });
+      void api.updateProfile(activeProfile.id, { subtitlePrefs: prefs });
+    },
+    [activeProfile],
+  );
+
+  if (!booted) return null;
+
+  if (!activeProfile) {
+    return (
+      <>
+        <ProfileGate
+          profiles={profiles}
+          onSelect={selectProfile}
+          onChanged={async () => {
+            await loadProfiles();
+          }}
+          onToast={showToast}
+        />
+        {nativeSheet && (
+        <NativePlayerSheet
+          target={nativeSheet}
+          onClose={() => setNativeSheet(null)}
+          onToast={showToast}
+        />
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+      </>
+    );
+  }
+
+  const isSearching = searchQuery.trim().length > 0;
+
+  return (
+    <>
+      <Navbar
+        tab={tab}
+        searchQuery={searchQuery}
+        profile={activeProfile}
+        scanStatus={scanStatus}
+        tmdbStatus={tmdbStatus}
+        onTabChange={(t) => {
+          setTab(t);
+          setSelectedGenre("");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onSearchChange={setSearchQuery}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onSwitchProfile={() => {
+          localStorage.removeItem(ACTIVE_PROFILE_KEY);
+          setActiveProfile(null);
+        }}
+      />
+
+      <div className="view-stage" key={isSearching ? "search" : tab}>
+        {tab === "home" && !isSearching && homeData ? (
+          <main>
+          <HeroBillboard
+            items={homeData.heroItems}
+            onPlay={handlePlayItem}
+            onOpenDetails={(item, originRect) =>
+              setDetailTarget({ kind: item.kind, id: item.id, initialItem: item, originRect })
+            }
+            onToggleWatchlist={handleToggleWatchlist}
+          />
+
+          <div className="rows-container">
+            {homeData.continueWatching.length > 0 && (
+              <MediaRow title={t("row.continueWatching")}>
+                {homeData.continueWatching.map((entry) => (
+                  <ContinueCard
+                    key={`${entry.ownerKind}-${entry.ownerId}`}
+                    entry={entry}
+                    cardKey={`cw-${entry.ownerKind}-${entry.ownerId}`}
+                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    onResume={handleResumeContinue}
+                    onOpenDetails={(kind, id, meta?: CardOpenMeta) =>
+                      setDetailTarget({
+                        kind,
+                        id,
+                        originRect: meta?.originRect,
+                        cardKey: meta?.cardKey,
+                        cardSlot: meta?.cardSlot,
+                      })
+                    }
+                    onRemove={async (e) => {
+                      await api.removeProgress(activeProfile.id, e.ownerKind, e.ownerId);
+                      void loadHome();
+                    }}
+                  />
+                ))}
+              </MediaRow>
+            )}
+
+            {homeData.watchlist.length > 0 && (
+              <MediaRow title={t("row.watchlist")}>
+                {homeData.watchlist.map((item) => (
+                  <MediaCard
+                    key={`wl-${item.id}`}
+                    item={item}
+                    cardKey={`wl-${item.kind}-${item.id}`}
+                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    onPlay={handlePlayItem}
+                    onOpenDetails={(i, meta) =>
+                      setDetailTarget({
+                        kind: i.kind,
+                        id: i.id,
+                        initialItem: meta?.initialItem ?? i,
+                        originRect: meta?.originRect,
+                        cardKey: meta?.cardKey,
+                        cardSlot: meta?.cardSlot,
+                      })
+                    }
+                    onToggleWatchlist={handleToggleWatchlist}
+                  />
+                ))}
+              </MediaRow>
+            )}
+
+            {homeData.rows.map((row) => {
+              const localizedTitle =
+                row.id === "recent"
+                  ? t("row.recent")
+                  : row.id === "top-rated"
+                    ? t("row.topRated")
+                    : row.id === "movies"
+                      ? t("row.movies")
+                      : row.id === "shows"
+                        ? t("row.shows")
+                        : row.title;
+              return (
+              <MediaRow key={row.id} title={localizedTitle}>
+                {row.items.map((item) => (
+                  <MediaCard
+                    key={`${row.id}-${item.id}`}
+                    item={item}
+                    cardKey={`${row.id}-${item.kind}-${item.id}`}
+                    hiddenCardKey={detailTarget?.cardKey ?? null}
+                    onPlay={handlePlayItem}
+                    onOpenDetails={(i, meta) =>
+                      setDetailTarget({
+                        kind: i.kind,
+                        id: i.id,
+                        initialItem: meta?.initialItem ?? i,
+                        originRect: meta?.originRect,
+                        cardKey: meta?.cardKey,
+                        cardSlot: meta?.cardSlot,
+                      })
+                    }
+                    onToggleWatchlist={handleToggleWatchlist}
+                  />
+                ))}
+              </MediaRow>
+              );
+            })}
+
+            {homeData.rows.length === 0 && (
+              <div className="empty-state">
+                <h2>{t("home.emptyTitle")}</h2>
+                <p>{t("home.emptyDesc")}</p>
+                <button
+                  className="btn btn--accent"
+                  style={{ marginTop: 12 }}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  {t("home.openSettings")}
+                </button>
+              </div>
+            )}
+          </div>
+        </main>
+      ) : (
+        <CatalogGrid
+          title={
+            isSearching
+              ? t("catalog.searchTitle", { query: searchQuery.trim() })
+              : tab === "movies"
+                ? t("catalog.moviesTitle")
+                : tab === "shows"
+                  ? t("catalog.showsTitle")
+                  : t("catalog.listTitle")
+          }
+          items={catalogItems}
+          genres={homeData?.genres ?? []}
+          selectedGenre={selectedGenre}
+          sort={sort}
+          showFilters={!isSearching}
+          hiddenCardKey={detailTarget?.cardKey ?? null}
+          onGenreChange={setSelectedGenre}
+          onSortChange={setSort}
+          onOpenDetails={(item, meta) =>
+            setDetailTarget({
+              kind: item.kind,
+              id: item.id,
+              initialItem: meta?.initialItem ?? item,
+              originRect: meta?.originRect,
+              cardKey: meta?.cardKey,
+              cardSlot: meta?.cardSlot,
+            })
+          }
+        />
+      )}
+      </div>
+
+      {detailTarget && (
+        <DetailsModal
+          kind={detailTarget.kind}
+          id={detailTarget.id}
+          initialItem={detailTarget.initialItem}
+          originRect={detailTarget.originRect}
+          cardKey={detailTarget.cardKey}
+          cardSlot={detailTarget.cardSlot}
+          profileId={activeProfile.id}
+          refreshToken={detailRefresh}
+          onClose={() => setDetailTarget(null)}
+          onPlayWeb={(req) => {
+            setPlayRequest(req);
+          }}
+          onPlayNativeHost={handlePlayNativeHost}
+          onToggleWatchlist={handleToggleWatchlist}
+          onOpenTmdb={(d) => setTmdbTarget(d)}
+          onToast={showToast}
+        />
+      )}
+
+      {tmdbTarget && (
+        <TmdbIdentifyModal
+          media={tmdbTarget}
+          onClose={() => setTmdbTarget(null)}
+          onApplied={() => {
+            setDetailRefresh((n) => n + 1);
+            void loadHome();
+            void loadCatalog();
+          }}
+          onToast={showToast}
+        />
+      )}
+
+      {settingsOpen && (
+        <SettingsModal
+          profile={activeProfile}
+          scanStatus={scanStatus}
+          tmdbStatus={tmdbStatus}
+          onClose={() => setSettingsOpen(false)}
+          onProfileUpdated={(p) => setActiveProfile(p)}
+          onToast={showToast}
+          onLibraryChanged={() => {
+            void loadHome();
+            void loadCatalog();
+          }}
+        />
+      )}
+
+      {playRequest && (
+        <WebPlayer
+          request={playRequest}
+          profile={activeProfile}
+          onClose={() => {
+            setPlayRequest(null);
+            setDetailRefresh((n) => n + 1);
+            void loadHome();
+          }}
+          onPlayNext={(nextReq) => setPlayRequest(nextReq)}
+          onPlayNativeHost={handlePlayNativeHost}
+          onSubtitlePrefsChange={handleSubtitlePrefsChange}
+        />
+      )}
+
+      {nativeSheet && (
+        <NativePlayerSheet
+          target={nativeSheet}
+          onClose={() => setNativeSheet(null)}
+          onToast={showToast}
+        />
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}

@@ -1,0 +1,42 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const STYLES_DIR = join(import.meta.dir, "..", "styles");
+
+describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
+  test("tokens.css does not lock root scroll with overflow-x: hidden or overscroll-behavior-y: none", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    expect(tokens).not.toMatch(/overflow-x\s*:\s*hidden/);
+    expect(tokens).not.toMatch(/overscroll-behavior-y\s*:\s*none/);
+    expect(tokens).toMatch(/overflow-x\s*:\s*clip/);
+  });
+
+  test(".view-stage does not keep a persistent transform via fill-mode both/forwards", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    const match = tokens.match(/\.view-stage\s*\{([^}]*)\}/);
+    expect(match).not.toBeNull();
+    expect(match![1]).not.toMatch(/\b(both|forwards)\b/);
+  });
+
+  test("layout.css avoids content-visibility: auto on .media-row and allows pan-x pan-y on carousel tracks", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    expect(layout).not.toMatch(/content-visibility\s*:\s*auto/);
+    const trackMatch = layout.match(/\.media-row__track\s*\{([^}]*)\}/);
+    expect(trackMatch).not.toBeNull();
+    expect(trackMatch![1]).toContain("pan-x pan-y");
+  });
+
+  test("modals.css keeps .detail-hero dropdown visible and stacked above .detail-body", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const heroMatch = modals.match(/\.detail-hero\s*\{([^}]*)\}/);
+    const bodyMatch = modals.match(/\.detail-body\s*\{([^}]*)\}/);
+    expect(heroMatch).not.toBeNull();
+    expect(bodyMatch).not.toBeNull();
+    expect(heroMatch![1]).not.toMatch(/overflow\s*:\s*hidden/);
+    expect(heroMatch![1]).toMatch(/overflow\s*:\s*visible/);
+    const heroZ = Number(heroMatch![1]!.match(/z-index\s*:\s*(\d+)/)?.[1] ?? "0");
+    const bodyZ = Number(bodyMatch![1]!.match(/z-index\s*:\s*(\d+)/)?.[1] ?? "0");
+    expect(heroZ).toBeGreaterThan(bodyZ);
+  });
+});
