@@ -68,8 +68,8 @@ describe("logo language preference helpers", () => {
     }
   });
 
-  test("selects clean 16:9 grid when Clean Art is enabled and classic 2:3 posters when disabled", () => {
-    expect(selectCatalogGridMode(true)).toBe("clean-16x9");
+  test("always prefers vertical 2:3 cover posters in catalog tabs", () => {
+    expect(selectCatalogGridMode(true)).toBe("poster-2x3");
     expect(selectCatalogGridMode(false)).toBe("poster-2x3");
   });
 });

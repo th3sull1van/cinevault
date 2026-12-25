@@ -356,19 +356,15 @@ export function DetailsModal({
   // Keep cached card image visible during morph; fade in high-res backdrop once open
   const isContentVisible = phase === "expanding" || phase === "open";
   const previewSlot: "poster" | "backdrop" | "landscape" | null = detail
-    ? cardSlot === "poster" && detail.hasPoster
-      ? "poster"
-      : cardSlot === "backdrop" && detail.hasBackdrop
-        ? "backdrop"
-        : cardSlot === "landscape" && detail.hasLandscape
-          ? "landscape"
-          : detail.hasBackdrop
-            ? "backdrop"
-            : detail.hasLandscape
-              ? "landscape"
-              : detail.hasPoster
-                ? "poster"
-                : null
+    ? detail.hasBackdrop
+      ? "backdrop"
+      : detail.hasLandscape
+        ? "landscape"
+        : cardSlot === "backdrop" && detail.hasBackdrop
+          ? "backdrop"
+          : detail.hasPoster
+            ? "poster"
+            : null
     : null;
   const previewWidth = previewSlot === "poster" ? 360 : 480;
   const previewArtUrl = detail && previewSlot ? imageUrl(detail.kind, detail.id, previewSlot, previewWidth) : null;

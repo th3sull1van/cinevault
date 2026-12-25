@@ -1,15 +1,15 @@
 /**
  * @module web/src/components/CatalogGrid
- * Responsive catalog grid for Movies, TV Shows, My List, and Search.
- * Uses Clean Art 16:9 backdrop + localized UI logo cards when `cleanArt` is enabled,
- * or classic vertical 2:3 posters (`folder.jpg`) when disabled.
+ * Responsive catalog grid preferring vertical 2:3 cover posters (`folder.jpg`)
+ * with unobstructed artwork, caption below, and desktop hover quick-actions.
+ * Opening any card expands into `DetailsModal`, which displays the 16:9 backdrop.
  */
 
 import type { MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { selectCatalogGridMode } from "../lib/artwork";
-import { MediaCard, type CardOpenMeta } from "./MediaCard";
+import { IconCheck, IconExternal, IconPlay, IconPlus } from "./Icons";
+import type { CardOpenMeta } from "./MediaCard";
 
 interface CatalogGridProps {
   title: string;
@@ -36,8 +36,6 @@ export function CatalogGrid({
   selectedGenre,
   sort,
   hiddenCardKey,
-  cleanArt = true,
-  logoLang,
   loading = false,
   showFilters = true,
   onGenreChange,
@@ -47,7 +45,6 @@ export function CatalogGrid({
   onOpenDetails,
 }: CatalogGridProps) {
   const { t } = useI18n();
-  const gridMode = selectCatalogGridMode(cleanArt);
 
   return (
     <main className="catalog">
@@ -92,36 +89,20 @@ export function CatalogGrid({
         <div className="empty-state">{t("common.loading")}</div>
       ) : items.length === 0 ? (
         <div className="empty-state">{t("catalog.emptyDefault")}</div>
-      ) : gridMode === "clean-16x9" ? (
-        <div className="catalog-grid--clean">
-          {items.map((item) => {
-            const cardKey = `grid-${item.kind}-${item.id}`;
-            return (
-              <MediaCard
-                key={`${item.kind}-${item.id}`}
-                item={item}
-                cardKey={cardKey}
-                isHidden={hiddenCardKey === cardKey}
-                cleanArt={true}
-                logoLang={logoLang}
-                onPlay={onPlay}
-                onOpenDetails={onOpenDetails}
-                onToggleWatchlist={onToggleWatchlist}
-              />
-            );
-          })}
-        </div>
       ) : (
         <div className="poster-grid">
           {items.map((item) => {
             const cardKey = `grid-${item.kind}-${item.id}`;
             const isMorphed = hiddenCardKey === cardKey;
+            const displayRating = item.imdbRating ?? item.rating;
+            const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
             const openFrom = (el: HTMLElement) => {
-              const r = el.getBoundingClientRect();
+              const frame = el.querySelector(".poster-card__media") ?? el;
+              const r = frame.getBoundingClientRect();
               onOpenDetails(item, {
                 originRect: { left: r.left, top: r.top, width: r.width, height: r.height },
                 cardKey,
-                cardSlot: "poster",
+                cardSlot: item.hasBackdrop ? "backdrop" : item.hasLandscape ? "landscape" : "poster",
                 initialItem: item,
               });
             };
@@ -140,22 +121,72 @@ export function CatalogGrid({
                   }
                 }}
               >
-                {item.hasPoster ? (
-                  <img
-                    className="poster-card__img"
-                    src={imageUrl(item.kind, item.id, "poster", 360)}
-                    alt={item.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="card-16x9__fallback">{item.title}</div>
-                )}
-                <div className="poster-card__footer">
+                <div className="poster-card__media">
+                  {coverSlot ? (
+                    <img
+                      className="poster-card__img"
+                      src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 360 : 480)}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div className="card-16x9__fallback">{item.title}</div>
+                  )}
+
+                  <div className="poster-card__overlay">
+                    <div className="poster-card__top">
+                      {displayRating ? (
+                        <span className="card-16x9__meta">
+                          <span className="meta-rating">★ {displayRating.toFixed(1)}</span>
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <button
+                        type="button"
+                        className="mini-btn"
+                        title={t("native.title")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPlay(item, "native");
+                        }}
+                      >
+                        <IconExternal size={14} />
+                      </button>
+                    </div>
+                    <div className="poster-card__quick">
+                      <button
+                        type="button"
+                        className="mini-btn mini-btn--play"
+                        title={t("common.watch")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPlay(item, "default");
+                        }}
+                      >
+                        <IconPlay size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-btn"
+                        title={item.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleWatchlist(item);
+                        }}
+                      >
+                        {item.inWatchlist ? <IconCheck size={14} /> : <IconPlus size={14} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="poster-card__caption">
                   <div className="poster-card__title">{item.title}</div>
                   <div className="poster-card__sub">
                     {item.year ?? ""}
-                    {(item.imdbRating ?? item.rating) ? ` • ★ ${(item.imdbRating ?? item.rating)!.toFixed(1)}` : ""}
+                    {displayRating ? `${item.year ? " • " : ""}★ ${displayRating.toFixed(1)}` : ""}
                   </div>
                 </div>
               </div>

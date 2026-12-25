@@ -892,19 +892,28 @@
 }
 
 .poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.poster-card__media {
   position: relative;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: linear-gradient(135deg, #1b1b1f 0%, #232329 100%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   aspect-ratio: 2 / 3;
-  cursor: pointer;
   transition: transform 0.24s var(--ease-cinema), border-color 0.2s, box-shadow 0.24s;
 }
 
-.poster-card:hover,
-.poster-card:focus-visible {
-  transform: scale(1.05);
+.poster-card:hover .poster-card__media,
+.poster-card:focus-visible .poster-card__media {
+  transform: scale(1.04);
   border-color: rgba(255, 255, 255, 0.35);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
   z-index: 4;
@@ -918,14 +927,46 @@
 }
 
 .poster-card:hover .poster-card__img {
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
-.poster-card__footer {
+.poster-card__overlay {
   position: absolute;
-  inset: auto 0 0 0;
-  padding: 28px 10px 10px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent);
+  inset: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.58) 0%,
+    rgba(0, 0, 0, 0.08) 42%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.poster-card:hover .poster-card__overlay,
+.poster-card:focus-visible .poster-card__overlay {
+  opacity: 1;
+}
+
+.poster-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.poster-card__quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.poster-card__caption {
+  padding: 0 2px;
+  min-width: 0;
 }
 
 .poster-card__title {
@@ -1018,11 +1059,13 @@
 
 @media (hover: none) {
   .card-16x9:hover,
-  .poster-card:hover {
+  .poster-card:hover,
+  .poster-card:hover .poster-card__media {
     transform: none;
     box-shadow: none;
   }
-  .card-16x9__overlay {
+  .card-16x9__overlay,
+  .poster-card__overlay {
     display: none;
   }
   .card-16x9:hover .card-16x9__label,
@@ -1425,19 +1468,15 @@
 @media (max-width: 520px) {
   .poster-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px 8px;
   }
-  .catalog-grid--clean {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .poster-card__footer {
-    padding: 20px 7px 7px;
+  .poster-card {
+    gap: 5px;
   }
   .poster-card__title {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
   .poster-card__sub {
-    font-size: 0.68rem;
+    font-size: 0.67rem;
   }
 }
