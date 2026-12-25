@@ -971,8 +971,8 @@
 
 .poster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 20px;
 }
 
 .catalog-grid--clean {
@@ -1000,8 +1000,8 @@
 }
 
 .card-poster {
-  flex: 0 0 clamp(142px, 12.2vw, 184px);
-  width: clamp(142px, 12.2vw, 184px);
+  flex: 0 0 clamp(176px, 15.2vw, 224px);
+  width: clamp(176px, 15.2vw, 224px);
   min-width: 0;
   scroll-snap-align: start;
 }
@@ -1049,11 +1049,11 @@
 
 .poster-card__logo {
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 12px;
+  right: 12px;
   bottom: 12px;
-  max-width: calc(100% - 20px);
-  max-height: 36%;
+  max-width: calc(100% - 24px);
+  max-height: min(26%, 72px);
   width: auto;
   height: auto;
   margin: 0 auto;
@@ -1604,15 +1604,22 @@
     scroll-snap-align: center;
   }
   .card-poster {
-    flex: 0 0 34vw;
-    width: 34vw;
-    max-width: 34vw;
+    flex: 0 0 40vw;
+    width: 40vw;
+    max-width: 40vw;
     min-width: 0;
     scroll-snap-align: start;
   }
+  .poster-card__logo {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 16px);
+    max-height: min(24%, 48px);
+  }
   .poster-grid {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
   }
   .catalog-grid--clean {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1630,19 +1637,19 @@
 
 @media (max-width: 520px) {
   .poster-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
   }
   .poster-card {
-    gap: 5px;
+    gap: 6px;
   }
   .poster-card__title {
-    font-size: 0.75rem;
+    font-size: 0.82rem;
   }
   .poster-card__subtitle {
-    font-size: 0.67rem;
+    font-size: 0.73rem;
   }
   .poster-card__sub {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 }

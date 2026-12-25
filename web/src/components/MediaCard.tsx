@@ -110,7 +110,7 @@ export const MediaCard = memo(function MediaCard({
         {coverSlot ? (
           <img
             className="poster-card__img"
-            src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 360 : 480)}
+            src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 500 : 480)}
             alt={item.title}
             loading="lazy"
             decoding="async"

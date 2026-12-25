@@ -478,7 +478,7 @@ export function DetailsModal({
                     >
                       <img
                         className="detail-hero__poster"
-                        src={imageUrl(detail.kind, detail.id, "poster", 360)}
+                        src={imageUrl(detail.kind, detail.id, "poster", 500)}
                         alt={detail.title}
                         decoding="async"
                       />
@@ -604,7 +604,7 @@ export function DetailsModal({
                   >
                     <img
                       className="detail-hero__poster"
-                      src={imageUrl(detail.kind, detail.id, "poster", 360)}
+                      src={imageUrl(detail.kind, detail.id, "poster", 500)}
                       alt={detail.title}
                       decoding="async"
                     />
