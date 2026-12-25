@@ -1,31 +1,49 @@
 /**
  * @module web/src/lib/carousel
- * Pure math and smooth execution for auto-centering cards inside a horizontal carousel.
+ * Pure math and smooth minimal scrolling so clicked cards stay fully visible
+ * inside a horizontal carousel without forcing them to the center.
  */
 
-export interface CenterScrollInput {
+export interface VisibleScrollInput {
   cardOffsetLeft: number;
   cardWidth: number;
+  currentScrollLeft: number;
   trackClientWidth: number;
   trackScrollWidth: number;
+  edgePadding?: number;
 }
 
-/** Computes target `scrollLeft` to center a card inside the carousel viewport (clamped at edges). */
-export function computeCenteredScrollLeft(input: CenterScrollInput): number {
+/**
+ * Computes the minimum target `scrollLeft` needed to keep a card fully visible
+ * inside the carousel viewport. Returns `currentScrollLeft` unchanged when the
+ * card is already fully visible (even near the left or right edge).
+ */
+export function computeVisibleScrollLeft(input: VisibleScrollInput): number {
+  const pad = Math.max(0, input.edgePadding ?? 16);
   const maxScroll = Math.max(0, input.trackScrollWidth - input.trackClientWidth);
-  const raw = input.cardOffsetLeft + input.cardWidth / 2 - input.trackClientWidth / 2;
-  return Math.max(0, Math.min(maxScroll, Math.round(raw)));
+  const cardLeft = input.cardOffsetLeft;
+  const cardRight = cardLeft + input.cardWidth;
+  const viewLeft = input.currentScrollLeft + pad;
+  const viewRight = input.currentScrollLeft + input.trackClientWidth - pad;
+
+  if (cardLeft < viewLeft) {
+    return Math.max(0, Math.min(maxScroll, Math.round(cardLeft - pad)));
+  }
+  if (cardRight > viewRight) {
+    return Math.max(0, Math.min(maxScroll, Math.round(cardRight - input.trackClientWidth + pad)));
+  }
+  return input.currentScrollLeft;
 }
 
-/** Returns a short delay proportional to scroll distance so users see centering before the modal opens. */
+/** Returns a short delay proportional to scroll distance so clipped cards finish sliding in before opening. */
 export function computeOpenDelayMs(distancePx: number): number {
   const dist = Math.abs(distancePx);
   if (dist <= 12) return 0;
-  return Math.min(260, Math.max(140, Math.round(110 + dist * 0.35)));
+  return Math.min(240, Math.max(120, Math.round(90 + dist * 0.35)));
 }
 
-/** Smoothly scrolls the parent carousel to center `cardEl` and returns the ideal delay before opening details. */
-export function scrollCardToCenter(cardEl: HTMLElement): number {
+/** Smoothly scrolls the parent carousel only if `cardEl` is partially clipped, returning the wait delay in ms. */
+export function scrollCardIntoView(cardEl: HTMLElement): number {
   const track = cardEl.closest(".media-row__track") as HTMLElement | null;
   if (!track) return 0;
 
@@ -33,14 +51,15 @@ export function scrollCardToCenter(cardEl: HTMLElement): number {
   const cardRect = cardEl.getBoundingClientRect();
   const cardOffsetLeft = cardRect.left - trackRect.left + track.scrollLeft;
 
-  const target = computeCenteredScrollLeft({
+  const target = computeVisibleScrollLeft({
     cardOffsetLeft,
     cardWidth: cardRect.width,
+    currentScrollLeft: track.scrollLeft,
     trackClientWidth: track.clientWidth,
     trackScrollWidth: track.scrollWidth,
   });
   const distance = target - track.scrollLeft;
-  if (Math.abs(distance) <= 12) return 0;
+  if (Math.abs(distance) <= 4) return 0;
 
   track.scrollTo({ left: target, behavior: "smooth" });
   return computeOpenDelayMs(distance);

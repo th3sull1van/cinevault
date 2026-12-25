@@ -1,6 +1,6 @@
 /**
  * @module web/src/components/MediaCard
- * 16:9 cards (`landscape.jpg`) with automatic carousel centering and
+ * 16:9 cards (`landscape.jpg`) with minimal carousel visibility scrolling and
  * shared-element physical morph support when expanding into `DetailsModal`.
  */
 
@@ -8,7 +8,7 @@ import { memo, useRef, useState } from "react";
 import type { ContinueWatchingItem, MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { scrollCardToCenter } from "../lib/carousel";
+import { scrollCardIntoView } from "../lib/carousel";
 import type { RectBox } from "../lib/motion";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
 
@@ -59,7 +59,7 @@ export const MediaCard = memo(function MediaCard({
 
   const handleSelect = (el: HTMLElement) => {
     if (timerRef.current) return;
-    const delay = scrollCardToCenter(el);
+    const delay = scrollCardIntoView(el);
     if (delay > 0) {
       setCentering(true);
       timerRef.current = window.setTimeout(() => {
@@ -203,7 +203,7 @@ export const ContinueCard = memo(function ContinueCard({
 
   const handleSelect = (el: HTMLElement) => {
     if (timerRef.current) return;
-    const delay = scrollCardToCenter(el);
+    const delay = scrollCardIntoView(el);
     if (delay > 0) {
       setCentering(true);
       timerRef.current = window.setTimeout(() => {
