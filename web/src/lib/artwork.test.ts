@@ -4,6 +4,7 @@ import {
   resolveEffectiveLogoLang,
   saveLogoLangPref,
   selectCardArtwork,
+  selectCatalogGridMode,
 } from "./artwork";
 
 describe("Clean Art + UI Logo artwork selector", () => {
@@ -65,5 +66,10 @@ describe("logo language preference helpers", () => {
     } finally {
       (globalThis as any).localStorage = prev;
     }
+  });
+
+  test("selects clean 16:9 grid when Clean Art is enabled and classic 2:3 posters when disabled", () => {
+    expect(selectCatalogGridMode(true)).toBe("clean-16x9");
+    expect(selectCatalogGridMode(false)).toBe("poster-2x3");
   });
 });

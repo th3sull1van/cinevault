@@ -511,18 +511,13 @@ export function App() {
           sort={sort}
           showFilters={!isSearching}
           hiddenCardKey={detailTarget?.cardKey ?? null}
+          cleanArt={cleanArt}
+          logoLang={effectiveLogoLang}
           onGenreChange={setSelectedGenre}
           onSortChange={setSort}
-          onOpenDetails={(item, meta) =>
-            setDetailTarget({
-              kind: item.kind,
-              id: item.id,
-              initialItem: meta?.initialItem ?? item,
-              originRect: meta?.originRect,
-              cardKey: meta?.cardKey,
-              cardSlot: meta?.cardSlot,
-            })
-          }
+          onPlay={handlePlayItem}
+          onToggleWatchlist={handleToggleWatchlist}
+          onOpenDetails={handleOpenMediaDetails}
         />
       )}
       </div>

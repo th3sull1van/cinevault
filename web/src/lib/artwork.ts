@@ -117,3 +117,8 @@ export function selectCardArtwork(
   }
   return { imageSlot: null, overlay: "title" };
 }
+
+/** Selects the catalog grid presentation matching the Clean Art preference. */
+export function selectCatalogGridMode(cleanArt: boolean): "clean-16x9" | "poster-2x3" {
+  return cleanArt ? "clean-16x9" : "poster-2x3";
+}
