@@ -1,11 +1,30 @@
 /**
  * @module web/src/lib/artwork
- * Pure Clean Art + UI Logo selection helpers and local preference persistence.
+ * Pure Clean Art + UI Logo selection helpers, BCP 47 logo language options, and preference persistence.
  */
 
 import type { MediaItem } from "../../../shared/types";
 
 export const CLEAN_ART_STORAGE_KEY = "cinevault_clean_art";
+export const LOGO_LANG_STORAGE_KEY = "cinevault_logo_lang";
+
+export interface LogoLangOption {
+  code: string;
+  label?: string;
+}
+
+export const LOGO_LANG_OPTIONS: LogoLangOption[] = [
+  { code: "auto" },
+  { code: "pt-BR", label: "Português (BR) — pt-BR" },
+  { code: "en", label: "English — en" },
+  { code: "es", label: "Español — es" },
+  { code: "ja", label: "日本語 — ja" },
+  { code: "fr", label: "Français — fr" },
+  { code: "de", label: "Deutsch — de" },
+  { code: "it", label: "Italiano — it" },
+  { code: "ko", label: "한국어 — ko" },
+  { code: "default" },
+];
 
 export interface CardArtworkChoice {
   imageSlot: "backdrop" | "landscape" | null;
@@ -33,6 +52,35 @@ export function saveCleanArtPref(enabled: boolean): void {
   } catch {
     // Ignore storage quota / privacy mode errors
   }
+}
+
+/** Reads the preferred logo language tag (`"auto"`, `"pt-BR"`, `"en"`, `"default"`, ...). */
+export function readLogoLangPref(): string {
+  try {
+    if (typeof localStorage === "undefined") return "auto";
+    const raw = localStorage.getItem(LOGO_LANG_STORAGE_KEY)?.trim();
+    return raw || "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+/** Persists the preferred logo language tag to `localStorage`. */
+export function saveLogoLangPref(pref: string): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(LOGO_LANG_STORAGE_KEY, pref.trim() || "auto");
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+/** Resolves `"auto"` to the active UI locale; returns explicit BCP 47 / `"default"` tags unchanged. */
+export function resolveEffectiveLogoLang(pref: string, uiLocale: string): string {
+  const clean = pref.trim();
+  if (!clean || clean === "auto") return uiLocale;
+  return clean;
 }
 
 /**

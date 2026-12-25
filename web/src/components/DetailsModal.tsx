@@ -40,6 +40,7 @@ interface DetailsModalProps {
   originRect?: RectBox | null;
   cardKey?: string | null;
   cardSlot?: "landscape" | "backdrop" | "poster";
+  logoLang?: string;
   onClose: () => void;
   onPlayWeb: (req: PlayRequest) => void;
   onPlayNativeHost: (ownerKind: OwnerKind, ownerId: number, title: string, defaultSubId?: number | null) => void;
@@ -91,6 +92,7 @@ export function DetailsModal({
   originRect,
   cardKey,
   cardSlot,
+  logoLang,
   onClose,
   onPlayWeb,
   onPlayNativeHost,
@@ -119,7 +121,14 @@ export function DetailsModal({
   const [showTrailer, setShowTrailer] = useState(false);
   const [nativeMenuOpen, setNativeMenuOpen] = useState(false);
   const [posterLightbox, setPosterLightbox] = useState(false);
+  const [previewLogoLang, setPreviewLogoLang] = useState<string | null>(null);
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
+
+  useEffect(() => {
+    setPreviewLogoLang(null);
+  }, [kind, id]);
+
+  const activeLogoLang = previewLogoLang ?? logoLang ?? locale;
   const [probedSubs, setProbedSubs] = useState<SubtitleTrack[] | null>(null);
 
   const applyDetail = useCallback((d: MediaDetail) => {
@@ -478,7 +487,7 @@ export function DetailsModal({
                   {detail.hasLogo ? (
                     <img
                       className="detail-hero__logo"
-                      src={imageUrl(detail.kind, detail.id, "logo", 600, locale)}
+                      src={imageUrl(detail.kind, detail.id, "logo", 600, activeLogoLang)}
                       alt={detail.title}
                     />
                   ) : (
@@ -748,6 +757,29 @@ export function DetailsModal({
                   )}
                   {detail.studios.length > 0 && (
                     <p><span>{t("details.studio")}:</span> {detail.studios.slice(0, 3).join(", ")}</p>
+                  )}
+                  {(detail.availableLogoLangs?.length ?? 0) > 1 && (
+                    <div className="logo-lang-row">
+                      <span>{t("details.logoLangs")}:</span>
+                      <div className="logo-lang-pills">
+                        {detail.availableLogoLangs!.map((code) => {
+                          const isSelected =
+                            previewLogoLang === code ||
+                            (!previewLogoLang &&
+                              activeLogoLang.toLowerCase().startsWith(code.split("-")[0]!.toLowerCase()));
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              className={`logo-lang-pill ${isSelected ? "logo-lang-pill--active" : ""}`}
+                              onClick={() => setPreviewLogoLang(code)}
+                            >
+                              {code.toUpperCase()}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
                 </aside>
               </div>

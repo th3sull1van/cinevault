@@ -65,6 +65,7 @@ export interface UpsertMediaInput {
   backdropPath?: string | null;
   landscapePath?: string | null;
   logoPath?: string | null;
+  localizedLogos?: Record<string, string>;
   fileSize?: number;
   dateAdded?: string | null;
   metadataComplete?: boolean;
@@ -132,6 +133,7 @@ export interface MediaRecordPaths {
   backdropPath: string | null;
   landscapePath: string | null;
   logoPath: string | null;
+  localizedLogos: Record<string, string>;
   codecInfoJson: string | null;
   folderMtime: number;
 }
@@ -179,6 +181,7 @@ interface MediaRowDb {
   backdrop_path: string | null;
   landscape_path: string | null;
   logo_path: string | null;
+  localized_logos_json: string;
   file_size: number;
   codec_info_json: string | null;
   date_added: string | null;
@@ -198,6 +201,8 @@ function safeParseJson<T>(raw: string | null | undefined, fallback: T): T {
 }
 
 function mapMediaRow(row: MediaRowDb): MediaItem {
+  const localizedLogos = safeParseJson<Record<string, string>>(row.localized_logos_json, {});
+  const availableLogoLangs = Object.keys(localizedLogos).sort();
   return {
     id: row.id,
     kind: row.kind,
@@ -226,7 +231,8 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     hasPoster: Boolean(row.poster_path),
     hasBackdrop: Boolean(row.backdrop_path),
     hasLandscape: Boolean(row.landscape_path),
-    hasLogo: Boolean(row.logo_path),
+    hasLogo: Boolean(row.logo_path || availableLogoLangs.length > 0),
+    availableLogoLangs,
     fileSize: row.file_size ?? 0,
     codecInfo: safeParseJson<CodecInfo | null>(row.codec_info_json, null),
     dateAdded: row.date_added,
@@ -286,6 +292,7 @@ CREATE TABLE IF NOT EXISTS media_items (
   backdrop_path TEXT,
   landscape_path TEXT,
   logo_path TEXT,
+  localized_logos_json TEXT NOT NULL DEFAULT '{}',
   file_size INTEGER DEFAULT 0,
   codec_info_json TEXT,
   date_added TEXT,
@@ -388,6 +395,9 @@ export function createDb(dbPath: string) {
   if (!mediaCols.has("imdb_votes")) {
     sql.exec("ALTER TABLE media_items ADD COLUMN imdb_votes INTEGER;");
   }
+  if (!mediaCols.has("localized_logos_json")) {
+    sql.exec("ALTER TABLE media_items ADD COLUMN localized_logos_json TEXT NOT NULL DEFAULT '{}';");
+  }
 
   // Seed default settings without overwriting saved preferences
   const insertSettingIgnore = sql.prepare(
@@ -425,10 +435,10 @@ export function createDb(dbPath: string) {
   );
   const stmtGetSubById = sql.prepare("SELECT * FROM subtitles WHERE id = ?");
   const stmtGetMediaPaths = sql.prepare(
-    "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, codec_info_json, folder_mtime FROM media_items WHERE id = ?",
+    "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, codec_info_json, folder_mtime FROM media_items WHERE id = ?",
   );
   const stmtGetMediaByFolder = sql.prepare(
-    "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, codec_info_json, folder_mtime FROM media_items WHERE folder_path = ?",
+    "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, codec_info_json, folder_mtime FROM media_items WHERE folder_path = ?",
   );
   const stmtGetEpisodePaths = sql.prepare(
     "SELECT id, show_id, season_id, season_number, episode_number, title, video_path, thumb_path, codec_info_json FROM episodes WHERE id = ?",
@@ -591,7 +601,7 @@ export function createDb(dbPath: string) {
   function upsertMedia(input: UpsertMediaInput): number {
     const existing = sql
       .prepare(
-        "SELECT id, codec_info_json, imdb_id, imdb_rating, imdb_votes FROM media_items WHERE folder_path = ?",
+        "SELECT id, codec_info_json, imdb_id, imdb_rating, imdb_votes, localized_logos_json FROM media_items WHERE folder_path = ?",
       )
       .get(input.folderPath) as {
       id: number;
@@ -599,6 +609,7 @@ export function createDb(dbPath: string) {
       imdb_id: string | null;
       imdb_rating: number | null;
       imdb_votes: number | null;
+      localized_logos_json: string;
     } | null;
 
     const nextImdbId = input.imdbId ?? null;
@@ -613,6 +624,11 @@ export function createDb(dbPath: string) {
         nextImdbVotes = null;
       }
     }
+
+    const nextLocalizedLogosJson =
+      input.localizedLogos !== undefined
+        ? JSON.stringify(input.localizedLogos)
+        : existing?.localized_logos_json ?? "{}";
 
     const params = [
       input.kind,
@@ -643,6 +659,7 @@ export function createDb(dbPath: string) {
       input.backdropPath ?? null,
       input.landscapePath ?? null,
       input.logoPath ?? null,
+      nextLocalizedLogosJson,
       input.fileSize ?? 0,
       input.dateAdded ?? nowIso(),
       input.metadataComplete ? 1 : 0,
@@ -658,7 +675,7 @@ export function createDb(dbPath: string) {
             rating = ?, critic_rating = ?, mpaa = ?, runtime_min = ?, premiered = ?,
             genres_json = ?, tags_json = ?, cast_json = ?, directors_json = ?, studios_json = ?,
             tmdb_id = ?, imdb_id = ?, imdb_rating = ?, imdb_votes = ?, tvdb_id = ?, collection_id = ?, trailer_youtube_id = ?,
-            video_path = ?, poster_path = ?, backdrop_path = ?, landscape_path = ?, logo_path = ?,
+            video_path = ?, poster_path = ?, backdrop_path = ?, landscape_path = ?, logo_path = ?, localized_logos_json = ?,
             file_size = ?, date_added = ?, metadata_complete = ?, folder_mtime = ?, updated_at = ?
           WHERE id = ?`,
         )
@@ -672,9 +689,9 @@ export function createDb(dbPath: string) {
           kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered,
           genres_json, tags_json, cast_json, directors_json, studios_json,
           tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id,
-          video_path, poster_path, backdrop_path, landscape_path, logo_path,
+          video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json,
           file_size, date_added, metadata_complete, folder_mtime, updated_at, folder_path
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(...params, input.folderPath);
     return Number(res.lastInsertRowid);
@@ -851,6 +868,7 @@ export function createDb(dbPath: string) {
       backdropPath: row.backdrop_path,
       landscapePath: row.landscape_path,
       logoPath: row.logo_path,
+      localizedLogos: safeParseJson<Record<string, string>>(row.localized_logos_json, {}),
       codecInfoJson: row.codec_info_json,
       folderMtime: row.folder_mtime,
     };
@@ -869,6 +887,7 @@ export function createDb(dbPath: string) {
       backdropPath: row.backdrop_path,
       landscapePath: row.landscape_path,
       logoPath: row.logo_path,
+      localizedLogos: safeParseJson<Record<string, string>>(row.localized_logos_json, {}),
       codecInfoJson: row.codec_info_json,
       folderMtime: row.folder_mtime,
     };
@@ -1222,6 +1241,7 @@ export function createDb(dbPath: string) {
           CASE WHEN wp.owner_kind = 'movie' THEN m.landscape_path ELSE s.landscape_path END AS landscape_path,
           CASE WHEN wp.owner_kind = 'movie' THEN m.backdrop_path ELSE s.backdrop_path END AS backdrop_path,
           CASE WHEN wp.owner_kind = 'movie' THEN m.logo_path ELSE s.logo_path END AS logo_path,
+          CASE WHEN wp.owner_kind = 'movie' THEN m.localized_logos_json ELSE s.localized_logos_json END AS localized_logos_json,
           e.season_number, e.episode_number, e.title AS episode_title, e.thumb_path
         FROM watch_progress wp
         LEFT JOIN media_items m ON wp.owner_kind = 'movie' AND m.id = wp.owner_id
@@ -1253,7 +1273,7 @@ export function createDb(dbPath: string) {
       percent: r.duration_sec > 0 ? Math.min(99, Math.round((r.position_sec / r.duration_sec) * 100)) : 0,
       hasLandscape: Boolean(r.landscape_path),
       hasBackdrop: Boolean(r.backdrop_path),
-      hasLogo: Boolean(r.logo_path),
+      hasLogo: Boolean(r.logo_path || Object.keys(safeParseJson<Record<string, string>>(r.localized_logos_json, {})).length > 0),
       updatedAt: r.updated_at,
     }));
 
@@ -1314,7 +1334,7 @@ export function createDb(dbPath: string) {
     return (
       sql
         .prepare(
-          "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, codec_info_json, folder_mtime FROM media_items WHERE metadata_complete = 0 ORDER BY title ASC",
+          "SELECT id, kind, title, folder_path, video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, codec_info_json, folder_mtime FROM media_items WHERE metadata_complete = 0 ORDER BY title ASC",
         )
         .all() as any[]
     ).map((row) => ({
@@ -1327,6 +1347,7 @@ export function createDb(dbPath: string) {
       backdropPath: row.backdrop_path,
       landscapePath: row.landscape_path,
       logoPath: row.logo_path,
+      localizedLogos: safeParseJson<Record<string, string>>(row.localized_logos_json, {}),
       codecInfoJson: row.codec_info_json,
       folderMtime: row.folder_mtime,
     }));

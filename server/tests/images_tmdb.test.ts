@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { createDb } from "../src/db";
 import {
   createImageCache,
+  listCachedLogoLangs,
   localizedLogoCachePath,
   normalizeLogoLang,
+  parseLogoFilenameLang,
   resolveLocalizedLogoPath,
 } from "../src/images";
 import { createTmdbClient } from "../src/tmdb";
@@ -217,6 +219,8 @@ describe("TMDB client (mocked fetch)", () => {
     expect(existsSync(join(folder, "backdrop.jpg"))).toBe(true);
     expect(existsSync(join(folder, "landscape.jpg"))).toBe(true);
     expect(existsSync(join(folder, "logo.png"))).toBe(true);
+    expect(existsSync(join(folder, "logo.en.png"))).toBe(true);
+    expect(existsSync(join(folder, "logo.pt.png"))).toBe(true);
     expect(readFileSync(join(folder, "movie.nfo"), "utf8")).toContain("BR-16");
 
     // When writeLocalMetadata=false, does not touch media folder but still caches localized logos
@@ -252,40 +256,133 @@ describe("localized logo resolution", () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  test("normalizes locale codes cleanly", () => {
-    expect(normalizeLogoLang("pt-BR")).toBe("pt");
+  test("normalizes BCP 47 and ISO 639-2/B locale codes cleanly", () => {
+    expect(normalizeLogoLang("pt-BR")).toBe("pt-BR");
+    expect(normalizeLogoLang("pt_br")).toBe("pt-BR");
+    expect(normalizeLogoLang("pob")).toBe("pt-BR");
     expect(normalizeLogoLang("pt")).toBe("pt");
-    expect(normalizeLogoLang("en-US")).toBe("en");
-    expect(normalizeLogoLang("en")).toBe("en");
-    expect(normalizeLogoLang("fr-FR")).toBeNull();
+    expect(normalizeLogoLang("por")).toBe("pt");
+    expect(normalizeLogoLang("en-US")).toBe("en-US");
+    expect(normalizeLogoLang("eng")).toBe("en");
+    expect(normalizeLogoLang("jpn")).toBe("ja");
+    expect(normalizeLogoLang("fr-FR")).toBe("fr-FR");
+    expect(normalizeLogoLang("default")).toBeNull();
+    expect(normalizeLogoLang("invalid!")).toBeNull();
     expect(normalizeLogoLang(null)).toBeNull();
   });
 
-  test("resolves localized cached logo, then default logo.png, then alternate cached logo", () => {
+  test("parses industry-standard localized logo filenames", () => {
+    expect(parseLogoFilenameLang("logo.pt-BR.png")).toBe("pt-BR");
+    expect(parseLogoFilenameLang("logo.en.webp")).toBe("en");
+    expect(parseLogoFilenameLang("clearlogo.ja.svg")).toBe("ja");
+    expect(parseLogoFilenameLang("logo.pob.png")).toBe("pt-BR");
+    expect(parseLogoFilenameLang("logo.png")).toBeNull();
+    expect(parseLogoFilenameLang("folder.jpg")).toBeNull();
+  });
+
+  test("resolves localized logos via RFC 4647 fallback (folder -> cache -> base -> sibling -> default)", () => {
     const dir = mkdtempSync(join(tmpdir(), "cinevault-logo-res-"));
     const cacheDir = join(dir, "logos");
     dirs.push(dir);
     mkdirSync(cacheDir, { recursive: true });
 
     const defaultLogo = join(dir, "logo.png");
-    const enLogo = localizedLogoCachePath(cacheDir, "movie", 7, "en");
-    const ptLogo = localizedLogoCachePath(cacheDir, "movie", 7, "pt");
-    writeFileSync(enLogo, "en");
+    const folderPtBr = join(dir, "logo.pt-BR.png");
+    const folderJa = join(dir, "logo.ja.svg");
+    const cacheEn = localizedLogoCachePath(cacheDir, "movie", 7, "en");
+    const cachePt = localizedLogoCachePath(cacheDir, "movie", 7, "pt");
+
+    writeFileSync(cacheEn, "en");
     expect(
       resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: null, logoCacheDir: cacheDir }),
-    ).toBe(enLogo);
+    ).toBe(cacheEn);
 
     writeFileSync(defaultLogo, "def");
     expect(
       resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
     ).toBe(defaultLogo);
 
-    writeFileSync(ptLogo, "pt");
+    // Cache base match (pt-BR -> pt in cache)
+    writeFileSync(cachePt, "pt");
     expect(
       resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
-    ).toBe(ptLogo);
+    ).toBe(cachePt);
+
+    // Exact folder match overrides cache and default
+    writeFileSync(folderPtBr, "pt-BR-folder");
+    writeFileSync(folderJa, "<svg/>");
+    const folderLogos = { "pt-BR": folderPtBr, ja: folderJa };
     expect(
-      resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "en-US", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
-    ).toBe(enLogo);
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "pt-BR",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(folderPtBr);
+
+    // Exact cache match (pt) beats regional sibling in folder (pt-BR)
+    expect(
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "pt",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(cachePt);
+
+    // Regional sibling match (pt -> pt-BR in folder) when exact cache entry is absent
+    rmSync(cachePt, { force: true });
+    expect(
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "pt",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(folderPtBr);
+
+    // Exact Japanese folder logo & base fallback (ja-JP -> ja)
+    expect(
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "ja",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(folderJa);
+    expect(
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "ja-JP",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(folderJa);
+
+    // Explicit lang="default" prefers generic logo.png
+    expect(
+      resolveLocalizedLogoPath({
+        kind: "movie",
+        id: 7,
+        lang: "default",
+        defaultLogoPath: defaultLogo,
+        folderLogos,
+        logoCacheDir: cacheDir,
+      }),
+    ).toBe(defaultLogo);
+
+    // Cached language listing returns sorted BCP 47 tags (cachePt was removed above)
+    expect(listCachedLogoLangs(cacheDir, "movie", 7)).toEqual(["en"]);
   });
 });

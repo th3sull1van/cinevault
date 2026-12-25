@@ -14,6 +14,7 @@ import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus, LogoImdb } from 
 
 interface HeroBillboardProps {
   items: MediaItem[];
+  logoLang?: string;
   onPlay: (item: MediaItem, mode?: "default" | "native") => void;
   onOpenDetails: (item: MediaItem, originRect?: RectBox) => void;
   onToggleWatchlist: (item: MediaItem) => void;
@@ -21,11 +22,13 @@ interface HeroBillboardProps {
 
 export function HeroBillboard({
   items,
+  logoLang,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
 }: HeroBillboardProps) {
   const { locale, t } = useI18n();
+  const activeLogoLang = logoLang ?? locale;
   const [index, setIndex] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -76,7 +79,7 @@ export function HeroBillboard({
           {item.hasLogo ? (
             <img
               className="hero__logo"
-              src={imageUrl(item.kind, item.id, "logo", 700, locale)}
+              src={imageUrl(item.kind, item.id, "logo", 700, activeLogoLang)}
               alt={item.title}
             />
           ) : (
@@ -180,7 +183,7 @@ export function HeroBillboard({
             {item.hasLogo ? (
               <img
                 className="hero-mobile__logo"
-                src={imageUrl(item.kind, item.id, "logo", 500, locale)}
+                src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
                 alt={item.title}
               />
             ) : (

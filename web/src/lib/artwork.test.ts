@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { selectCardArtwork } from "./artwork";
+import {
+  readLogoLangPref,
+  resolveEffectiveLogoLang,
+  saveLogoLangPref,
+  selectCardArtwork,
+} from "./artwork";
 
 describe("Clean Art + UI Logo artwork selector", () => {
   test("prefers clean backdrop + localized logo when cleanArt is enabled", () => {
@@ -33,5 +38,32 @@ describe("Clean Art + UI Logo artwork selector", () => {
     expect(
       selectCardArtwork({ hasBackdrop: false, hasLandscape: false, hasLogo: false }, false),
     ).toEqual({ imageSlot: null, overlay: "title" });
+  });
+});
+
+describe("logo language preference helpers", () => {
+  test("resolves auto to active UI locale and keeps explicit tags", () => {
+    expect(resolveEffectiveLogoLang("auto", "pt-BR")).toBe("pt-BR");
+    expect(resolveEffectiveLogoLang("", "en")).toBe("en");
+    expect(resolveEffectiveLogoLang("ja", "pt-BR")).toBe("ja");
+    expect(resolveEffectiveLogoLang("default", "en")).toBe("default");
+  });
+
+  test("safely reads and saves preference when localStorage is unavailable or mocked", () => {
+    const prev = (globalThis as any).localStorage;
+    const store = new Map<string, string>();
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+    };
+    try {
+      expect(readLogoLangPref()).toBe("auto");
+      saveLogoLangPref("pt-BR");
+      expect(readLogoLangPref()).toBe("pt-BR");
+      saveLogoLangPref("ja");
+      expect(readLogoLangPref()).toBe("ja");
+    } finally {
+      (globalThis as any).localStorage = prev;
+    }
   });
 });

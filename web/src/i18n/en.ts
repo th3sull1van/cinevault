@@ -128,6 +128,7 @@ export const en = {
   "details.openTmdb": "Open on TMDB",
   "details.imdbVotes": "{votes} votes",
   "details.viewPoster": "View full poster",
+  "details.logoLangs": "Logos",
   "details.trailer": "Trailer",
   "details.missingMetaBadge": "Missing metadata",
   "details.originalTitle": "Original title",
@@ -272,6 +273,10 @@ export const en = {
   "settings.appearanceTitle": "Interface & Artwork",
   "settings.cleanArtLabel": "Clean artwork + UI logo overlay on cards (recommended for multi-language)",
   "settings.cleanArtHint": "Uses textless backdrops with transparent localized logos instead of pre-baked landscape art.",
+  "settings.logoLangLabel": "Logo Language",
+  "settings.logoLangAuto": "Follow interface language (Auto)",
+  "settings.logoLangDefault": "Folder default (logo.png)",
+  "settings.logoLangHint": "Standard BCP 47 naming: logo.pt-BR.png, logo.en.png, logo.ja.png (falls back to logo.png).",
 } as const;
 
 export type TranslationKey = keyof typeof en;

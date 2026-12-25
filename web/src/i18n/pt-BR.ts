@@ -130,6 +130,7 @@ export const ptBR: Translations = {
   "details.openTmdb": "Abrir no TMDB",
   "details.imdbVotes": "{votes} votos",
   "details.viewPoster": "Ver capa em tamanho grande",
+  "details.logoLangs": "Logos",
   "details.trailer": "Trailer",
   "details.missingMetaBadge": "Sem metadados",
   "details.originalTitle": "Título original",
@@ -274,4 +275,8 @@ export const ptBR: Translations = {
   "settings.appearanceTitle": "Interface & Artes",
   "settings.cleanArtLabel": "Usar artes limpas + logo sobreposta nos cards (recomendado para i18n)",
   "settings.cleanArtHint": "Exibe backdrops limpos com logos transparentes no idioma ativo em vez de artes com texto gravado.",
+  "settings.logoLangLabel": "Idioma das Logos",
+  "settings.logoLangAuto": "Seguir idioma da interface (Automático)",
+  "settings.logoLangDefault": "Padrão da pasta (logo.png)",
+  "settings.logoLangHint": "Padrão BCP 47: logo.pt-BR.png, logo.en.png, logo.ja.png (fallback para logo.png).",
 };

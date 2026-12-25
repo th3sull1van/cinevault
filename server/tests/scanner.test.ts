@@ -134,4 +134,22 @@ describe("incremental library scanner", () => {
     await scanner.runScan();
     expect(db.getCounts().moviesCount).toBe(1);
   });
+
+  test("indexes BCP 47 localized logos without requiring a plain logo.png", async () => {
+    const m = join(root, "Movies", "Spirited Away (2001)");
+    mkdirSync(m, { recursive: true });
+    writeFileSync(join(m, "Spirited Away (2001).mkv"), "fake");
+    writeFileSync(join(m, "folder.jpg"), "img");
+    writeFileSync(join(m, "backdrop.jpg"), "img");
+    writeFileSync(join(m, "logo.pt-BR.png"), "pt");
+    writeFileSync(join(m, "logo.en.png"), "en");
+    writeFileSync(join(m, "logo.ja.svg"), "<svg/>");
+
+    const scanner = createScanner(db);
+    await scanner.runScan();
+
+    const item = db.queryLibrary({ kind: "movie" })[0]!;
+    expect(item.hasLogo).toBe(true);
+    expect(item.availableLogoLangs).toEqual(["en", "ja", "pt-BR"]);
+  });
 });

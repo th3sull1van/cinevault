@@ -30,14 +30,20 @@ import { SettingsModal } from "./components/SettingsModal";
 import { TmdbIdentifyModal } from "./components/TmdbIdentifyModal";
 import { WebPlayer } from "./components/WebPlayer";
 import { useI18n } from "./i18n";
-import { readCleanArtPref, saveCleanArtPref } from "./lib/artwork";
+import {
+  readCleanArtPref,
+  readLogoLangPref,
+  resolveEffectiveLogoLang,
+  saveCleanArtPref,
+  saveLogoLangPref,
+} from "./lib/artwork";
 import { isLocalHostClient } from "./lib/nativeLinks";
 import type { RectBox } from "./lib/motion";
 
 const ACTIVE_PROFILE_KEY = "cinevault.activeProfileId";
 
 export function App() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [booted, setBooted] = useState(false);
@@ -62,6 +68,8 @@ export function App() {
   const [tmdbTarget, setTmdbTarget] = useState<MediaDetail | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cleanArt, setCleanArt] = useState<boolean>(() => readCleanArtPref());
+  const [logoLangPref, setLogoLangPref] = useState<string>(() => readLogoLangPref());
+  const effectiveLogoLang = resolveEffectiveLogoLang(logoLangPref, locale);
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [nativeSheet, setNativeSheet] = useState<NativeSheetTarget | null>(null);
 
@@ -169,6 +177,11 @@ export function App() {
   const handleCleanArtChange = useCallback((next: boolean) => {
     setCleanArt(next);
     saveCleanArtPref(next);
+  }, []);
+
+  const handleLogoLangPrefChange = useCallback((next: string) => {
+    setLogoLangPref(next);
+    saveLogoLangPref(next);
   }, []);
 
   const handleToggleWatchlist = useCallback(
@@ -391,6 +404,7 @@ export function App() {
           <main>
           <HeroBillboard
             items={homeData.heroItems}
+            logoLang={effectiveLogoLang}
             onPlay={handlePlayItem}
             onOpenDetails={(item, originRect) =>
               setDetailTarget({ kind: item.kind, id: item.id, initialItem: item, originRect })
@@ -408,6 +422,7 @@ export function App() {
                     cardKey={`cw-${entry.ownerKind}-${entry.ownerId}`}
                     isHidden={detailTarget?.cardKey === `cw-${entry.ownerKind}-${entry.ownerId}`}
                     cleanArt={cleanArt}
+                    logoLang={effectiveLogoLang}
                     onResume={handleResumeContinue}
                     onOpenDetails={handleOpenContinueDetails}
                     onRemove={handleRemoveContinue}
@@ -425,6 +440,7 @@ export function App() {
                     cardKey={`wl-${item.kind}-${item.id}`}
                     isHidden={detailTarget?.cardKey === `wl-${item.kind}-${item.id}`}
                     cleanArt={cleanArt}
+                    logoLang={effectiveLogoLang}
                     onPlay={handlePlayItem}
                     onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
@@ -453,6 +469,7 @@ export function App() {
                     cardKey={`${row.id}-${item.kind}-${item.id}`}
                     isHidden={detailTarget?.cardKey === `${row.id}-${item.kind}-${item.id}`}
                     cleanArt={cleanArt}
+                    logoLang={effectiveLogoLang}
                     onPlay={handlePlayItem}
                     onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
@@ -518,6 +535,7 @@ export function App() {
           originRect={detailTarget.originRect}
           cardKey={detailTarget.cardKey}
           cardSlot={detailTarget.cardSlot}
+          logoLang={effectiveLogoLang}
           profileId={activeProfile.id}
           refreshToken={detailRefresh}
           onClose={() => setDetailTarget(null)}
@@ -551,6 +569,8 @@ export function App() {
           tmdbStatus={tmdbStatus}
           cleanArt={cleanArt}
           onCleanArtChange={handleCleanArtChange}
+          logoLangPref={logoLangPref}
+          onLogoLangPrefChange={handleLogoLangPrefChange}
           onClose={() => setSettingsOpen(false)}
           onProfileUpdated={(p) => setActiveProfile(p)}
           onToast={showToast}

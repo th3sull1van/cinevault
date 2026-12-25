@@ -114,6 +114,7 @@ export interface MediaItem {
   hasBackdrop: boolean;
   hasLandscape: boolean;
   hasLogo: boolean;
+  availableLogoLangs?: string[];
   fileSize: number;
   codecInfo: CodecInfo | null;
   dateAdded: string | null;

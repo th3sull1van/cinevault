@@ -9,6 +9,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join, parse } from "node:path";
 import type { ScanStatus } from "../../shared/types";
 import type { CineVaultDb, ExternalSubtitleInput } from "./db";
+import { parseLogoFilenameLang } from "./images";
 import { parseEpisodeNfo, parseMovieNfo, parseSeasonNfo, parseTvShowNfo } from "./nfo";
 import { detectSubtitleLanguage } from "./subtitles";
 
@@ -66,6 +67,32 @@ function findFileInsensitive(
     if (actual) return join(folder, actual);
   }
   return null;
+}
+
+function logoPriorityScore(filename: string): number {
+  const lower = filename.toLowerCase();
+  const baseScore = lower.startsWith("logo.") ? 10 : 0;
+  const extScore = lower.endsWith(".svg") ? 3 : lower.endsWith(".png") ? 2 : 1;
+  return baseScore + extScore;
+}
+
+/** Collects industry-standard localized logos (`logo.<bcp47>.(png|webp|svg)`) inside a media folder. */
+function collectLocalizedLogos(entries: Map<string, string>, folder: string): Record<string, string> {
+  const best = new Map<string, { path: string; score: number }>();
+  for (const actual of entries.values()) {
+    const lang = parseLogoFilenameLang(actual);
+    if (!lang) continue;
+    const score = logoPriorityScore(actual);
+    const prev = best.get(lang);
+    if (!prev || score > prev.score) {
+      best.set(lang, { path: join(folder, actual), score });
+    }
+  }
+  const out: Record<string, string> = {};
+  for (const [lang, entry] of best.entries()) {
+    out[lang] = entry.path;
+  }
+  return out;
 }
 
 async function safeReadDirEntries(dir: string) {
@@ -204,6 +231,7 @@ export function createScanner(
     const backdropPath = findFileInsensitive(fileMap, BACKDROP_NAMES, folderPath);
     const landscapePath = findFileInsensitive(fileMap, LANDSCAPE_NAMES, folderPath);
     const logoPath = findFileInsensitive(fileMap, LOGO_NAMES, folderPath);
+    const localizedLogos = collectLocalizedLogos(fileMap, folderPath);
 
     const nfoName =
       fileMap.get("movie.nfo") ?? fileMap.get(`${videoStem.toLowerCase()}.nfo`) ?? null;
@@ -242,6 +270,7 @@ export function createScanner(
       backdropPath,
       landscapePath,
       logoPath,
+      localizedLogos,
       fileSize: videoSize,
       dateAdded: parsed?.dateAdded ?? null,
       metadataComplete,
@@ -280,6 +309,7 @@ export function createScanner(
     const backdropPath = findFileInsensitive(fileMap, BACKDROP_NAMES, folderPath);
     const landscapePath = findFileInsensitive(fileMap, LANDSCAPE_NAMES, folderPath);
     const logoPath = findFileInsensitive(fileMap, LOGO_NAMES, folderPath);
+    const localizedLogos = collectLocalizedLogos(fileMap, folderPath);
 
     const nfoName = fileMap.get("tvshow.nfo") ?? null;
     const nfoRaw = nfoName ? await safeReadUtf8(join(folderPath, nfoName)) : null;
@@ -316,6 +346,7 @@ export function createScanner(
       backdropPath,
       landscapePath,
       logoPath,
+      localizedLogos,
       fileSize: 0,
       dateAdded: parsed?.dateAdded ?? null,
       metadataComplete,

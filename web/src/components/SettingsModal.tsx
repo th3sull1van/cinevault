@@ -16,6 +16,7 @@ import type {
 } from "../../../shared/types";
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
+import { LOGO_LANG_OPTIONS } from "../lib/artwork";
 import { IconClose, LogoImdb, LogoTmdb } from "./Icons";
 
 interface SettingsModalProps {
@@ -24,6 +25,8 @@ interface SettingsModalProps {
   tmdbStatus: TmdbStatus | null;
   cleanArt: boolean;
   onCleanArtChange: (enabled: boolean) => void;
+  logoLangPref: string;
+  onLogoLangPrefChange: (pref: string) => void;
   onClose: () => void;
   onProfileUpdated: (p: Profile) => void;
   onToast: (msg: string) => void;
@@ -36,6 +39,8 @@ export function SettingsModal({
   tmdbStatus,
   cleanArt,
   onCleanArtChange,
+  logoLangPref,
+  onLogoLangPrefChange,
   onClose,
   onProfileUpdated,
   onToast,
@@ -165,6 +170,24 @@ export function SettingsModal({
                 ))}
               </select>
               <small style={{ color: "var(--text-muted)" }}>{t("settings.langHint")}</small>
+            </div>
+            <div className="field">
+              <label>{t("settings.logoLangLabel")}</label>
+              <select
+                value={logoLangPref}
+                onChange={(e) => onLogoLangPrefChange(e.target.value)}
+              >
+                {LOGO_LANG_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.code === "auto"
+                      ? t("settings.logoLangAuto")
+                      : opt.code === "default"
+                        ? t("settings.logoLangDefault")
+                        : opt.label}
+                  </option>
+                ))}
+              </select>
+              <small style={{ color: "var(--text-muted)" }}>{t("settings.logoLangHint")}</small>
             </div>
             <label className="row-inline" style={{ marginTop: 4, fontSize: "0.86rem", cursor: "pointer" }}>
               <input

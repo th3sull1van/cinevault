@@ -54,6 +54,6 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | `GET` | `/api/hls/:kind/:id/index.m3u8?audioIdx=0` | On-demand fMP4 HLS remux (`-c:v copy`) for `.mkv` on iOS/Safari (max 2 sessions, 2-min idle reaper). |
 | `GET`/`HEAD` | `/api/hls/:kind/:id/:segment` | HLS segments (`init.mp4`, `seg_*.m4s`) with `Range` support. |
 | `GET` | `/api/subtitles/:subId.vtt` | Subtitle converted to WebVTT (`.srt`, `.ass`/`.ssa`, `.vtt`, or embedded MKV). |
-| `GET` | `/api/image/:kind/:id/:slot?w=600&lang=` | Cached WebP image (`kind`: `movie`\|`show`\|`season`\|`episode`; `slot`: `poster`\|`backdrop`\|`landscape`\|`logo`\|`thumb`). Optional `lang=en\|pt-BR` selects cached localized transparent logos when `slot=logo`. |
+| `GET` | `/api/image/:kind/:id/:slot?w=600&lang=` | Cached WebP image (`kind`: `movie`\|`show`\|`season`\|`episode`; `slot`: `poster`\|`backdrop`\|`landscape`\|`logo`\|`thumb`). Optional BCP 47 `lang` (e.g. `pt-BR`, `en`, `ja`, `default`) resolves localized logos using RFC 4647 fallback (`logo.<locale>.(png\|webp\|svg)` in folder → local cache → base language → sibling → `logo.png`). SVG logos are served directly. |
 | `POST` | `/api/play-native/:kind/:id` | Launches the media file in the host PC's native player (`nativePlayerCmd` or OS default). |
 | `GET` | `/api/playlist/:kind/:id.m3u` | Downloads an `.m3u` playlist pointing to the LAN Direct Play stream URL. |

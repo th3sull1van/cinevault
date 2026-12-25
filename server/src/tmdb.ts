@@ -15,7 +15,7 @@ import type {
 } from "../../shared/types";
 import type { CineVaultDb } from "./db";
 import { buildEpisodeNfo, buildMovieNfo, buildSeasonNfo, buildTvShowNfo } from "./nfo";
-import { localizedLogoCachePath } from "./images";
+import { localizedLogoCachePath, normalizeLogoLang } from "./images";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_IMG = "https://image.tmdb.org/t/p/original";
@@ -87,12 +87,23 @@ function extractTrailerKey(videos: any): string | null {
   return trailer?.key ?? null;
 }
 
-function pickExactLangImage(entries: TmdbImageEntry[] | undefined, lang: string): string | null {
-  if (!entries || entries.length === 0) return null;
-  const matches = entries
-    .filter((e) => (e.iso_639_1 ?? null) === lang)
-    .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
-  return matches[0]?.file_path ?? null;
+function pickBestLogoPerLang(entries: TmdbImageEntry[] | undefined): Map<string, string> {
+  const best = new Map<string, { filePath: string; score: number }>();
+  if (!entries || entries.length === 0) return new Map();
+  for (const e of entries) {
+    const lang = normalizeLogoLang(e.iso_639_1);
+    if (!lang) continue;
+    const score = e.vote_average ?? 0;
+    const prev = best.get(lang);
+    if (!prev || score > prev.score) {
+      best.set(lang, { filePath: e.file_path, score });
+    }
+  }
+  const out = new Map<string, string>();
+  for (const [lang, item] of best.entries()) {
+    out.set(lang, item.filePath);
+  }
+  return out;
 }
 
 /** Creates a TMDB client with injectable `fetchFn` for fast unit tests. */
@@ -193,7 +204,7 @@ export function createTmdbClient(
     const data = await apiGet(`/${kind === "movie" ? "movie" : "tv"}/${tmdbId}`, {
       language: lang,
       append_to_response: append,
-      include_image_language: "en,pt,null",
+      include_image_language: "en,pt,es,fr,de,it,ja,ko,null",
     });
 
     const title: string = (kind === "movie" ? data.title : data.name) || paths.title;
@@ -237,19 +248,18 @@ export function createTmdbClient(
     const bestLandscape =
       pickBestImage(data.images?.backdrops, [imageLang, "en", "pt", null]) ?? bestBackdrop;
     const bestLogo = pickBestImage(data.images?.logos, [imageLang, "en", "pt", null]);
+    const localizedLogoEntries = pickBestLogoPerLang(data.images?.logos);
+    const localizedLogos: Record<string, string> = { ...paths.localizedLogos };
     const localizedDownloads: Promise<void>[] = [];
 
     if (options.logoCacheDir) {
-      for (const l of ["en", "pt"] as const) {
-        const langFile = pickExactLangImage(data.images?.logos, l);
-        if (langFile) {
-          const dest = localizedLogoCachePath(options.logoCacheDir, kind, id, l);
-          localizedDownloads.push(
-            downloadImage(langFile, dest).then((ok) => {
-              if (ok && !logoPath) logoPath = dest;
-            }),
-          );
-        }
+      for (const [l, langFile] of localizedLogoEntries.entries()) {
+        const dest = localizedLogoCachePath(options.logoCacheDir, kind, id, l);
+        localizedDownloads.push(
+          downloadImage(langFile, dest).then((ok) => {
+            if (ok && !logoPath) logoPath = dest;
+          }),
+        );
       }
     }
 
@@ -286,6 +296,14 @@ export function createTmdbClient(
         downloads.push(
           downloadImage(bestLogo, dest).then((ok) => {
             if (ok) logoPath = dest;
+          }),
+        );
+      }
+      for (const [l, langFile] of localizedLogoEntries.entries()) {
+        const dest = join(paths.folderPath, `logo.${l}.png`);
+        downloads.push(
+          downloadImage(langFile, dest).then((ok) => {
+            if (ok) localizedLogos[l] = dest;
           }),
         );
       }
@@ -341,6 +359,7 @@ export function createTmdbClient(
       backdropPath,
       landscapePath,
       logoPath,
+      localizedLogos,
       metadataComplete: true,
       folderMtime: paths.folderMtime,
     });

@@ -21,7 +21,12 @@ import {
 import { createDb, type CineVaultDb } from "./db";
 import { createHlsManager } from "./hls";
 import { createImdbRatingsSync } from "./imdb";
-import { createImageCache, resolveLocalizedLogoPath, type ImageSlot } from "./images";
+import {
+  createImageCache,
+  listCachedLogoLangs,
+  resolveLocalizedLogoPath,
+  type ImageSlot,
+} from "./images";
 import { probeMedia } from "./probe";
 import { createScanner } from "./scanner";
 import {
@@ -164,6 +169,7 @@ export function createServer(opts: ServerOptions = {}) {
         id,
         lang,
         defaultLogoPath: m.logoPath,
+        folderLogos: m.localizedLogos,
         logoCacheDir,
       });
     }
@@ -313,7 +319,16 @@ export function createServer(opts: ServerOptions = {}) {
           const id = Number.parseInt(mediaMatch[2]!, 10);
           const profileId = Number.parseInt(url.searchParams.get("profileId") ?? "1", 10) || 1;
           const detail = db.getMediaDetail(kind, id, profileId);
-          return detail ? json(detail) : errorJson("Media item not found.", 404);
+          if (!detail) return errorJson("Media item not found.", 404);
+          const mergedLangs = Array.from(
+            new Set([
+              ...(detail.availableLogoLangs ?? []),
+              ...listCachedLogoLangs(logoCacheDir, kind, id),
+            ]),
+          ).sort();
+          detail.availableLogoLangs = mergedLangs;
+          if (mergedLangs.length > 0) detail.hasLogo = true;
+          return json(detail);
         }
 
         // Watch progress & Watchlist

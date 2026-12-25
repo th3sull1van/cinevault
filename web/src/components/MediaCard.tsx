@@ -25,6 +25,7 @@ interface MediaCardProps {
   cardKey: string;
   isHidden?: boolean;
   cleanArt?: boolean;
+  logoLang?: string;
   onPlay: (item: MediaItem, mode?: "default" | "native") => void;
   onOpenDetails: (item: MediaItem, meta?: CardOpenMeta) => void;
   onToggleWatchlist: (item: MediaItem) => void;
@@ -40,11 +41,13 @@ export const MediaCard = memo(function MediaCard({
   cardKey,
   isHidden = false,
   cleanArt = true,
+  logoLang,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
 }: MediaCardProps) {
   const { locale, t } = useI18n();
+  const activeLogoLang = logoLang ?? locale;
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
   const art = selectCardArtwork(item, cleanArt);
@@ -107,7 +110,7 @@ export const MediaCard = memo(function MediaCard({
         {art.overlay === "logo" ? (
           <img
             className="card-16x9__logo"
-            src={imageUrl(item.kind, item.id, "logo", 340, locale)}
+            src={imageUrl(item.kind, item.id, "logo", 340, activeLogoLang)}
             alt={item.title}
             loading="lazy"
             decoding="async"
@@ -181,6 +184,7 @@ interface ContinueCardProps {
   cardKey: string;
   isHidden?: boolean;
   cleanArt?: boolean;
+  logoLang?: string;
   onResume: (entry: ContinueWatchingItem) => void;
   onOpenDetails: (kind: "movie" | "show", id: number, meta?: CardOpenMeta) => void;
   onRemove: (entry: ContinueWatchingItem) => void;
@@ -191,11 +195,13 @@ export const ContinueCard = memo(function ContinueCard({
   cardKey,
   isHidden = false,
   cleanArt = true,
+  logoLang,
   onResume,
   onOpenDetails,
   onRemove,
 }: ContinueCardProps) {
   const { locale, t } = useI18n();
+  const activeLogoLang = logoLang ?? locale;
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
   const useEpisodeThumb = entry.ownerKind === "episode" && Boolean(entry.hasThumb);
@@ -253,7 +259,7 @@ export const ContinueCard = memo(function ContinueCard({
           <>
             <img
               className="card-16x9__logo card-16x9__logo--compact"
-              src={imageUrl(entry.kind, entry.mediaId, "logo", 300, locale)}
+              src={imageUrl(entry.kind, entry.mediaId, "logo", 300, activeLogoLang)}
               alt={entry.title}
               loading="lazy"
               decoding="async"
