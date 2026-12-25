@@ -10,6 +10,7 @@ import type { ContinueWatchingItem, MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { scrollCardIntoView } from "../lib/carousel";
+import { splitMediaTitle } from "../lib/format";
 import type { RectBox } from "../lib/motion";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
 
@@ -50,6 +51,7 @@ export const MediaCard = memo(function MediaCard({
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
   const displayRating = item.imdbRating ?? item.rating;
+  const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(item.title);
   const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
   const detailSlot: "backdrop" | "landscape" | "poster" = item.hasBackdrop
     ? "backdrop"
@@ -174,7 +176,8 @@ export const MediaCard = memo(function MediaCard({
       </div>
 
       <div className="poster-card__caption">
-        <div className="poster-card__title">{item.title}</div>
+        <div className="poster-card__title">{mainTitle}</div>
+        {titleSubtitle && <div className="poster-card__subtitle">{titleSubtitle}</div>}
         <div className="poster-card__sub">
           {item.year ?? ""}
           {displayRating ? `${item.year ? " • " : ""}★ ${displayRating.toFixed(1)}` : ""}

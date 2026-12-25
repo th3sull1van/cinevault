@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { formatDurationMin, formatMpaaBadge, formatTimestamp, progressPercent } from "./format";
+import {
+  formatDurationMin,
+  formatMpaaBadge,
+  formatTimestamp,
+  progressPercent,
+  splitMediaTitle,
+} from "./format";
 
 describe("format utilities", () => {
   test("formats Brazilian age ratings with official colors", () => {
@@ -18,5 +24,36 @@ describe("format utilities", () => {
     expect(formatTimestamp(3725)).toBe("1:02:05");
     expect(progressPercent(45, 90)).toBe(50);
     expect(progressPercent(0, 0)).toBe(0);
+  });
+
+  test("splits subtitles preferring semicolon and colon over spaced dashes", () => {
+    expect(splitMediaTitle("Super Mario Galaxy: O Filme")).toEqual({
+      main: "Super Mario Galaxy",
+      subtitle: "O Filme",
+    });
+    expect(splitMediaTitle("Spider-Man - Brand New Day")).toEqual({
+      main: "Spider-Man",
+      subtitle: "Brand New Day",
+    });
+    expect(splitMediaTitle("Alpha - Beta; Gamma")).toEqual({
+      main: "Alpha - Beta",
+      subtitle: "Gamma",
+    });
+    expect(splitMediaTitle("Alpha - Beta: Gamma")).toEqual({
+      main: "Alpha - Beta",
+      subtitle: "Gamma",
+    });
+    expect(splitMediaTitle("3:10 to Yuma")).toEqual({
+      main: "3:10 to Yuma",
+      subtitle: null,
+    });
+    expect(splitMediaTitle("A Tristeza")).toEqual({
+      main: "A Tristeza",
+      subtitle: null,
+    });
+    expect(splitMediaTitle("   ")).toEqual({
+      main: "",
+      subtitle: null,
+    });
   });
 });

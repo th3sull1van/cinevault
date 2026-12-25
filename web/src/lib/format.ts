@@ -53,3 +53,36 @@ export function progressPercent(pos: number, dur: number): number {
   if (!Number.isFinite(pos) || !Number.isFinite(dur) || dur <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((pos / dur) * 100)));
 }
+
+export interface SplitTitleResult {
+  main: string;
+  subtitle: string | null;
+}
+
+const SUBTITLE_SEPARATORS: RegExp[] = [
+  /;\s+/,
+  /:\s+/,
+  /\s+[-–—]\s+/,
+];
+
+/**
+ * Splits a media title into `{ main, subtitle }`, preferring semicolon (`; `),
+ * then colon (`: `), over spaced dashes (` - ` / ` – ` / ` — `).
+ * Preserves intra-word hyphens (e.g. `Spider-Man`) and time colons (e.g. `3:10 to Yuma`).
+ */
+export function splitMediaTitle(raw: string): SplitTitleResult {
+  const clean = raw.trim();
+  if (!clean) return { main: "", subtitle: null };
+
+  for (const sep of SUBTITLE_SEPARATORS) {
+    const match = sep.exec(clean);
+    if (!match || match.index <= 0) continue;
+    const main = clean.slice(0, match.index).trim();
+    const subtitle = clean.slice(match.index + match[0].length).trim();
+    if (main && subtitle) {
+      return { main, subtitle };
+    }
+  }
+
+  return { main: clean, subtitle: null };
+}
