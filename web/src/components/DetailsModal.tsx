@@ -98,7 +98,7 @@ export function DetailsModal({
   onToast,
   refreshToken,
 }: DetailsModalProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const phaseRef = useRef<MorphPhase>(originRect ? "collapsed" : "expanding");
@@ -330,16 +330,20 @@ export function DetailsModal({
 
   // Keep cached card image visible during morph; fade in high-res backdrop once open
   const isContentVisible = phase === "expanding" || phase === "open";
-  const previewSlot: "poster" | "landscape" | "backdrop" | null = detail
+  const previewSlot: "poster" | "backdrop" | "landscape" | null = detail
     ? cardSlot === "poster" && detail.hasPoster
       ? "poster"
-      : detail.hasLandscape
-        ? "landscape"
-        : detail.hasBackdrop
-          ? "backdrop"
-          : detail.hasPoster
-            ? "poster"
-            : null
+      : cardSlot === "backdrop" && detail.hasBackdrop
+        ? "backdrop"
+        : cardSlot === "landscape" && detail.hasLandscape
+          ? "landscape"
+          : detail.hasBackdrop
+            ? "backdrop"
+            : detail.hasLandscape
+              ? "landscape"
+              : detail.hasPoster
+                ? "poster"
+                : null
     : null;
   const previewWidth = previewSlot === "poster" ? 360 : 480;
   const previewArtUrl = detail && previewSlot ? imageUrl(detail.kind, detail.id, previewSlot, previewWidth) : null;
@@ -444,7 +448,7 @@ export function DetailsModal({
                   {detail.hasLogo ? (
                     <img
                       className="detail-hero__logo"
-                      src={imageUrl(detail.kind, detail.id, "logo", 600)}
+                      src={imageUrl(detail.kind, detail.id, "logo", 600, locale)}
                       alt={detail.title}
                     />
                   ) : (

@@ -1,9 +1,14 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb } from "../src/db";
-import { createImageCache } from "../src/images";
+import {
+  createImageCache,
+  localizedLogoCachePath,
+  normalizeLogoLang,
+  resolveLocalizedLogoPath,
+} from "../src/images";
 import { createTmdbClient } from "../src/tmdb";
 
 let fixtureDir = "";
@@ -214,9 +219,10 @@ describe("TMDB client (mocked fetch)", () => {
     expect(existsSync(join(folder, "logo.png"))).toBe(true);
     expect(readFileSync(join(folder, "movie.nfo"), "utf8")).toContain("BR-16");
 
-    // When writeLocalMetadata=false, does not touch disk
+    // When writeLocalMetadata=false, does not touch media folder but still caches localized logos
     const folder2 = mkdtempSync(join(tmpdir(), "cinevault-tmdb-ro-"));
-    dirs.push(folder2);
+    const logoCache = mkdtempSync(join(tmpdir(), "cinevault-logo-cache-"));
+    dirs.push(folder2, logoCache);
     db.updateSettings({ writeLocalMetadata: false });
     const id2 = db.upsertMedia({
       kind: "movie",
@@ -225,10 +231,61 @@ describe("TMDB client (mocked fetch)", () => {
       videoPath: join(folder2, "Readonly.mkv"),
       metadataComplete: false,
     });
-    const detail2 = await tmdb.applyMetadata("movie", id2, 170);
+    const tmdbCached = createTmdbClient(db, {
+      fetchFn: mockFetch as typeof fetch,
+      logoCacheDir: logoCache,
+    });
+    const detail2 = await tmdbCached.applyMetadata("movie", id2, 170);
     expect(detail2.title).toBe("Extermínio");
+    expect(detail2.hasLogo).toBe(true);
     expect(existsSync(join(folder2, "movie.nfo"))).toBe(false);
+    expect(existsSync(localizedLogoCachePath(logoCache, "movie", id2, "en"))).toBe(true);
+    expect(existsSync(localizedLogoCachePath(logoCache, "movie", id2, "pt"))).toBe(true);
 
     db.close();
+  });
+});
+
+describe("localized logo resolution", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  test("normalizes locale codes cleanly", () => {
+    expect(normalizeLogoLang("pt-BR")).toBe("pt");
+    expect(normalizeLogoLang("pt")).toBe("pt");
+    expect(normalizeLogoLang("en-US")).toBe("en");
+    expect(normalizeLogoLang("en")).toBe("en");
+    expect(normalizeLogoLang("fr-FR")).toBeNull();
+    expect(normalizeLogoLang(null)).toBeNull();
+  });
+
+  test("resolves localized cached logo, then default logo.png, then alternate cached logo", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cinevault-logo-res-"));
+    const cacheDir = join(dir, "logos");
+    dirs.push(dir);
+    mkdirSync(cacheDir, { recursive: true });
+
+    const defaultLogo = join(dir, "logo.png");
+    const enLogo = localizedLogoCachePath(cacheDir, "movie", 7, "en");
+    const ptLogo = localizedLogoCachePath(cacheDir, "movie", 7, "pt");
+    writeFileSync(enLogo, "en");
+    expect(
+      resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: null, logoCacheDir: cacheDir }),
+    ).toBe(enLogo);
+
+    writeFileSync(defaultLogo, "def");
+    expect(
+      resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
+    ).toBe(defaultLogo);
+
+    writeFileSync(ptLogo, "pt");
+    expect(
+      resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "pt-BR", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
+    ).toBe(ptLogo);
+    expect(
+      resolveLocalizedLogoPath({ kind: "movie", id: 7, lang: "en-US", defaultLogoPath: defaultLogo, logoCacheDir: cacheDir }),
+    ).toBe(enLogo);
   });
 });

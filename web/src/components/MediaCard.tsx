@@ -1,13 +1,14 @@
 /**
  * @module web/src/components/MediaCard
- * 16:9 cards (`landscape.jpg`) with minimal carousel visibility scrolling and
- * shared-element physical morph support when expanding into `DetailsModal`.
+ * 16:9 cards supporting Clean Art + localized UI logo overlay (`backdrop` + `logo`)
+ * or classic `landscape.jpg`, minimal carousel visibility scrolling, and physical morph.
  */
 
 import { memo, useRef, useState } from "react";
 import type { ContinueWatchingItem, MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
+import { selectCardArtwork } from "../lib/artwork";
 import { scrollCardIntoView } from "../lib/carousel";
 import type { RectBox } from "../lib/motion";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
@@ -23,6 +24,7 @@ interface MediaCardProps {
   item: MediaItem;
   cardKey: string;
   isHidden?: boolean;
+  cleanArt?: boolean;
   onPlay: (item: MediaItem, mode?: "default" | "native") => void;
   onOpenDetails: (item: MediaItem, meta?: CardOpenMeta) => void;
   onToggleWatchlist: (item: MediaItem) => void;
@@ -37,15 +39,16 @@ export const MediaCard = memo(function MediaCard({
   item,
   cardKey,
   isHidden = false,
+  cleanArt = true,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
 }: MediaCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const hasArt = item.hasLandscape || item.hasBackdrop;
-  const imgSlot = item.hasLandscape ? "landscape" : "backdrop";
+  const art = selectCardArtwork(item, cleanArt);
+  const imgSlot = art.imageSlot ?? "backdrop";
   const isMorphed = isHidden;
 
   const openFromEl = (el: Element) => {
@@ -87,10 +90,10 @@ export const MediaCard = memo(function MediaCard({
       }}
     >
       <div className="card-16x9__media">
-        {hasArt ? (
+        {art.imageSlot ? (
           <img
             className="card-16x9__img"
-            src={imageUrl(item.kind, item.id, imgSlot, 480)}
+            src={imageUrl(item.kind, item.id, art.imageSlot, 480)}
             alt={item.title}
             loading="lazy"
             decoding="async"
@@ -100,15 +103,20 @@ export const MediaCard = memo(function MediaCard({
         )}
         <div className="card-16x9__scrim" />
 
-        {hasArt && !item.hasLandscape && item.hasLogo ? (
+        {art.overlay === "logo" ? (
           <img
             className="card-16x9__logo"
-            src={imageUrl(item.kind, item.id, "logo", 300)}
-            alt=""
+            src={imageUrl(item.kind, item.id, "logo", 340, locale)}
+            alt={item.title}
             loading="lazy"
+            decoding="async"
           />
         ) : (
-          <span className="card-16x9__label">{item.title}</span>
+          <span
+            className={`card-16x9__label ${art.overlay === "display-title" ? "card-16x9__label--display" : ""}`}
+          >
+            {item.title}
+          </span>
         )}
 
         <div className="card-16x9__overlay">
@@ -171,6 +179,7 @@ interface ContinueCardProps {
   entry: ContinueWatchingItem;
   cardKey: string;
   isHidden?: boolean;
+  cleanArt?: boolean;
   onResume: (entry: ContinueWatchingItem) => void;
   onOpenDetails: (kind: "movie" | "show", id: number, meta?: CardOpenMeta) => void;
   onRemove: (entry: ContinueWatchingItem) => void;
@@ -180,19 +189,25 @@ export const ContinueCard = memo(function ContinueCard({
   entry,
   cardKey,
   isHidden = false,
+  cleanArt = true,
   onResume,
   onOpenDetails,
   onRemove,
 }: ContinueCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const src =
-    entry.ownerKind === "episode" && entry.hasThumb
-      ? imageUrl("episode", entry.ownerId, "thumb", 480)
+  const useEpisodeThumb = entry.ownerKind === "episode" && Boolean(entry.hasThumb);
+  const cardSlot: "backdrop" | "landscape" =
+    cleanArt && entry.hasBackdrop
+      ? "backdrop"
       : entry.hasLandscape
-        ? imageUrl(entry.kind, entry.mediaId, "landscape", 480)
-        : imageUrl(entry.kind, entry.mediaId, "backdrop", 480);
+        ? "landscape"
+        : "backdrop";
+  const src = useEpisodeThumb
+    ? imageUrl("episode", entry.ownerId, "thumb", 480)
+    : imageUrl(entry.kind, entry.mediaId, cardSlot, 480);
+  const showCompactLogo = cleanArt && !useEpisodeThumb && cardSlot === "backdrop" && entry.hasLogo;
 
   const subtitle =
     entry.ownerKind === "episode"
@@ -233,11 +248,26 @@ export const ContinueCard = memo(function ContinueCard({
       <div className="card-16x9__media">
         <img className="card-16x9__img" src={src} alt={entry.title} loading="lazy" decoding="async" />
         <div className="card-16x9__scrim" />
-        <span className="card-16x9__label">
-          {entry.title}
-          <br />
-          <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
-        </span>
+        {showCompactLogo ? (
+          <>
+            <img
+              className="card-16x9__logo card-16x9__logo--compact"
+              src={imageUrl(entry.kind, entry.mediaId, "logo", 300, locale)}
+              alt={entry.title}
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="card-16x9__label">
+              <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
+            </span>
+          </>
+        ) : (
+          <span className="card-16x9__label">
+            {entry.title}
+            <br />
+            <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
+          </span>
+        )}
         <div className="card-16x9__overlay">
           <div className="card-16x9__top-actions" style={{ justifyContent: "flex-end" }}>
             <button
@@ -271,7 +301,7 @@ export const ContinueCard = memo(function ContinueCard({
                 onOpenDetails(entry.kind, entry.mediaId, {
                   originRect: captureRect(card),
                   cardKey,
-                  cardSlot: entry.hasLandscape ? "landscape" : "backdrop",
+                  cardSlot,
                 });
               }}
             >

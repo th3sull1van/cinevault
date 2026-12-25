@@ -14,12 +14,13 @@ import {
   getLanIps,
   HLS_CACHE_DIR,
   IMAGE_CACHE_DIR,
+  LOGO_CACHE_DIR,
   SUB_CACHE_DIR,
   WEB_DIST_DIR,
 } from "./config";
 import { createDb, type CineVaultDb } from "./db";
 import { createHlsManager } from "./hls";
-import { createImageCache, type ImageSlot } from "./images";
+import { createImageCache, resolveLocalizedLogoPath, type ImageSlot } from "./images";
 import { probeMedia } from "./probe";
 import { createScanner } from "./scanner";
 import {
@@ -74,6 +75,7 @@ export interface ServerOptions {
   autoScan?: boolean;
   webDistDir?: string;
   imageCacheDir?: string;
+  logoCacheDir?: string;
   subCacheDir?: string;
   hlsCacheDir?: string;
 }
@@ -84,6 +86,7 @@ export function createServer(opts: ServerOptions = {}) {
   const db = opts.db ?? createDb(DB_PATH);
   const webDistDir = opts.webDistDir ?? WEB_DIST_DIR;
   const imageCacheDir = opts.imageCacheDir ?? IMAGE_CACHE_DIR;
+  const logoCacheDir = opts.logoCacheDir ?? LOGO_CACHE_DIR;
   const subCacheDir = opts.subCacheDir ?? SUB_CACHE_DIR;
   const hlsCacheDir = opts.hlsCacheDir ?? HLS_CACHE_DIR;
   const ffmpegAvailable = checkFfmpeg();
@@ -91,6 +94,7 @@ export function createServer(opts: ServerOptions = {}) {
   const imageCache = createImageCache(imageCacheDir);
   const hlsManager = createHlsManager(hlsCacheDir);
   const tmdb = createTmdbClient(db, {
+    logoCacheDir,
     onImageUpdated: () => imageCache.clearCache(),
   });
   const scanner = createScanner(db, {
@@ -134,7 +138,7 @@ export function createServer(opts: ServerOptions = {}) {
     return result.codec;
   }
 
-  function resolveImagePath(kind: string, id: number, slot: ImageSlot): string | null {
+  function resolveImagePath(kind: string, id: number, slot: ImageSlot, lang?: string | null): string | null {
     if (kind === "season") {
       return db.getSeasonPosterPath(id);
     }
@@ -143,15 +147,23 @@ export function createServer(opts: ServerOptions = {}) {
       if (!ep) return null;
       if (ep.thumbPath) return ep.thumbPath;
       const show = db.getMediaPaths(ep.showId);
-      return show?.landscapePath ?? show?.backdropPath ?? null;
+      return show?.backdropPath ?? show?.landscapePath ?? null;
     }
     const m = db.getMediaPaths(id);
     if (!m) return null;
     if (slot === "poster") return m.posterPath;
-    if (slot === "logo") return m.logoPath;
+    if (slot === "logo") {
+      return resolveLocalizedLogoPath({
+        kind: kind === "show" ? "show" : "movie",
+        id,
+        lang,
+        defaultLogoPath: m.logoPath,
+        logoCacheDir,
+      });
+    }
     if (slot === "landscape") return m.landscapePath ?? m.backdropPath;
     if (slot === "backdrop") return m.backdropPath ?? m.landscapePath;
-    return m.landscapePath ?? m.backdropPath ?? m.posterPath;
+    return m.backdropPath ?? m.landscapePath ?? m.posterPath;
   }
 
   function serveStatic(pathname: string): Response {
@@ -391,7 +403,8 @@ export function createServer(opts: ServerOptions = {}) {
           const id = Number.parseInt(imgMatch[2]!, 10);
           const slot = imgMatch[3] as ImageSlot;
           const w = Number.parseInt(url.searchParams.get("w") ?? "600", 10) || 600;
-          const src = resolveImagePath(kind, id, slot);
+          const lang = url.searchParams.get("lang");
+          const src = resolveImagePath(kind, id, slot, lang);
           if (!src || !existsSync(src)) {
             return new Response("Image not found.", { status: 404 });
           }

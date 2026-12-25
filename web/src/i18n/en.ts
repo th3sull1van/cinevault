@@ -258,6 +258,9 @@ export const en = {
   "settings.ffmpegOk": "FFmpeg: available",
   "settings.ffmpegMissing": "FFmpeg: not found (Direct Play only)",
   "settings.langHint": "Applies immediately on this device.",
+  "settings.appearanceTitle": "Interface & Artwork",
+  "settings.cleanArtLabel": "Clean artwork + UI logo overlay on cards (recommended for multi-language)",
+  "settings.cleanArtHint": "Uses textless backdrops with transparent localized logos instead of pre-baked landscape art.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

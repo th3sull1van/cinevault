@@ -4,7 +4,7 @@
 
 1. **`shared/types.ts` (Contract):** Shared TypeScript types with zero runtime cost.
 2. **`server/` (Bun + `bun:sqlite`, 0 runtime deps):**
-   - `config.ts`: project directories (`data/`, `data/cache/images/`, `data/cache/subs/`, `data/cache/hls/`, `web/dist/`), environment variable defaults (`CINEVAULT_*`), and private IPv4 LAN detection.
+   - `config.ts`: project directories (`data/`, `data/cache/images/`, `data/cache/logos/`, `data/cache/subs/`, `data/cache/hls/`, `web/dist/`), environment variable defaults (`CINEVAULT_*`), and private IPv4 LAN detection.
    - `db.ts`: SQLite in `WAL` mode (`synchronous=NORMAL`, `cache_size=-16000`, `temp_store=MEMORY`, `foreign_keys=ON`) with cached prepared statements.
    - `nfo.ts`: zero-dependency XML NFO parser/builder compatible with Jellyfin and Kodi.
    - `scanner.ts`: fully asynchronous incremental scanner using `node:fs/promises` + `readdir({ withFileTypes: true })`, bounded to **6 concurrent folders** (friendly to cloud/network mounts like Google Drive, NAS, SMB). Skips unchanged folders via `folder_mtime`.
@@ -15,8 +15,8 @@
      - **Native Player:** launches the configured executable (`mpv`, `vlc`) with subtitle flags or the OS default player.
    - `hls.ts`: on-demand fMP4 HLS remux manager (`-c:v copy`) for `.mkv` compatibility on iOS/iPadOS Safari. Caps concurrent sessions at **2** and reaps idle sessions after 2 minutes.
    - `subtitles.ts`: converts `.srt`, `.ass`/`.ssa`, and `.vtt` into WebVTT (strict UTF-8 with `windows-1252` fallback). Embedded MKV tracks are extracted once to `data/cache/subs/`.
-   - `images.ts`: converts artwork to local WebP in `data/cache/images/` via `ffmpeg` with **max 3 concurrent workers** and **in-flight promise deduplication**. Preserves alpha transparency for logos.
-   - `tmdb.ts`: TMDB v3 REST client, fetches poster/backdrop/landscape/transparent logo and season/episode data; writes `.nfo`/artwork to disk only when `writeLocalMetadata` is enabled.
+   - `images.ts`: converts artwork to local WebP in `data/cache/images/` via `ffmpeg` with **max 3 concurrent workers** and **in-flight promise deduplication**. Preserves alpha transparency for logos and resolves localized logos from `data/cache/logos/`.
+   - `tmdb.ts`: TMDB v3 REST client, fetches poster/backdrop/landscape/transparent logo (plus localized `en`/`pt` logos cached in `data/cache/logos/`) and season/episode data; writes `.nfo`/artwork to disk only when `writeLocalMetadata` is enabled.
    - `index.ts`: `Bun.serve` on `0.0.0.0:8096`, exporting `createServer()` for isolated tests on ephemeral port `0`.
 3. **`web/` (React + TypeScript + Vite):**
    - Lightweight SPA compiled to `web/dist/` and served directly by Bun.

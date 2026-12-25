@@ -25,7 +25,7 @@ export function HeroBillboard({
   onOpenDetails,
   onToggleWatchlist,
 }: HeroBillboardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [index, setIndex] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -76,7 +76,7 @@ export function HeroBillboard({
           {item.hasLogo ? (
             <img
               className="hero__logo"
-              src={imageUrl(item.kind, item.id, "logo", 700)}
+              src={imageUrl(item.kind, item.id, "logo", 700, locale)}
               alt={item.title}
             />
           ) : (
@@ -174,7 +174,7 @@ export function HeroBillboard({
             {item.hasLogo ? (
               <img
                 className="hero-mobile__logo"
-                src={imageUrl(item.kind, item.id, "logo", 500)}
+                src={imageUrl(item.kind, item.id, "logo", 500, locale)}
                 alt={item.title}
               />
             ) : (

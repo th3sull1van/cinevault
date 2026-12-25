@@ -260,4 +260,7 @@ export const ptBR: Translations = {
   "settings.ffmpegOk": "FFmpeg: disponível",
   "settings.ffmpegMissing": "FFmpeg: não encontrado (somente Direct Play)",
   "settings.langHint": "Aplicado imediatamente neste dispositivo.",
+  "settings.appearanceTitle": "Interface & Artes",
+  "settings.cleanArtLabel": "Usar artes limpas + logo sobreposta nos cards (recomendado para i18n)",
+  "settings.cleanArtHint": "Exibe backdrops limpos com logos transparentes no idioma ativo em vez de artes com texto gravado.",
 };

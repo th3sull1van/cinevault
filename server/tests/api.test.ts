@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb, type CineVaultDb } from "../src/db";
+import { localizedLogoCachePath } from "../src/images";
 import { createServer } from "../src/index";
 
 describe("CineVault HTTP API integration", () => {
@@ -50,6 +51,7 @@ describe("CineVault HTTP API integration", () => {
       autoScan: false,
       webDistDir: tmpDir,
       imageCacheDir: join(tmpDir, "imgcache"),
+      logoCacheDir: join(tmpDir, "logocache"),
       subCacheDir: join(tmpDir, "subcache"),
     });
     baseUrl = `http://127.0.0.1:${server.port}`;
@@ -161,5 +163,32 @@ describe("CineVault HTTP API integration", () => {
 
     const spa = await fetch(`${baseUrl}/some-spa-route`).then((r) => r.text());
     expect(spa).toContain("CineVault");
+  });
+
+  test("serves localized logo images when cached for en and pt-BR", async () => {
+    const logoDir = join(tmpDir, "logocache");
+    mkdirSync(logoDir, { recursive: true });
+    const ptLogo = localizedLogoCachePath(logoDir, "movie", movieId, "pt");
+    const enLogo = localizedLogoCachePath(logoDir, "movie", movieId, "en");
+    const r1 = Bun.spawnSync(
+      ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red@0.8:s=200x80,format=rgba", "-frames:v", "1", ptLogo],
+      { stdout: "ignore", stderr: "ignore" },
+    );
+    const r2 = Bun.spawnSync(
+      ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue@0.8:s=200x80,format=rgba", "-frames:v", "1", enLogo],
+      { stdout: "ignore", stderr: "ignore" },
+    );
+    expect(r1.exitCode).toBe(0);
+    expect(r2.exitCode).toBe(0);
+
+    const ptRes = await fetch(`${baseUrl}/api/image/movie/${movieId}/logo?w=200&lang=pt-BR`);
+    const enRes = await fetch(`${baseUrl}/api/image/movie/${movieId}/logo?w=200&lang=en`);
+    expect(ptRes.status).toBe(200);
+    expect(enRes.status).toBe(200);
+    expect(ptRes.headers.get("Content-Type")).toBe("image/webp");
+    expect(enRes.headers.get("Content-Type")).toBe("image/webp");
+    const ptBytes = new Uint8Array(await ptRes.arrayBuffer());
+    const enBytes = new Uint8Array(await enRes.arrayBuffer());
+    expect(Buffer.compare(ptBytes, enBytes)).not.toBe(0);
   });
 });

@@ -14,6 +14,8 @@ interface SettingsModalProps {
   profile: Profile;
   scanStatus: ScanStatus | null;
   tmdbStatus: TmdbStatus | null;
+  cleanArt: boolean;
+  onCleanArtChange: (enabled: boolean) => void;
   onClose: () => void;
   onProfileUpdated: (p: Profile) => void;
   onToast: (msg: string) => void;
@@ -24,6 +26,8 @@ export function SettingsModal({
   profile,
   scanStatus,
   tmdbStatus,
+  cleanArt,
+  onCleanArtChange,
   onClose,
   onProfileUpdated,
   onToast,
@@ -114,10 +118,11 @@ export function SettingsModal({
         </div>
 
         <div className="modal-body">
-          {/* Interface Language */}
+          {/* Interface & Artwork */}
           <section className="settings-card">
-            <h3>{t("common.interfaceLanguage")}</h3>
+            <h3>{t("settings.appearanceTitle")}</h3>
             <div className="field">
+              <label>{t("common.interfaceLanguage")}</label>
               <select
                 value={locale}
                 onChange={(e) => setLocale(e.target.value as Locale)}
@@ -130,6 +135,15 @@ export function SettingsModal({
               </select>
               <small style={{ color: "var(--text-muted)" }}>{t("settings.langHint")}</small>
             </div>
+            <label className="row-inline" style={{ marginTop: 4, fontSize: "0.86rem", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={cleanArt}
+                onChange={(e) => onCleanArtChange(e.target.checked)}
+              />
+              {t("settings.cleanArtLabel")}
+            </label>
+            <small style={{ color: "var(--text-muted)", marginTop: -4 }}>{t("settings.cleanArtHint")}</small>
           </section>
 
           {/* Local Network & QR Code */}

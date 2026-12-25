@@ -30,6 +30,7 @@ import { SettingsModal } from "./components/SettingsModal";
 import { TmdbIdentifyModal } from "./components/TmdbIdentifyModal";
 import { WebPlayer } from "./components/WebPlayer";
 import { useI18n } from "./i18n";
+import { readCleanArtPref, saveCleanArtPref } from "./lib/artwork";
 import { isLocalHostClient } from "./lib/nativeLinks";
 import type { RectBox } from "./lib/motion";
 
@@ -60,6 +61,7 @@ export function App() {
   const [detailRefresh, setDetailRefresh] = useState(0);
   const [tmdbTarget, setTmdbTarget] = useState<MediaDetail | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cleanArt, setCleanArt] = useState<boolean>(() => readCleanArtPref());
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [nativeSheet, setNativeSheet] = useState<NativeSheetTarget | null>(null);
 
@@ -163,6 +165,11 @@ export function App() {
     localStorage.setItem(ACTIVE_PROFILE_KEY, String(p.id));
     setActiveProfile(p);
   };
+
+  const handleCleanArtChange = useCallback((next: boolean) => {
+    setCleanArt(next);
+    saveCleanArtPref(next);
+  }, []);
 
   const handleToggleWatchlist = useCallback(
     async (itemOrId: MediaItem | number) => {
@@ -400,6 +407,7 @@ export function App() {
                     entry={entry}
                     cardKey={`cw-${entry.ownerKind}-${entry.ownerId}`}
                     isHidden={detailTarget?.cardKey === `cw-${entry.ownerKind}-${entry.ownerId}`}
+                    cleanArt={cleanArt}
                     onResume={handleResumeContinue}
                     onOpenDetails={handleOpenContinueDetails}
                     onRemove={handleRemoveContinue}
@@ -416,6 +424,7 @@ export function App() {
                     item={item}
                     cardKey={`wl-${item.kind}-${item.id}`}
                     isHidden={detailTarget?.cardKey === `wl-${item.kind}-${item.id}`}
+                    cleanArt={cleanArt}
                     onPlay={handlePlayItem}
                     onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
@@ -443,6 +452,7 @@ export function App() {
                     item={item}
                     cardKey={`${row.id}-${item.kind}-${item.id}`}
                     isHidden={detailTarget?.cardKey === `${row.id}-${item.kind}-${item.id}`}
+                    cleanArt={cleanArt}
                     onPlay={handlePlayItem}
                     onOpenDetails={handleOpenMediaDetails}
                     onToggleWatchlist={handleToggleWatchlist}
@@ -539,6 +549,8 @@ export function App() {
           profile={activeProfile}
           scanStatus={scanStatus}
           tmdbStatus={tmdbStatus}
+          cleanArt={cleanArt}
+          onCleanArtChange={handleCleanArtChange}
           onClose={() => setSettingsOpen(false)}
           onProfileUpdated={(p) => setActiveProfile(p)}
           onToast={showToast}

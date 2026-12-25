@@ -44,8 +44,10 @@ export function imageUrl(
   id: number,
   slot: "poster" | "backdrop" | "landscape" | "logo" | "thumb",
   w = 600,
+  lang?: string,
 ): string {
-  return `/api/image/${kind}/${id}/${slot}?w=${w}`;
+  const langQuery = slot === "logo" && lang ? `&lang=${encodeURIComponent(lang)}` : "";
+  return `/api/image/${kind}/${id}/${slot}?w=${w}${langQuery}`;
 }
 
 export const api = {

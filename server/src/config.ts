@@ -12,6 +12,7 @@ export const ROOT_DIR = resolve(SERVER_DIR, "..");
 export const DATA_DIR = join(ROOT_DIR, "data");
 export const DB_PATH = join(DATA_DIR, "cinevault.db");
 export const IMAGE_CACHE_DIR = join(DATA_DIR, "cache", "images");
+export const LOGO_CACHE_DIR = join(DATA_DIR, "cache", "logos");
 export const SUB_CACHE_DIR = join(DATA_DIR, "cache", "subs");
 export const HLS_CACHE_DIR = join(DATA_DIR, "cache", "hls");
 export const WEB_DIST_DIR = join(ROOT_DIR, "web", "dist");

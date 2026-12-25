@@ -15,6 +15,7 @@ import type {
 } from "../../shared/types";
 import type { CineVaultDb } from "./db";
 import { buildEpisodeNfo, buildMovieNfo, buildSeasonNfo, buildTvShowNfo } from "./nfo";
+import { localizedLogoCachePath } from "./images";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_IMG = "https://image.tmdb.org/t/p/original";
@@ -86,10 +87,18 @@ function extractTrailerKey(videos: any): string | null {
   return trailer?.key ?? null;
 }
 
+function pickExactLangImage(entries: TmdbImageEntry[] | undefined, lang: string): string | null {
+  if (!entries || entries.length === 0) return null;
+  const matches = entries
+    .filter((e) => (e.iso_639_1 ?? null) === lang)
+    .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
+  return matches[0]?.file_path ?? null;
+}
+
 /** Creates a TMDB client with injectable `fetchFn` for fast unit tests. */
 export function createTmdbClient(
   db: CineVaultDb,
-  options: { fetchFn?: typeof fetch; onImageUpdated?: () => void } = {},
+  options: { fetchFn?: typeof fetch; logoCacheDir?: string; onImageUpdated?: () => void } = {},
 ) {
   const fetchFn = options.fetchFn ?? fetch;
   let enrichPromise: Promise<TmdbStatus> | null = null;
@@ -228,11 +237,26 @@ export function createTmdbClient(
     const bestLandscape =
       pickBestImage(data.images?.backdrops, [imageLang, "en", "pt", null]) ?? bestBackdrop;
     const bestLogo = pickBestImage(data.images?.logos, [imageLang, "en", "pt", null]);
+    const localizedDownloads: Promise<void>[] = [];
+
+    if (options.logoCacheDir) {
+      for (const l of ["en", "pt"] as const) {
+        const langFile = pickExactLangImage(data.images?.logos, l);
+        if (langFile) {
+          const dest = localizedLogoCachePath(options.logoCacheDir, kind, id, l);
+          localizedDownloads.push(
+            downloadImage(langFile, dest).then((ok) => {
+              if (ok && !logoPath) logoPath = dest;
+            }),
+          );
+        }
+      }
+    }
 
     const writeLocal = settings.writeLocalMetadata && existsSync(paths.folderPath);
 
     if (writeLocal) {
-      const downloads: Promise<void>[] = [];
+      const downloads: Promise<void>[] = [...localizedDownloads];
       if (bestPoster) {
         const dest = join(paths.folderPath, "folder.jpg");
         downloads.push(
@@ -288,6 +312,8 @@ export function createTmdbClient(
       };
       const nfoFile = join(paths.folderPath, kind === "movie" ? "movie.nfo" : "tvshow.nfo");
       writeFileSync(nfoFile, kind === "movie" ? buildMovieNfo(nfoInput) : buildTvShowNfo(nfoInput), "utf8");
+    } else if (localizedDownloads.length > 0) {
+      await Promise.all(localizedDownloads);
     }
 
     db.upsertMedia({

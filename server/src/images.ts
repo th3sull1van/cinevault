@@ -8,6 +8,54 @@ import { existsSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export type ImageSlot = "poster" | "backdrop" | "landscape" | "logo" | "thumb";
+export type LogoLang = "en" | "pt";
+
+/** Normalizes locale strings (`pt-BR`, `pt`, `en-US`, `en`) to cached logo language keys. */
+export function normalizeLogoLang(raw?: string | null): LogoLang | null {
+  const lower = (raw ?? "").trim().toLowerCase();
+  if (!lower) return null;
+  if (lower.startsWith("pt")) return "pt";
+  if (lower.startsWith("en")) return "en";
+  return null;
+}
+
+/** Returns the local cache path for a localized transparent logo PNG. */
+export function localizedLogoCachePath(
+  logoCacheDir: string,
+  kind: "movie" | "show",
+  id: number,
+  lang: LogoLang,
+): string {
+  return join(logoCacheDir, `${kind}_${id}_${lang}.png`);
+}
+
+/**
+ * Resolves the best local logo path for a movie or show without touching media folders:
+ * 1) cached localized logo matching requested `lang`
+ * 2) standard Jellyfin/Kodi `logo.png` (`defaultLogoPath`)
+ * 3) alternate cached localized logo (`en` then `pt`)
+ */
+export function resolveLocalizedLogoPath(opts: {
+  kind: "movie" | "show";
+  id: number;
+  lang?: string | null;
+  defaultLogoPath: string | null;
+  logoCacheDir: string;
+}): string | null {
+  const requested = normalizeLogoLang(opts.lang);
+  if (requested) {
+    const localized = localizedLogoCachePath(opts.logoCacheDir, opts.kind, opts.id, requested);
+    if (existsSync(localized)) return localized;
+  }
+  if (opts.defaultLogoPath && existsSync(opts.defaultLogoPath)) {
+    return opts.defaultLogoPath;
+  }
+  for (const fallbackLang of ["en", "pt"] as const) {
+    const candidate = localizedLogoCachePath(opts.logoCacheDir, opts.kind, opts.id, fallbackLang);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
 
 export interface CachedImageResult {
   filePath: string;
