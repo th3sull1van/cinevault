@@ -848,14 +848,15 @@
     display: flex;
     align-items: flex-end;
     gap: 14px;
-    margin-bottom: 14px;
+    margin-bottom: 18px;
     position: relative;
-    z-index: 6;
+    z-index: 1;
   }
   .detail-mobile-header__poster {
     width: 92px;
     border-radius: 9px;
     margin-top: -46px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.58);
   }
   .detail-mobile-header__info {
     flex: 1;
@@ -897,6 +898,8 @@
     flex-direction: column;
     gap: 10px;
     margin-bottom: 16px;
+    position: relative;
+    z-index: 2;
   }
   .detail-actions--mobile .btn--play {
     width: 100%;
@@ -920,6 +923,7 @@
   }
   .detail-body {
     padding: 14px 16px 24px;
+    z-index: 6;
   }
   .modal-header {
     padding: 18px 18px 12px;

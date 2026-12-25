@@ -100,4 +100,13 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(heroLogo).toMatch(/width\s*:\s*auto/);
     expect(heroLogo).toMatch(/height\s*:\s*auto/);
   });
+
+  test("locks vertical carousel poster card width so long titles cannot stretch siblings", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const posterCard = layout.match(/\.poster-card\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardPoster = layout.match(/\.card-poster\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(posterCard).toMatch(/min-width\s*:\s*0/);
+    expect(cardPoster).toMatch(/min-width\s*:\s*0/);
+    expect(cardPoster).toMatch(/width\s*:/);
+  });
 });

@@ -1,7 +1,7 @@
 /**
  * @module web/src/components/CatalogGrid
- * Responsive catalog grid reusing the vertical 2:3 `MediaCard` cover component.
- * Opening any card expands into `DetailsModal`, which displays the 16:9 backdrop.
+ * Responsive catalog grid reusing the vertical 2:3 `MediaCard` cover component,
+ * with a compact header sort pill and horizontal scrollable genre filter chips.
  */
 
 import type { MediaItem } from "../../../shared/types";
@@ -47,40 +47,82 @@ export function CatalogGrid({
     <main className="catalog">
       <div className="catalog__header">
         <h1 className="catalog__title">
-          {title}{" "}
-          {!loading && (
-            <span style={{ fontSize: "0.95rem", color: "var(--text-muted)", fontWeight: 500 }}>
-              ({items.length})
-            </span>
-          )}
+          {title}
+          {!loading && <span className="catalog__count">{items.length}</span>}
         </h1>
         {showFilters && (
-          <div className="catalog__controls">
-            <select
-              className="select-ctrl"
-              value={selectedGenre}
-              onChange={(e) => onGenreChange(e.target.value)}
+          <label className="sort-pill">
+            <svg
+              className="sort-pill__icon"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <option value="">{t("catalog.allGenres")}</option>
-              {genres.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+              <path d="M3 6h18M7 12h10M10 18h4" />
+            </svg>
             <select
-              className="select-ctrl"
+              className="sort-pill__select"
               value={sort}
               onChange={(e) => onSortChange(e.target.value as "recent" | "title" | "rating" | "year")}
+              aria-label={t("catalog.sortRecent")}
             >
               <option value="recent">{t("catalog.sortRecent")}</option>
-              <option value="title">{t("catalog.sortTitle")}</option>
               <option value="rating">{t("catalog.sortRating")}</option>
               <option value="year">{t("catalog.sortYear")}</option>
+              <option value="title">{t("catalog.sortTitle")}</option>
             </select>
-          </div>
+            <svg
+              className="sort-pill__chevron"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </label>
         )}
       </div>
+
+      {showFilters && genres.length > 0 && (
+        <div className="genre-chips" role="tablist" aria-label={t("catalog.allGenres")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedGenre === ""}
+            className={`genre-chip ${selectedGenre === "" ? "genre-chip--active" : ""}`}
+            onClick={() => onGenreChange("")}
+          >
+            {t("catalog.allGenres")}
+          </button>
+          {genres.map((g) => {
+            const active = selectedGenre === g;
+            return (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`genre-chip ${active ? "genre-chip--active" : ""}`}
+                onClick={() => onGenreChange(active ? "" : g)}
+              >
+                {g}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {loading ? (
         <div className="empty-state">{t("common.loading")}</div>
