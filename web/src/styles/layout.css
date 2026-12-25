@@ -901,6 +901,11 @@
   padding: 0;
 }
 
+.card-poster {
+  flex: 0 0 clamp(142px, 12.2vw, 184px);
+  scroll-snap-align: start;
+}
+
 .poster-card__media {
   position: relative;
   border-radius: var(--radius-sm);
@@ -1446,6 +1451,10 @@
   .card-16x9 {
     flex-basis: 62vw;
     scroll-snap-align: center;
+  }
+  .card-poster {
+    flex: 0 0 34vw;
+    scroll-snap-align: start;
   }
   .poster-grid {
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));

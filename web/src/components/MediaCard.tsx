@@ -1,14 +1,14 @@
 /**
  * @module web/src/components/MediaCard
- * 16:9 cards supporting Clean Art + localized UI logo overlay (`backdrop` + `logo`)
- * or classic `landscape.jpg`, minimal carousel visibility scrolling, and physical morph.
+ * Vertical 2:3 cover poster cards shared across Home carousels and catalog tabs
+ * (unobstructed artwork, caption below, desktop hover quick-actions, minimal carousel scroll),
+ * plus 16:9 `ContinueCard` with episode thumbnails or clean backdrop + compact logo.
  */
 
 import { memo, useRef, useState } from "react";
 import type { ContinueWatchingItem, MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { selectCardArtwork } from "../lib/artwork";
 import { scrollCardIntoView } from "../lib/carousel";
 import type { RectBox } from "../lib/motion";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
@@ -23,6 +23,7 @@ export interface CardOpenMeta {
 interface MediaCardProps {
   item: MediaItem;
   cardKey: string;
+  variant?: "carousel" | "grid";
   isHidden?: boolean;
   cleanArt?: boolean;
   logoLang?: string;
@@ -39,32 +40,38 @@ function captureRect(el: Element): RectBox {
 export const MediaCard = memo(function MediaCard({
   item,
   cardKey,
+  variant = "carousel",
   isHidden = false,
-  cleanArt = true,
-  logoLang,
   onPlay,
   onOpenDetails,
   onToggleWatchlist,
 }: MediaCardProps) {
-  const { locale, t } = useI18n();
-  const activeLogoLang = logoLang ?? locale;
+  const { t } = useI18n();
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const art = selectCardArtwork(item, cleanArt);
-  const imgSlot = art.imageSlot ?? "backdrop";
   const displayRating = item.imdbRating ?? item.rating;
-  const isMorphed = isHidden;
+  const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
+  const detailSlot: "backdrop" | "landscape" | "poster" = item.hasBackdrop
+    ? "backdrop"
+    : item.hasLandscape
+      ? "landscape"
+      : "poster";
 
   const openFromEl = (el: Element) => {
+    const frame = el.querySelector(".poster-card__media") ?? el;
     onOpenDetails(item, {
-      originRect: captureRect(el),
+      originRect: captureRect(frame),
       cardKey,
-      cardSlot: imgSlot,
+      cardSlot: detailSlot,
       initialItem: item,
     });
   };
 
   const handleSelect = (el: HTMLElement) => {
+    if (variant !== "carousel") {
+      openFromEl(el);
+      return;
+    }
     if (timerRef.current) return;
     const delay = scrollCardIntoView(el);
     if (delay > 0) {
@@ -81,7 +88,7 @@ export const MediaCard = memo(function MediaCard({
 
   return (
     <div
-      className={`card-16x9 ${centering ? "card-16x9--centering" : ""} ${isMorphed ? "card--morphed-hidden" : ""}`}
+      className={`poster-card ${variant === "carousel" ? "card-poster" : ""} ${centering ? "card-16x9--centering" : ""} ${isHidden ? "card--morphed-hidden" : ""}`}
       data-card-key={cardKey}
       role="button"
       tabIndex={0}
@@ -93,11 +100,11 @@ export const MediaCard = memo(function MediaCard({
         }
       }}
     >
-      <div className="card-16x9__media">
-        {art.imageSlot ? (
+      <div className="poster-card__media">
+        {coverSlot ? (
           <img
-            className="card-16x9__img"
-            src={imageUrl(item.kind, item.id, art.imageSlot, 480)}
+            className="poster-card__img"
+            src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 360 : 480)}
             alt={item.title}
             loading="lazy"
             decoding="async"
@@ -105,31 +112,18 @@ export const MediaCard = memo(function MediaCard({
         ) : (
           <div className="card-16x9__fallback">{item.title}</div>
         )}
-        <div className="card-16x9__scrim" />
 
-        {art.overlay === "logo" ? (
-          <img
-            className="card-16x9__logo"
-            src={imageUrl(item.kind, item.id, "logo", 340, activeLogoLang)}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <span
-            className={`card-16x9__label ${art.overlay === "display-title" ? "card-16x9__label--display" : ""}`}
-          >
-            {item.title}
-          </span>
-        )}
-
-        <div className="card-16x9__overlay">
-          <div className="card-16x9__top-actions">
-            <span className="card-16x9__meta">
-              {displayRating ? <span className="meta-rating">★ {displayRating.toFixed(1)}</span> : null}
-              {item.year ? <span>{item.year}</span> : null}
-            </span>
+        <div className="poster-card__overlay">
+          <div className="poster-card__top">
+            {displayRating ? (
+              <span className="card-16x9__meta">
+                <span className="meta-rating">★ {displayRating.toFixed(1)}</span>
+              </span>
+            ) : (
+              <span />
+            )}
             <button
+              type="button"
               className="mini-btn"
               title={t("native.title")}
               onClick={(e) => {
@@ -140,8 +134,9 @@ export const MediaCard = memo(function MediaCard({
               <IconExternal size={14} />
             </button>
           </div>
-          <div className="card-16x9__quick">
+          <div className="poster-card__quick">
             <button
+              type="button"
               className="mini-btn mini-btn--play"
               title={t("common.watch")}
               onClick={(e) => {
@@ -152,6 +147,7 @@ export const MediaCard = memo(function MediaCard({
               <IconPlay size={14} />
             </button>
             <button
+              type="button"
               className="mini-btn"
               title={item.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
               onClick={(e) => {
@@ -162,17 +158,26 @@ export const MediaCard = memo(function MediaCard({
               {item.inWatchlist ? <IconCheck size={14} /> : <IconPlus size={14} />}
             </button>
             <button
+              type="button"
               className="mini-btn"
               title={t("common.details")}
               onClick={(e) => {
                 e.stopPropagation();
-                const card = e.currentTarget.closest(".card-16x9") ?? e.currentTarget;
+                const card = e.currentTarget.closest(".poster-card") ?? e.currentTarget;
                 openFromEl(card);
               }}
             >
               <IconInfo size={16} bare />
             </button>
           </div>
+        </div>
+      </div>
+
+      <div className="poster-card__caption">
+        <div className="poster-card__title">{item.title}</div>
+        <div className="poster-card__sub">
+          {item.year ?? ""}
+          {displayRating ? `${item.year ? " • " : ""}★ ${displayRating.toFixed(1)}` : ""}
         </div>
       </div>
     </div>

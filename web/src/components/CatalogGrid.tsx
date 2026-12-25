@@ -1,15 +1,12 @@
 /**
  * @module web/src/components/CatalogGrid
- * Responsive catalog grid preferring vertical 2:3 cover posters (`folder.jpg`)
- * with unobstructed artwork, caption below, and desktop hover quick-actions.
+ * Responsive catalog grid reusing the vertical 2:3 `MediaCard` cover component.
  * Opening any card expands into `DetailsModal`, which displays the 16:9 backdrop.
  */
 
 import type { MediaItem } from "../../../shared/types";
-import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { IconCheck, IconExternal, IconPlay, IconPlus } from "./Icons";
-import type { CardOpenMeta } from "./MediaCard";
+import { MediaCard, type CardOpenMeta } from "./MediaCard";
 
 interface CatalogGridProps {
   title: string;
@@ -93,103 +90,17 @@ export function CatalogGrid({
         <div className="poster-grid">
           {items.map((item) => {
             const cardKey = `grid-${item.kind}-${item.id}`;
-            const isMorphed = hiddenCardKey === cardKey;
-            const displayRating = item.imdbRating ?? item.rating;
-            const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
-            const openFrom = (el: HTMLElement) => {
-              const frame = el.querySelector(".poster-card__media") ?? el;
-              const r = frame.getBoundingClientRect();
-              onOpenDetails(item, {
-                originRect: { left: r.left, top: r.top, width: r.width, height: r.height },
-                cardKey,
-                cardSlot: item.hasBackdrop ? "backdrop" : item.hasLandscape ? "landscape" : "poster",
-                initialItem: item,
-              });
-            };
             return (
-              <div
+              <MediaCard
                 key={`${item.kind}-${item.id}`}
-                data-card-key={cardKey}
-                className={`poster-card ${isMorphed ? "card--morphed-hidden" : ""}`}
-                role="button"
-                tabIndex={0}
-                onClick={(e) => openFrom(e.currentTarget)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openFrom(e.currentTarget);
-                  }
-                }}
-              >
-                <div className="poster-card__media">
-                  {coverSlot ? (
-                    <img
-                      className="poster-card__img"
-                      src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 360 : 480)}
-                      alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="card-16x9__fallback">{item.title}</div>
-                  )}
-
-                  <div className="poster-card__overlay">
-                    <div className="poster-card__top">
-                      {displayRating ? (
-                        <span className="card-16x9__meta">
-                          <span className="meta-rating">★ {displayRating.toFixed(1)}</span>
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        title={t("native.title")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onPlay(item, "native");
-                        }}
-                      >
-                        <IconExternal size={14} />
-                      </button>
-                    </div>
-                    <div className="poster-card__quick">
-                      <button
-                        type="button"
-                        className="mini-btn mini-btn--play"
-                        title={t("common.watch")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onPlay(item, "default");
-                        }}
-                      >
-                        <IconPlay size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        title={item.inWatchlist ? t("common.removeFromList") : t("common.addToList")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleWatchlist(item);
-                        }}
-                      >
-                        {item.inWatchlist ? <IconCheck size={14} /> : <IconPlus size={14} />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="poster-card__caption">
-                  <div className="poster-card__title">{item.title}</div>
-                  <div className="poster-card__sub">
-                    {item.year ?? ""}
-                    {displayRating ? `${item.year ? " • " : ""}★ ${displayRating.toFixed(1)}` : ""}
-                  </div>
-                </div>
-              </div>
+                item={item}
+                cardKey={cardKey}
+                variant="grid"
+                isHidden={hiddenCardKey === cardKey}
+                onPlay={onPlay}
+                onOpenDetails={onOpenDetails}
+                onToggleWatchlist={onToggleWatchlist}
+              />
             );
           })}
         </div>
