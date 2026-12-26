@@ -46,7 +46,23 @@ export function HeroBillboard({
   const isLogoTop = item.posterLogoPosition === "top";
   const displayTitle = resolveDisplayTitle(item, locale);
   const duration = formatDurationMin(item.runtimeMin);
-  const genreLine = [item.year, badge?.label, ...item.genres.slice(0, 2)].filter(Boolean).join(" • ");
+  const topGenres = item.genres.slice(0, 2);
+  const mobileMetaNodes: React.ReactNode[] = [];
+  if (item.year) mobileMetaNodes.push(<span key="year">{item.year}</span>);
+  if (badge) {
+    mobileMetaNodes.push(
+      <span
+        key="mpaa"
+        className="mpaa-badge mpaa-badge--sm"
+        style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}
+      >
+        {badge.label}
+      </span>,
+    );
+  }
+  for (const g of topGenres) {
+    mobileMetaNodes.push(<span key={`g-${g}`}>{g}</span>);
+  }
 
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
@@ -200,7 +216,20 @@ export function HeroBillboard({
               ) : (
                 <h1 className="hero-mobile__title">{displayTitle}</h1>
               ))}
-            {genreLine && <div className="hero-mobile__tags">{genreLine}</div>}
+            {mobileMetaNodes.length > 0 && (
+              <div className="hero-mobile__tags">
+                {mobileMetaNodes.map((node, i) => (
+                  <span key={i} className="hero-mobile__tag-item">
+                    {i > 0 && (
+                      <span className="hero-mobile__dot" aria-hidden="true">
+                        •
+                      </span>
+                    )}
+                    {node}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="hero-mobile__btns">
               <button className="btn btn--play" onClick={() => onPlay(item, "default")}>
                 <IconPlay size={16} /> {t("common.watch")}

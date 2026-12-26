@@ -411,6 +411,14 @@
   box-sizing: border-box;
 }
 
+.mpaa-badge--sm {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+}
+
 .hero__plot {
   margin: 0 0 24px;
   color: #e6e6e6;
@@ -1389,9 +1397,22 @@
     text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
   }
   .hero-mobile__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     font-size: 0.78rem;
     color: #e2e2e2;
     font-weight: 500;
+  }
+  .hero-mobile__tag-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hero-mobile__dot {
+    opacity: 0.65;
   }
   .hero-mobile__btns {
     display: grid;

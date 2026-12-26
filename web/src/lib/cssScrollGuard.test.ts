@@ -182,4 +182,11 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(mobileTrack).toMatch(/padding\s*:[^;]*max\(12px,\s*var\(--sal\)\)/);
     expect(mobileTrack).toMatch(/scroll-padding-inline\s*:[^;]*max\(12px,\s*var\(--sal\)\)/);
   });
+
+  test("mobile hero renders colored outlined mpaa-badge instead of plain text", () => {
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const hero = readFileSync(join(componentsDir, "HeroBillboard.tsx"), "utf8");
+    expect(hero).not.toContain("badge?.label");
+    expect(hero).toContain("mpaa-badge mpaa-badge--sm");
+  });
 });
