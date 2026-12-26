@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Profile, ScanStatus, TmdbStatus } from "../../../shared/types";
 import { useI18n, type TranslationKey } from "../i18n";
 import { detectPlatform, getMobileNavStyle } from "../lib/nativeLinks";
@@ -189,69 +190,73 @@ export function Navbar({
         </div>
       </header>
 
-      {isIosLiquid ? (
-        <div className="mobile-dock--ios-liquid" aria-label={t("nav.primaryNav")}>
-          <nav className="mobile-tabbar mobile-tabbar--ios-liquid">
-            <span
-              className="mobile-tabbar__slider"
-              style={{
-                transform: `translateX(${Math.max(0, activeTabIdx) * 100}%)`,
-                opacity: activeTabIdx >= 0 ? 1 : 0,
-              }}
-              aria-hidden="true"
-            />
-            {TAB_KEYS.map((item) => {
-              const active = tab === item.id && !searchQuery;
-              return (
-                <button
-                  key={item.id}
-                  className={`mobile-tab ${active ? "mobile-tab--active" : ""}`}
-                  onClick={() => {
-                    onSearchChange("");
-                    setSearchOpen(false);
-                    onTabChange(item.id);
+      {typeof document !== "undefined" &&
+        createPortal(
+          isIosLiquid ? (
+            <div className="mobile-dock--ios-liquid" aria-label={t("nav.primaryNav")}>
+              <nav className="mobile-tabbar mobile-tabbar--ios-liquid">
+                <span
+                  className="mobile-tabbar__slider"
+                  style={{
+                    transform: `translateX(${Math.max(0, activeTabIdx) * 100}%)`,
+                    opacity: activeTabIdx >= 0 ? 1 : 0,
                   }}
-                >
-                  <span className="mobile-tab__pill">
-                    <TabIcon id={item.id} />
-                  </span>
-                  <span>{item.id === "watchlist" ? t("nav.listShort") : t(item.labelKey)}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <button
-            className={`mobile-liquid-search ${isSearching ? "mobile-liquid-search--active" : ""}`}
-            onClick={openMobileSearch}
-            aria-label={t("nav.openSearch")}
-            title={t("nav.search")}
-          >
-            <IconSearch size={20} />
-          </button>
-        </div>
-      ) : (
-        <nav className="mobile-tabbar mobile-tabbar--android-expressive" aria-label={t("nav.primaryNav")}>
-          {TAB_KEYS.map((item) => {
-            const active = tab === item.id && !searchQuery;
-            return (
+                  aria-hidden="true"
+                />
+                {TAB_KEYS.map((item) => {
+                  const active = tab === item.id && !searchQuery;
+                  return (
+                    <button
+                      key={item.id}
+                      className={`mobile-tab ${active ? "mobile-tab--active" : ""}`}
+                      onClick={() => {
+                        onSearchChange("");
+                        setSearchOpen(false);
+                        onTabChange(item.id);
+                      }}
+                    >
+                      <span className="mobile-tab__pill">
+                        <TabIcon id={item.id} />
+                      </span>
+                      <span>{item.id === "watchlist" ? t("nav.listShort") : t(item.labelKey)}</span>
+                    </button>
+                  );
+                })}
+              </nav>
               <button
-                key={item.id}
-                className={`mobile-tab ${active ? "mobile-tab--active" : ""}`}
-                onClick={() => {
-                  onSearchChange("");
-                  setSearchOpen(false);
-                  onTabChange(item.id);
-                }}
+                className={`mobile-liquid-search ${isSearching ? "mobile-liquid-search--active" : ""}`}
+                onClick={openMobileSearch}
+                aria-label={t("nav.openSearch")}
+                title={t("nav.search")}
               >
-                <span className="mobile-tab__pill">
-                  <TabIcon id={item.id} />
-                </span>
-                <span>{item.id === "watchlist" ? t("nav.listShort") : t(item.labelKey)}</span>
+                <IconSearch size={20} />
               </button>
-            );
-          })}
-        </nav>
-      )}
+            </div>
+          ) : (
+            <nav className="mobile-tabbar mobile-tabbar--android-expressive" aria-label={t("nav.primaryNav")}>
+              {TAB_KEYS.map((item) => {
+                const active = tab === item.id && !searchQuery;
+                return (
+                  <button
+                    key={item.id}
+                    className={`mobile-tab ${active ? "mobile-tab--active" : ""}`}
+                    onClick={() => {
+                      onSearchChange("");
+                      setSearchOpen(false);
+                      onTabChange(item.id);
+                    }}
+                  >
+                    <span className="mobile-tab__pill">
+                      <TabIcon id={item.id} />
+                    </span>
+                    <span>{item.id === "watchlist" ? t("nav.listShort") : t(item.labelKey)}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          ),
+          document.body,
+        )}
     </>
   );
 }

@@ -249,4 +249,32 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(standaloneMatch![1]).toContain(".morph-sheet");
     expect(standaloneMatch![1]).toMatch(/bottom\s*:\s*calc\(-1 \* var\(--sab\)\)/);
   });
+
+  test("isolates iOS fixed dock backdrop-filter, moves overflow-x clip to .view-stage, and portals overlays to body", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const navbar = readFileSync(join(componentsDir, "Navbar.tsx"), "utf8");
+    const details = readFileSync(join(componentsDir, "DetailsModal.tsx"), "utf8");
+
+    const bodyBlock = tokens.match(/^body\s*\{([^}]*)\}/m)?.[1] ?? "";
+    const rootBlock = tokens.match(/^#root\s*\{([^}]*)\}/m)?.[1] ?? "";
+    const viewStage = tokens.match(/\.view-stage\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(bodyBlock).not.toMatch(/overflow-x/);
+    expect(rootBlock).not.toMatch(/overflow-x/);
+    expect(viewStage).toMatch(/overflow-x\s*:\s*clip/);
+    expect(tokens).toMatch(/@media\s*\(display-mode:\s*standalone\)[\s\S]*min-height\s*:\s*100vh/);
+
+    const dockBlock = layout.match(/\.mobile-dock--ios-liquid\s*\{([^}]*)\}/)?.[1] ?? "";
+    const tabBefore = layout.match(/\.mobile-tabbar--ios-liquid::before\s*\{([^}]*)\}/)?.[1] ?? "";
+    const searchBefore = layout.match(/\.mobile-liquid-search::before\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(dockBlock).not.toMatch(/transform\s*:\s*translate3d/);
+    expect(tabBefore).toMatch(/backdrop-filter/);
+    expect(searchBefore).toMatch(/backdrop-filter/);
+
+    expect(navbar).toContain("createPortal(");
+    expect(navbar).toContain("document.body");
+    expect(details).toContain("createPortal(");
+    expect(details).toContain("document.body");
+  });
 });

@@ -6,6 +6,7 @@
  */
 
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
@@ -602,7 +603,7 @@ export function DetailsModal({
         transform: sheetTransform,
       };
 
-  return (
+  return createPortal(
     <div
       ref={backdropRef}
       className={`morph-backdrop ${isContentVisible ? "morph-backdrop--visible" : ""}`}
@@ -1177,6 +1178,7 @@ export function DetailsModal({
           />
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

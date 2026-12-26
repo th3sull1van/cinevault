@@ -1596,19 +1596,16 @@
     gap: 10px;
     z-index: 28;
     pointer-events: none;
-    transform: translate3d(0, 0, 0);
   }
   .mobile-tabbar--ios-liquid {
     display: flex;
     position: relative;
+    isolation: isolate;
     flex: 1;
     pointer-events: auto;
     height: 60px;
     padding: 5px;
     border-radius: 999px;
-    background: linear-gradient(180deg, rgba(46, 46, 52, 0.58) 0%, rgba(18, 18, 22, 0.76) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.3),
@@ -1616,6 +1613,17 @@
       0 14px 36px rgba(0, 0, 0, 0.65);
     justify-content: space-between;
     align-items: center;
+  }
+  .mobile-tabbar--ios-liquid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(46, 46, 52, 0.58) 0%, rgba(18, 18, 22, 0.76) 100%);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
   }
   .mobile-tabbar__slider {
     position: absolute;
@@ -1632,7 +1640,6 @@
       transform 0.42s cubic-bezier(0.32, 1.28, 0.48, 1),
       opacity 0.2s ease;
     pointer-events: none;
-    will-change: transform;
   }
   .mobile-tabbar--ios-liquid .mobile-tab {
     position: relative;
@@ -1666,15 +1673,14 @@
     animation: pillBounce 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
   }
   .mobile-liquid-search {
+    position: relative;
+    isolation: isolate;
     pointer-events: auto;
     width: 58px;
     height: 58px;
     flex-shrink: 0;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.24);
-    background: linear-gradient(180deg, rgba(46, 46, 52, 0.62) 0%, rgba(18, 18, 22, 0.78) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.32),
       0 14px 36px rgba(0, 0, 0, 0.65);
@@ -1683,11 +1689,29 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    transition: background 0.24s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .mobile-liquid-search::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(46, 46, 52, 0.62) 0%, rgba(18, 18, 22, 0.78) 100%);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    transition: background 0.24s ease;
+  }
+  .mobile-liquid-search svg {
+    position: relative;
+    z-index: 1;
   }
   .mobile-liquid-search--active {
-    background: linear-gradient(180deg, rgba(229, 9, 20, 0.85) 0%, rgba(190, 9, 18, 0.9) 100%);
     border-color: rgba(255, 255, 255, 0.35);
+  }
+  .mobile-liquid-search--active::before {
+    background: linear-gradient(180deg, rgba(229, 9, 20, 0.85) 0%, rgba(190, 9, 18, 0.9) 100%);
   }
   /* Android Material 3 Expressive Navigation Bar */
   .mobile-tabbar--android-expressive {

@@ -58,13 +58,19 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: clip;
 }
 
 #root {
   min-height: 100%;
   min-height: 100dvh;
-  overflow-x: clip;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root {
+    min-height: 100vh;
+  }
 }
 
 button,
@@ -164,6 +170,7 @@ img {
 }
 
 .view-stage {
+  overflow-x: clip;
   animation: viewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
