@@ -198,7 +198,7 @@ export function HeroBillboard({
               {item.hasLogo ? (
                 <img
                   className="hero-mobile__logo"
-                  src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
+                  src={imageUrl(item.kind, item.id, "logo", 640, activeLogoLang)}
                   alt={item.title}
                 />
               ) : (
@@ -211,7 +211,7 @@ export function HeroBillboard({
               (item.hasLogo ? (
                 <img
                   className="hero-mobile__logo"
-                  src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
+                  src={imageUrl(item.kind, item.id, "logo", 640, activeLogoLang)}
                   alt={item.title}
                 />
               ) : (
