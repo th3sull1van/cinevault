@@ -170,4 +170,16 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(hero).not.toContain("formatRatingBadge");
     expect(hero).not.toContain("rating-chip");
   });
+
+  test("carousel tracks preserve leading inset under scroll-snap on desktop and mobile", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const desktopTrack = layout.match(/\.media-row__track\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(desktopTrack).toMatch(/scroll-padding-inline\s*:\s*var\(--gutter\)/);
+
+    const mobileBlock = layout.split("@media (max-width: 760px)")[1] ?? "";
+    const mobileTrack = mobileBlock.match(/\.media-row__track\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(mobileTrack).toMatch(/gap\s*:\s*12px/);
+    expect(mobileTrack).toMatch(/padding\s*:[^;]*max\(12px,\s*var\(--sal\)\)/);
+    expect(mobileTrack).toMatch(/scroll-padding-inline\s*:[^;]*max\(12px,\s*var\(--sal\)\)/);
+  });
 });

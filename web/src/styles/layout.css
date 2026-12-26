@@ -556,6 +556,7 @@
   touch-action: pan-x pan-y;
   scroll-snap-type: x proximity;
   padding: 18px var(--gutter) 24px;
+  scroll-padding-inline: var(--gutter);
   scrollbar-width: none;
 }
 
@@ -1639,11 +1640,12 @@
     margin-bottom: 22px;
   }
   .media-row__track {
-    padding: 10px 14px 14px;
-    gap: 10px;
+    padding: 10px max(12px, var(--sar)) 14px max(12px, var(--sal));
+    scroll-padding-inline: max(12px, var(--sal)) max(12px, var(--sar));
+    gap: 12px;
   }
   .media-row__title {
-    padding: 0 14px;
+    padding: 0 max(12px, var(--sar)) 0 max(12px, var(--sal));
     margin-bottom: 4px;
   }
   .catalog {
@@ -1657,7 +1659,7 @@
   }
   .card-16x9 {
     flex-basis: 62vw;
-    scroll-snap-align: center;
+    scroll-snap-align: start;
   }
   .card-poster {
     flex: 0 0 40vw;

@@ -51,12 +51,14 @@ export function scrollCardIntoView(cardEl: HTMLElement): number {
   const cardRect = cardEl.getBoundingClientRect();
   const cardOffsetLeft = cardRect.left - trackRect.left + track.scrollLeft;
 
+  const trackPad = Number.parseFloat(window.getComputedStyle(track).paddingLeft);
   const target = computeVisibleScrollLeft({
     cardOffsetLeft,
     cardWidth: cardRect.width,
     currentScrollLeft: track.scrollLeft,
     trackClientWidth: track.clientWidth,
     trackScrollWidth: track.scrollWidth,
+    edgePadding: Number.isFinite(trackPad) && trackPad > 0 ? trackPad : 12,
   });
   const distance = target - track.scrollLeft;
   if (Math.abs(distance) <= 4) return 0;
