@@ -146,4 +146,28 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(mobilePanel).toMatch(/100dvh/);
     expect(mobilePanel).not.toMatch(/100svh/);
   });
+
+  test("keeps unified rectangular rating badges exclusively inside modals", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const mediaCard = readFileSync(join(componentsDir, "MediaCard.tsx"), "utf8");
+    const hero = readFileSync(join(componentsDir, "HeroBillboard.tsx"), "utf8");
+
+    const ratingPill = modals.match(/\.rating-pill\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(ratingPill).toMatch(/border-radius\s*:\s*4px/);
+    expect(ratingPill).not.toMatch(/border-radius\s*:\s*99/);
+
+    expect(layout).not.toMatch(/\.card-16x9__meta\b/);
+    expect(layout).not.toMatch(/\.hero__imdb\b/);
+    expect(layout).not.toMatch(/\.rating-chip--hero\b/);
+
+    const posterTop = layout.match(/\.poster-card__top\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(posterTop).toMatch(/justify-content\s*:\s*flex-end/);
+
+    expect(mediaCard).not.toContain("formatRatingBadge");
+    expect(mediaCard).not.toContain("rating-chip");
+    expect(hero).not.toContain("formatRatingBadge");
+    expect(hero).not.toContain("rating-chip");
+  });
 });

@@ -380,22 +380,6 @@
   color: var(--match);
 }
 
-.hero__imdb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 5px;
-  background: rgba(245, 197, 24, 0.16);
-  border: 1.5px solid rgba(245, 197, 24, 0.72);
-  color: #FDE047;
-  font-size: 0.8rem;
-  font-weight: 800;
-  line-height: 1;
-  box-sizing: border-box;
-}
-
 .rating-chip {
   display: inline-flex;
   align-items: center;
@@ -409,15 +393,6 @@
   line-height: 1;
   box-sizing: border-box;
   white-space: nowrap;
-}
-
-.rating-chip--hero {
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 5px;
-  border-width: 1.5px;
-  font-size: 0.78rem;
-  font-weight: 800;
 }
 
 .mpaa-badge {
@@ -843,20 +818,6 @@
   background: rgba(255, 255, 255, 0.85);
 }
 
-.card-16x9__meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 9px;
-  border-radius: 99px;
-  background: rgba(14, 14, 18, 0.86);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  font-size: 0.78rem;
-  color: #f4f4f5;
-  font-weight: 700;
-  line-height: 1;
-}
-
 .card-progress {
   position: absolute;
   left: 0;
@@ -1151,7 +1112,7 @@
 .poster-card__top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .poster-card__quick {

@@ -10,7 +10,7 @@ import type { ContinueWatchingItem, MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { scrollCardIntoView } from "../lib/carousel";
-import { formatRatingBadge, splitMediaTitle } from "../lib/format";
+import { splitMediaTitle } from "../lib/format";
 import type { RectBox } from "../lib/motion";
 import { resolveDisplayTitle } from "../lib/titles";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
@@ -54,8 +54,6 @@ export const MediaCard = memo(function MediaCard({
   const activeLogoLang = logoLang ?? locale;
   const [centering, setCentering] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const displayRating = item.imdbRating ?? item.rating;
-  const ratingBadge = formatRatingBadge(displayRating);
   const displayTitle = resolveDisplayTitle(item, locale);
   const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(displayTitle);
   const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
@@ -139,16 +137,6 @@ export const MediaCard = memo(function MediaCard({
 
         <div className="poster-card__overlay">
           <div className="poster-card__top">
-            {displayRating && ratingBadge ? (
-              <span
-                className="card-16x9__meta"
-                style={{ borderColor: ratingBadge.border, color: ratingBadge.fg }}
-              >
-                ★ {displayRating.toFixed(1)}
-              </span>
-            ) : (
-              <span />
-            )}
             <button
               type="button"
               className="mini-btn"
@@ -203,21 +191,11 @@ export const MediaCard = memo(function MediaCard({
       <div className="poster-card__caption">
         <div className="poster-card__title">{mainTitle}</div>
         {titleSubtitle && <div className="poster-card__subtitle">{titleSubtitle}</div>}
-        <div className="poster-card__sub">
-          {item.year ? <span>{item.year}</span> : null}
-          {displayRating && ratingBadge ? (
-            <span
-              className="rating-chip"
-              style={{
-                background: ratingBadge.bg,
-                borderColor: ratingBadge.border,
-                color: ratingBadge.fg,
-              }}
-            >
-              ★ {displayRating.toFixed(1)}
-            </span>
-          ) : null}
-        </div>
+        {item.year ? (
+          <div className="poster-card__sub">
+            <span>{item.year}</span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

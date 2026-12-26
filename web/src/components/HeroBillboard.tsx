@@ -1,17 +1,17 @@
 /**
  * @module web/src/components/HeroBillboard
  * Netflix-style full-bleed hero displaying the transparent library `logo.png`
- * over `backdrop.jpg`, rating badges, and quick playback actions.
+ * over `backdrop.jpg` with quick playback actions.
  */
 
 import { useEffect, useRef, useState } from "react";
 import type { MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { formatDurationMin, formatMpaaBadge, formatRatingBadge } from "../lib/format";
+import { formatDurationMin, formatMpaaBadge } from "../lib/format";
 import { resolveHorizontalSwipe, type RectBox } from "../lib/motion";
 import { resolveDisplayTitle } from "../lib/titles";
-import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus, LogoImdb } from "./Icons";
+import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
 
 interface HeroBillboardProps {
   items: MediaItem[];
@@ -43,7 +43,6 @@ export function HeroBillboard({
   if (!item) return null;
 
   const badge = formatMpaaBadge(item.mpaa);
-  const ratingBadge = formatRatingBadge(item.rating);
   const isLogoTop = item.posterLogoPosition === "top";
   const displayTitle = resolveDisplayTitle(item, locale);
   const duration = formatDurationMin(item.runtimeMin);
@@ -91,24 +90,6 @@ export function HeroBillboard({
           )}
 
           <div className="hero__meta">
-            {item.imdbRating ? (
-              <span className="hero__imdb">
-                <LogoImdb height={16} />
-                <strong>{item.imdbRating.toFixed(1)}</strong>
-              </span>
-            ) : null}
-            {item.rating && ratingBadge && (
-              <span
-                className="rating-chip rating-chip--hero"
-                style={{
-                  background: ratingBadge.bg,
-                  borderColor: ratingBadge.border,
-                  color: ratingBadge.fg,
-                }}
-              >
-                ★ {item.rating.toFixed(1)}
-              </span>
-            )}
             {item.year && <span>{item.year}</span>}
             {badge && (
               <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
