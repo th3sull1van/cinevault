@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { MediaDetail, TmdbSearchResult } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
+import { formatRatingBadge } from "../lib/format";
 import { IconClose, LogoTmdb } from "./Icons";
 
 interface TmdbIdentifyModalProps {
@@ -94,11 +95,22 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
                   <strong>
                     {r.title} {r.year ? `(${r.year})` : ""}
                   </strong>
-                  {r.rating ? (
-                    <span className="meta-rating" style={{ marginLeft: 8, fontSize: "0.82rem" }}>
-                      ★ {r.rating.toFixed(1)}
-                    </span>
-                  ) : null}
+                  {(() => {
+                    const rb = formatRatingBadge(r.rating);
+                    return r.rating && rb ? (
+                      <span
+                        className="rating-chip"
+                        style={{
+                          marginLeft: 8,
+                          background: rb.bg,
+                          borderColor: rb.border,
+                          color: rb.fg,
+                        }}
+                      >
+                        ★ {r.rating.toFixed(1)}
+                      </span>
+                    ) : null;
+                  })()}
                   {r.originalTitle && r.originalTitle !== r.title && (
                     <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{r.originalTitle}</div>
                   )}

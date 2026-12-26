@@ -9,11 +9,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
+import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
-import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoTmdb } from "./Icons";
+import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
   mediaId: number;
@@ -261,6 +261,8 @@ export function DetailsModal({
   const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
   const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
   const tmdbUrl = detail ? buildTmdbUrl(detail.kind, detail.tmdbId) : null;
+  const rtUrl = detail ? buildRottenTomatoesUrl(detail.originalTitle || detail.title) : null;
+  const rtPct = detail?.criticRating ? Math.round(detail.criticRating) : null;
   const allEpisodes = detail?.seasons.flatMap((s) => s.episodes) ?? [];
   const activeSeason = detail?.seasons[seasonIdx] ?? detail?.seasons[0] ?? null;
 
@@ -750,7 +752,26 @@ export function DetailsModal({
                           <strong>{detail.rating!.toFixed(1)}</strong>
                         </span>
                       ))}
-                    {detail.criticRating ? <span>{Math.round(detail.criticRating)}%</span> : null}
+                    {rtPct !== null &&
+                      (rtUrl ? (
+                        <a
+                          className={`rating-pill ${rtPct >= 60 ? "rating-pill--rt-fresh" : "rating-pill--rt-rotten"}`}
+                          href={rtUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t("details.openRottenTomatoes")}
+                        >
+                          <LogoRottenTomatoes fresh={rtPct >= 60} height={15} />
+                          <strong>{rtPct}%</strong>
+                        </a>
+                      ) : (
+                        <span
+                          className={`rating-pill ${rtPct >= 60 ? "rating-pill--rt-fresh" : "rating-pill--rt-rotten"}`}
+                        >
+                          <LogoRottenTomatoes fresh={rtPct >= 60} height={15} />
+                          <strong>{rtPct}%</strong>
+                        </span>
+                      ))}
                     </div>
                     <div className="detail-facts detail-facts--desktop">
                     {detail.year && <span>{detail.year}</span>}

@@ -130,6 +130,7 @@ export const ptBR: Translations = {
   "details.identifyTmdbTitle": "Identificar metadados no TMDB",
   "details.openImdb": "Abrir no IMDb",
   "details.openTmdb": "Abrir no TMDB",
+  "details.openRottenTomatoes": "Abrir no Rotten Tomatoes",
   "details.imdbVotes": "{votes} votos",
   "details.viewPoster": "Ver capa em tamanho grande",
   "details.logoLangs": "Logos",

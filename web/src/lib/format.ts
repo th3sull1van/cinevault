@@ -33,6 +33,31 @@ export function formatMpaaBadge(raw: string | null | undefined): MpaaBadge | nul
   };
 }
 
+export interface RatingBadge {
+  bg: string;
+  border: string;
+  fg: string;
+}
+
+/** Returns a dark translucent + colored-border badge palette for a 10- or 100-point rating. */
+export function formatRatingBadge(
+  score: number | null | undefined,
+  scale: 10 | 100 = 10,
+): RatingBadge | null {
+  if (!score || !Number.isFinite(score) || score <= 0) return null;
+  const pct = scale === 100 ? score : score * 10;
+  if (pct >= 75) {
+    return { bg: "rgba(22, 184, 87, 0.16)", border: "#16B857", fg: "#4ADE80" };
+  }
+  if (pct >= 60) {
+    return { bg: "rgba(244, 194, 13, 0.16)", border: "#EAB308", fg: "#FDE047" };
+  }
+  if (pct >= 45) {
+    return { bg: "rgba(247, 127, 0, 0.16)", border: "#F97316", fg: "#FB923C" };
+  }
+  return { bg: "rgba(229, 9, 20, 0.16)", border: "#EF4444", fg: "#F87171" };
+}
+
 /** Formats duration in minutes (`114` -> `"1h 54m"`). */
 export function formatDurationMin(minutes: number | null | undefined): string {
   if (!minutes || minutes <= 0) return "";

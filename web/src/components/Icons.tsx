@@ -189,6 +189,48 @@ export const LogoImdb = ({ height = 16 }: { height?: number }) => {
   );
 };
 
+/** Rotten Tomatoes vector mark: red Fresh tomato (`fresh=true`) or green Rotten splat (`fresh=false`). */
+export const LogoRottenTomatoes = ({
+  fresh = true,
+  height = 15,
+}: {
+  fresh?: boolean;
+  height?: number;
+}) => (
+  <svg
+    width={height}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+    style={{ display: "block", flexShrink: 0 }}
+  >
+    {fresh ? (
+      <>
+        <circle cx="12" cy="13.5" r="8.5" fill="#FA320A" />
+        <ellipse cx="9" cy="11" rx="2.4" ry="1.4" transform="rotate(-24 9 11)" fill="#FF6B4A" opacity="0.72" />
+        <path
+          d="M12 6.8c-.4-1.6-2.4-2.8-4.5-2.6 1.5 1.1 2.2 2.2 2.5 3.4-.9-.4-2.1-.6-3.2-.2 1.4.8 2.8 1.1 4.2 1.1-.4.7-.8 1.5-.8 2.3 1-.9 1.6-1.6 1.8-2.4.2.8.8 1.5 1.8 2.4 0-.8-.4-1.6-.8-2.3 1.4 0 2.8-.3 4.2-1.1-1.1-.4-2.3-.2-3.2.2.3-1.2 1-2.3 2.5-3.4-2.1-.2-4.1 1-4.5 2.6z"
+          fill="#22C55E"
+        />
+        <path d="M12 6.5c0-1.4.6-2.6 1.6-3.4" stroke="#15803D" strokeWidth="1.6" strokeLinecap="round" />
+      </>
+    ) : (
+      <>
+        <path
+          d="M12 3.2c1.2 0 1.6 2.3 2.8 2.6 1.1.3 2.9-1.3 3.7-.4.8.8-.8 2.7-.4 3.8.4 1.1 2.9 1.3 2.9 2.6s-2.4 1.8-2.6 2.9c-.2 1.1 1.6 2.8.7 3.7-.9.9-2.8-.7-3.9-.3-1.1.4-1.4 2.9-2.7 2.9s-1.7-2.4-2.9-2.7c-1.1-.3-2.9 1.3-3.7.4-.9-.9.8-2.7.3-3.8-.4-1.1-2.8-1.5-2.8-2.7s2.4-1.7 2.7-2.8c.3-1.1-1.4-2.9-.5-3.8.9-.9 2.7.7 3.8.3C10.5 5.3 10.8 3.2 12 3.2z"
+          fill="#84CC16"
+          stroke="#4D7C0F"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <circle cx="9.6" cy="11.2" r="1.4" fill="#BEF264" opacity="0.85" />
+        <circle cx="14.5" cy="14" r="1" fill="#4D7C0F" opacity="0.55" />
+      </>
+    )}
+  </svg>
+);
+
 export const ProfileAvatarGlyph = ({ icon, size = "56%" }: { icon: string; size?: string }) => {
   switch (icon) {
     case "star":

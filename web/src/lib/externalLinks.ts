@@ -25,6 +25,13 @@ export function buildTmdbUrl(
   return `https://www.themoviedb.org/${kind === "movie" ? "movie" : "tv"}/${clean}`;
 }
 
+/** Builds a Rotten Tomatoes search URL for the given title, or `null` if empty. */
+export function buildRottenTomatoesUrl(title: string | null | undefined): string | null {
+  const clean = title?.trim() ?? "";
+  if (!clean) return null;
+  return `https://www.rottentomatoes.com/search?search=${encodeURIComponent(clean)}`;
+}
+
 /** Formats vote counts compactly (`2612345` -> `"2.6M"`, `163332` -> `"163K"`, `4586` -> `"4.6K"`). */
 export function formatVoteCount(votes: number | null | undefined): string {
   if (!votes || !Number.isFinite(votes) || votes <= 0) return "";

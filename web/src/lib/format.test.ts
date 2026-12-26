@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   formatDurationMin,
   formatMpaaBadge,
+  formatRatingBadge,
   formatTimestamp,
   progressPercent,
   splitMediaTitle,
@@ -58,6 +59,51 @@ describe("format utilities", () => {
       fg: "#F4F4F5",
     });
     expect(formatMpaaBadge(null)).toBeNull();
+  });
+
+  test("formats rating badges across 10- and 100-point score tiers", () => {
+    expect(formatRatingBadge(8.8)).toEqual({
+      bg: "rgba(22, 184, 87, 0.16)",
+      border: "#16B857",
+      fg: "#4ADE80",
+    });
+    expect(formatRatingBadge(75, 100)).toEqual({
+      bg: "rgba(22, 184, 87, 0.16)",
+      border: "#16B857",
+      fg: "#4ADE80",
+    });
+    expect(formatRatingBadge(6.5)).toEqual({
+      bg: "rgba(244, 194, 13, 0.16)",
+      border: "#EAB308",
+      fg: "#FDE047",
+    });
+    expect(formatRatingBadge(60, 100)).toEqual({
+      bg: "rgba(244, 194, 13, 0.16)",
+      border: "#EAB308",
+      fg: "#FDE047",
+    });
+    expect(formatRatingBadge(5.3)).toEqual({
+      bg: "rgba(247, 127, 0, 0.16)",
+      border: "#F97316",
+      fg: "#FB923C",
+    });
+    expect(formatRatingBadge(45, 100)).toEqual({
+      bg: "rgba(247, 127, 0, 0.16)",
+      border: "#F97316",
+      fg: "#FB923C",
+    });
+    expect(formatRatingBadge(3.8)).toEqual({
+      bg: "rgba(229, 9, 20, 0.16)",
+      border: "#EF4444",
+      fg: "#F87171",
+    });
+    expect(formatRatingBadge(42, 100)).toEqual({
+      bg: "rgba(229, 9, 20, 0.16)",
+      border: "#EF4444",
+      fg: "#F87171",
+    });
+    expect(formatRatingBadge(0)).toBeNull();
+    expect(formatRatingBadge(null)).toBeNull();
   });
 
   test("formats minutes and player timestamps cleanly", () => {

@@ -128,6 +128,7 @@ export const en = {
   "details.identifyTmdbTitle": "Identify metadata on TMDB",
   "details.openImdb": "Open on IMDb",
   "details.openTmdb": "Open on TMDB",
+  "details.openRottenTomatoes": "Open on Rotten Tomatoes",
   "details.imdbVotes": "{votes} votes",
   "details.viewPoster": "View full poster",
   "details.logoLangs": "Logos",

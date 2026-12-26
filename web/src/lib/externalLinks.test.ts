@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "./externalLinks";
+import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } from "./externalLinks";
 
 describe("external IMDb & TMDB links helpers", () => {
   test("builds valid IMDb URLs and rejects invalid IDs", () => {
@@ -15,6 +15,17 @@ describe("external IMDb & TMDB links helpers", () => {
     expect(buildTmdbUrl("show", "207784")).toBe("https://www.themoviedb.org/tv/207784");
     expect(buildTmdbUrl("movie", "tt1375666")).toBeNull();
     expect(buildTmdbUrl("show", null)).toBeNull();
+  });
+
+  test("builds valid Rotten Tomatoes search URLs", () => {
+    expect(buildRottenTomatoesUrl("Fight Club")).toBe(
+      "https://www.rottentomatoes.com/search?search=Fight%20Club",
+    );
+    expect(buildRottenTomatoesUrl("  Clube da Luta  ")).toBe(
+      "https://www.rottentomatoes.com/search?search=Clube%20da%20Luta",
+    );
+    expect(buildRottenTomatoesUrl("   ")).toBeNull();
+    expect(buildRottenTomatoesUrl(null)).toBeNull();
   });
 
   test("formats vote counts compactly", () => {

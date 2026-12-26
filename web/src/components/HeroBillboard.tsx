@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { formatDurationMin, formatMpaaBadge } from "../lib/format";
+import { formatDurationMin, formatMpaaBadge, formatRatingBadge } from "../lib/format";
 import { resolveHorizontalSwipe, type RectBox } from "../lib/motion";
 import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus, LogoImdb } from "./Icons";
 
@@ -42,6 +42,7 @@ export function HeroBillboard({
   if (!item) return null;
 
   const badge = formatMpaaBadge(item.mpaa);
+  const ratingBadge = formatRatingBadge(item.rating);
   const duration = formatDurationMin(item.runtimeMin);
   const genreLine = [item.year, badge?.label, ...item.genres.slice(0, 2)].filter(Boolean).join(" • ");
 
@@ -93,7 +94,18 @@ export function HeroBillboard({
                 <strong>{item.imdbRating.toFixed(1)}</strong>
               </span>
             ) : null}
-            {item.rating && <span className="meta-rating">★ {item.rating.toFixed(1)}</span>}
+            {item.rating && ratingBadge && (
+              <span
+                className="rating-chip rating-chip--hero"
+                style={{
+                  background: ratingBadge.bg,
+                  borderColor: ratingBadge.border,
+                  color: ratingBadge.fg,
+                }}
+              >
+                ★ {item.rating.toFixed(1)}
+              </span>
+            )}
             {item.year && <span>{item.year}</span>}
             {badge && (
               <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
