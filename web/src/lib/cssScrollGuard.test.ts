@@ -134,17 +134,25 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(kbMatch![1]).toMatch(/transform\s*:\s*scale/);
   });
 
-  test("modals.css contains overscroll inside morph sheet and clears layout containment when open", () => {
+  test("modals.css contains overscroll inside morph sheet and pins mobile sheets to bottom 0", () => {
     const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const details = readFileSync(join(componentsDir, "DetailsModal.tsx"), "utf8");
     const backdrop = modals.match(/\.morph-backdrop\s*\{([^}]*)\}/)?.[1] ?? "";
     const openSheet = modals.match(/\.morph-sheet--open\s*\{([^}]*)\}/)?.[1] ?? "";
     const mobileBlock = modals.split("@media (max-width: 720px)")[1] ?? "";
+    const mobileSheet = mobileBlock.match(/\.morph-sheet\s*\{([^}]*)\}/)?.[1] ?? "";
     const mobilePanel = mobileBlock.match(/\.modal-panel\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(backdrop).toMatch(/overscroll-behavior\s*:\s*contain/);
     expect(openSheet).toMatch(/overscroll-behavior-y\s*:\s*contain/);
     expect(openSheet).toMatch(/contain\s*:\s*none/);
-    expect(mobilePanel).toMatch(/100dvh/);
+    expect(mobileSheet).toMatch(/bottom\s*:\s*0/);
+    expect(mobileSheet).toMatch(/top\s*:\s*calc\(14px \+ var\(--sat\)\)/);
+    expect(mobileSheet).toMatch(/border-bottom\s*:\s*none/);
+    expect(mobilePanel).toMatch(/max-height\s*:\s*100%/);
+    expect(mobilePanel).toMatch(/border-bottom\s*:\s*none/);
     expect(mobilePanel).not.toMatch(/100svh/);
+    expect(details).toContain('translate3d(0, 100%, 0)');
   });
 
   test("keeps unified rectangular rating badges exclusively inside modals", () => {

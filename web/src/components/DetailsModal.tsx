@@ -364,8 +364,9 @@ export function DetailsModal({
       dragY = offset;
       sheetEl.style.transform = `translate3d(0, ${offset}px, 0)`;
       if (backdropRef.current) {
+        const sheetH = sheetEl.clientHeight || targetBox.height;
         backdropRef.current.style.opacity = String(
-          computeBackdropDragOpacity(offset, targetBox.height),
+          computeBackdropDragOpacity(offset, sheetH),
         );
       }
     };
@@ -378,11 +379,12 @@ export function DetailsModal({
       if (!wasPull) return;
 
       sheetEl.classList.remove("morph-sheet--dragging");
+      const sheetH = sheetEl.clientHeight || targetBox.height;
       if (
         shouldDismissSheet({
           dragY,
           velocityPxPerMs: velocity,
-          sheetHeight: targetBox.height,
+          sheetHeight: sheetH,
         })
       ) {
         if (backdropRef.current) backdropRef.current.style.opacity = "";
@@ -579,10 +581,23 @@ export function DetailsModal({
 
   let sheetTransform: string | undefined;
   if (phase === "collapsed" || phase === "collapsing") {
-    sheetTransform = `translate3d(0, ${slideOffY}px, 0)`;
+    sheetTransform = isMobileBox
+      ? "translate3d(0, 100%, 0)"
+      : `translate3d(0, ${slideOffY}px, 0)`;
   } else if (phase === "expanding") {
     sheetTransform = "translate3d(0, 0, 0)";
   }
+
+  const sheetStyle = isMobileBox
+    ? { transform: sheetTransform }
+    : {
+        left: `${targetBox.left}px`,
+        top: `${targetBox.top}px`,
+        width: `${targetBox.width}px`,
+        height: `${targetBox.height}px`,
+        borderRadius: `${targetBox.borderRadius}px`,
+        transform: sheetTransform,
+      };
 
   return (
     <div
@@ -593,16 +608,7 @@ export function DetailsModal({
       <div
         ref={sheetRef}
         className={`morph-sheet morph-sheet--${phase}`}
-        style={{
-          left: `${targetBox.left}px`,
-          top: `${targetBox.top}px`,
-          width: `${targetBox.width}px`,
-          height: `${targetBox.height}px`,
-          borderRadius: isMobileBox
-            ? `${targetBox.borderRadius}px ${targetBox.borderRadius}px 0 0`
-            : `${targetBox.borderRadius}px`,
-          transform: sheetTransform,
-        }}
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sheet-grabber" aria-hidden="true" />
