@@ -125,4 +125,12 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(posterLogoHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-\d+px,\s*0\)/);
     expect(posterLogoTopHover).toMatch(/transform\s*:\s*translate3d\(0,\s*\d+px,\s*0\)/);
   });
+
+  test("kenBurns keyframes animate transform only so hero artwork reaches full brightness immediately", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const kbMatch = layout.match(/@keyframes\s+kenBurns\s*\{([\s\S]*?)\n\}/);
+    expect(kbMatch).not.toBeNull();
+    expect(kbMatch![1]).not.toMatch(/opacity/);
+    expect(kbMatch![1]).toMatch(/transform\s*:\s*scale/);
+  });
 });

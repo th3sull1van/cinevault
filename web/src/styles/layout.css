@@ -328,7 +328,7 @@
   object-fit: cover;
   object-position: center 20%;
   transform: scale(1.02);
-  animation: kenBurns 12s ease-out forwards;
+  animation: fadeIn 0.4s ease both, kenBurns 12s ease-out forwards;
 }
 
 .hero__vignette {
@@ -1179,11 +1179,9 @@
 
 @keyframes kenBurns {
   from {
-    opacity: 0.25;
     transform: scale(1.0);
   }
   to {
-    opacity: 1;
     transform: scale(1.06);
   }
 }
@@ -1302,7 +1300,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    animation: kenBurns 11s ease-out forwards;
+    animation: fadeIn 0.4s ease both, kenBurns 11s ease-out forwards;
   }
   .hero-mobile__bars {
     position: absolute;
@@ -1328,7 +1326,12 @@
   .hero-mobile__fade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(12, 12, 12, 0.96) 0%, rgba(12, 12, 12, 0.55) 30%, transparent 62%);
+    background: linear-gradient(
+      to top,
+      rgba(12, 12, 12, 0.92) 0%,
+      rgba(12, 12, 12, 0.42) 26%,
+      transparent 48%
+    );
     pointer-events: none;
   }
   .hero-mobile__info {
