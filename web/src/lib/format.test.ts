@@ -3,6 +3,7 @@ import {
   formatDurationMin,
   formatMpaaBadge,
   formatRatingBadge,
+  formatShowSeasonsSummary,
   formatTimestamp,
   progressPercent,
   splitMediaTitle,
@@ -145,5 +146,28 @@ describe("format utilities", () => {
       main: "",
       subtitle: null,
     });
+  });
+
+  test("formats show season summaries separating regular seasons from Specials", () => {
+    const labels = {
+      oneSeason: "1 season",
+      manySeasons: (count: number) => `${count} seasons`,
+      specials: "Specials",
+    };
+    expect(formatShowSeasonsSummary([], labels)).toBe("");
+    expect(formatShowSeasonsSummary([{ seasonNumber: 1 }], labels)).toBe("1 season");
+    expect(
+      formatShowSeasonsSummary([{ seasonNumber: 1 }, { seasonNumber: 2 }], labels),
+    ).toBe("2 seasons");
+    expect(
+      formatShowSeasonsSummary([{ seasonNumber: 1 }, { seasonNumber: 0 }], labels),
+    ).toBe("1 season • Specials");
+    expect(
+      formatShowSeasonsSummary(
+        [{ seasonNumber: 1 }, { seasonNumber: 2 }, { seasonNumber: 0 }],
+        labels,
+      ),
+    ).toBe("2 seasons • Specials");
+    expect(formatShowSeasonsSummary([{ seasonNumber: 0 }], labels)).toBe("Specials");
   });
 });

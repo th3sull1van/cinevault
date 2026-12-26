@@ -5,8 +5,8 @@
 1. **`shared/types.ts` (Contract):** Shared TypeScript types with zero runtime cost.
 2. **`server/` (Bun + `bun:sqlite`, 0 runtime deps):**
    - `config.ts`: project directories (`data/`, `data/cache/images/`, `data/cache/logos/`, `data/cache/subs/`, `data/cache/hls/`, `web/dist/`), environment variable defaults (`CINEVAULT_*`), and private IPv4 LAN detection.
-   - `db.ts`: SQLite in `WAL` mode (`synchronous=NORMAL`, `cache_size=-16000`, `temp_store=MEMORY`, `foreign_keys=ON`) with cached prepared statements.
-   - `nfo.ts`: zero-dependency XML NFO parser/builder compatible with Jellyfin and Kodi.
+   - `db.ts`: SQLite in `WAL` mode (`synchronous=NORMAL`, `cache_size=-16000`, `temp_store=MEMORY`, `foreign_keys=ON`) with cached prepared statements. Orders regular show seasons (`season_number >= 1`) ahead of Specials (`season_number = 0`) so unwatched shows always default `nextEpisode` to `S1:E1`.
+   - `nfo.ts`: zero-dependency XML NFO parser/builder compatible with Jellyfin and Kodi, including `<localizedtitles>` round-tripping.
    - `scanner.ts`: fully asynchronous incremental scanner using `node:fs/promises` + `readdir({ withFileTypes: true })`, bounded to **6 concurrent folders** (friendly to cloud/network mounts like Google Drive, NAS, SMB). Skips unchanged folders via `folder_mtime`.
    - `probe.ts`: lazy `ffprobe` inspection when opening details or starting playback; persists codec metadata in SQLite and registers embedded text subtitles.
    - `streaming.ts`:
@@ -21,10 +21,11 @@
    - `index.ts`: `Bun.serve` on `0.0.0.0:8096`, exporting `createServer()` for isolated tests on ephemeral port `0`.
 3. **`web/` (React + TypeScript + Vite):**
    - Lightweight SPA compiled to `web/dist/` and served directly by Bun.
-   - Zero-dependency i18n (`web/src/i18n/`) with `en` default and `pt-BR` included, auto-detected from `navigator.language`, persisted in `localStorage`, and live-switchable.
-   - Pure utilities (`vtt.ts`, `nativeLinks.ts`, `format.ts`, `carousel.ts`, `motion.ts`) isolated in `web/src/lib/` and TDD-tested via `bun test`.
-   - Adaptive mobile navigation: **iOS Liquid Glass** floating dock + circular search button vs. **Android Material 3 Expressive** bottom bar, respecting safe-area insets.
-   - Physical shared-element morph expansion/collapse from cards into `DetailsModal`.
+   - Zero-dependency lazy i18n (`web/src/i18n/`) covering the **30 most spoken world languages** (`en` default, `pt-BR` built in, 28 lazy-loaded chunks under `locales/`, RTL support for `ar`/`fa`/`ur`).
+   - Formal tokenized visual language documented in [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (`color-scheme: dark`, `accent-color`, semantic CSS variables, `tabular-nums`, connected segmented controls, WCAG AA focus/contrast, `forced-colors` support).
+   - Pure utilities (`vtt.ts`, `nativeLinks.ts`, `format.ts`, `carousel.ts`, `motion.ts`, `titles.ts`, `artwork.ts`, `externalLinks.ts`, `scrollLock.ts`) isolated in `web/src/lib/` and TDD-tested via `bun test`.
+   - Adaptive mobile navigation: **iOS Liquid Glass** floating dock + circular search button vs. **Android Material 3 Expressive** bottom bar, portaled to `document.body` with isolated `::before` `backdrop-filter` and safe-area insets.
+   - Bottom-slide `DetailsModal` sheet with chevron close, interactive 60 FPS pull-down-to-dismiss, **Seasons & Specials poster strip** (`/api/image/season/:id/poster?w=360`), and lazy-loaded secondary modals (`MediaEditModal`, `SettingsModal`, `TmdbIdentifyModal`).
    - Custom HTML Netflix-style subtitle overlay (`NetflixSubtitles.tsx`) using O(log n) binary search.
 4. **`desktop/` (.NET 10 + WebView2 + System Tray):**
    - `Program.cs`: single instance enforced via `Mutex` + `NamedPipe`.
@@ -35,7 +36,7 @@
 
 - `settings (key PK, value)`
 - `profiles (id PK, name, avatar_bg, avatar_icon, subtitle_prefs_json, default_player, created_at)`
-- `media_items (id PK, kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered, genres_json, tags_json, cast_json, directors_json, studios_json, tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id, folder_path UNIQUE, video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, file_size, codec_info_json, date_added, metadata_complete, folder_mtime, updated_at)`
+- `media_items (id PK, kind, title, original_title, localized_titles_json, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered, genres_json, tags_json, cast_json, directors_json, studios_json, tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id, folder_path UNIQUE, video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, poster_logo_position, file_size, codec_info_json, date_added, metadata_complete, folder_mtime, updated_at)`
 - `seasons (id PK, show_id FK, season_number, title, plot, poster_path, folder_path, UNIQUE(show_id, season_number))`
 - `episodes (id PK, show_id FK, season_id FK, season_number, episode_number, title, plot, rating, runtime_min, air_date, video_path UNIQUE, thumb_path, file_size, codec_info_json, date_added, metadata_complete)`
 - `subtitles (id PK, owner_kind, owner_id, source, stream_index, file_path, language, label, format, is_default)`

@@ -118,3 +118,27 @@ export function splitMediaTitle(raw: string): SplitTitleResult {
 
   return { main: clean, subtitle: null };
 }
+
+export interface SeasonSummaryLabels {
+  oneSeason: string;
+  manySeasons: (count: number) => string;
+  specials: string;
+}
+
+/**
+ * Formats a show's season summary distinguishing regular seasons (`seasonNumber > 0`)
+ * from Specials (`seasonNumber === 0`), e.g. `"1 season • Specials"` or `"2 seasons"`.
+ */
+export function formatShowSeasonsSummary(
+  seasons: ReadonlyArray<{ seasonNumber: number }>,
+  labels: SeasonSummaryLabels,
+): string {
+  if (seasons.length === 0) return "";
+  const regularCount = seasons.filter((s) => s.seasonNumber > 0).length;
+  const hasSpecials = seasons.some((s) => s.seasonNumber === 0);
+  const parts: string[] = [];
+  if (regularCount === 1) parts.push(labels.oneSeason);
+  else if (regularCount > 1) parts.push(labels.manySeasons(regularCount));
+  if (hasSpecials) parts.push(labels.specials);
+  return parts.join(" • ");
+}

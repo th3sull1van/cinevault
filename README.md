@@ -14,8 +14,8 @@
   <img src="https://img.shields.io/badge/Runtime-Bun%20%2B%20SQLite%20WAL-f59e0b?style=for-the-badge&amp;logo=bun&amp;logoColor=white" alt="Bun + SQLite WAL" />
   <img src="https://img.shields.io/badge/Frontend-React%20%2B%20Vite-0ea5e9?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React + Vite" />
   <img src="https://img.shields.io/badge/Desktop-.NET%2010%20WebView2-512bd4?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt=".NET 10 WebView2" />
-  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20PT--BR-6366f1?style=for-the-badge" alt="i18n EN and PT-BR" />
-  <img src="https://img.shields.io/badge/Tests-64%20Passing-10b981?style=for-the-badge" alt="64 Tests Passing" />
+  <img src="https://img.shields.io/badge/i18n-30%20Languages-6366f1?style=for-the-badge" alt="i18n 30 Languages" />
+  <img src="https://img.shields.io/badge/Tests-120%20Passing-10b981?style=for-the-badge" alt="120 Tests Passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge" alt="License MIT" /></a>
 </p>
 
@@ -38,10 +38,11 @@
 - **🎯 One-Click Native Player:** Launch media on Windows (default/MPV/VLC), Android (`intent://` with subtitles), iOS/tvOS (`vlc://`, `infuse://`), downloadable `.m3u` playlists, or copy direct stream URLs.
 - **💬 Netflix-Style HTML Subtitles:** Unified renderer for `.srt`, `.ass`/`.ssa`, and embedded MKV tracks with per-profile language, size, style, and sync offset (`-5s` to `+5s`).
 - **📱 Adaptive Mobile PWA:** Platform-aware navigation — **iOS Liquid Glass** floating dock + circular search button vs. **Android Material 3 Expressive** bottom bar, safe-area ready.
-- **🌍 Built-in Lightweight i18n:** Zero external dependencies — ships with **English** and **Português (BR)**, auto-detects browser language, and switches live from Profile Gate or Settings.
+- **🌍 Built-in 30-Language Lazy i18n:** Zero external dependencies — ships the 30 most spoken world languages (including RTL `ar`, `fa`, `ur`) with lazy-loaded bundles, multi-language titles, and BCP 47 localized cover logos (`logo.pt-BR.png`, `logo.en.png`, `logo.ja.png`).
+- **🎨 Clean Art + Seasons & Specials Posters:** Textless 2:3 vertical posters with floating transparent logos (`top` / `center` / `bottom` alignment per cover), unified IMDb/TMDB/Rotten Tomatoes/MPAA badges, and scrollable **Seasons & Specials poster cards** inside the Details sheet (regular seasons always precede Specials).
 - **🪟 Thin Windows Desktop Host:** Native `.NET 10 + Edge WebView2` app (`~167 KB` exe) with dark DWM frame, true fullscreen, and system tray keeping LAN streaming active when closed.
 - **☁️ Cloud & NAS Friendly:** 100% local SQLite WAL catalog, async incremental scanner (max 6 concurrent folders, never reads video bytes), and deduplicated local WebP thumbnail cache.
-- **🧪 Strict TDD & AI-Friendly:** 64/64 self-contained tests (embedded fixtures + temp `ffmpeg` media), shared single-source TypeScript contracts, and clean docs built for humans and AI agents.
+- **🧪 Strict TDD & AI-Friendly:** 120/120 self-contained tests (embedded fixtures + temp `ffmpeg` media), formal [Design System](docs/DESIGN_SYSTEM.md), shared single-source TypeScript contracts, and clean docs built for humans and AI agents.
 
 ## 🖼 Showcase
 
@@ -49,7 +50,7 @@
   <img src="docs/assets/showcase.svg" alt="CineVault Desktop and Mobile PWA Showcase" width="100%" />
 </div>
 
-> **Smooth by design:** physical shared-element card morph expansion into the details sheet, auto-centering horizontal carousels, transparent title logos over full-bleed backdrops, and GPU-composited animations throughout desktop, mobile, and Smart TV.
+> **Smooth by design:** bottom-slide details sheet with interactive 60 FPS pull-to-dismiss, Seasons & Specials poster cards, auto-centering horizontal carousels, transparent localized logos over clean art, and GPU-composited animations throughout desktop, mobile, and Smart TV.
 
 ## 📊 Performance Snapshot
 
@@ -57,10 +58,10 @@
 | :--- | :---: | :---: |
 | Server runtime dependencies (`server/package.json`) | **`0` packages** | `0` |
 | Idle Bun server memory (RSS, 120+ movies / 230+ eps) | **`~25 MB`** | `< 100 MB` |
-| Frontend JS bundle (`web/dist`, incl. i18n) | **`106.69 KB` gzip** | `< 120 KB` |
-| Frontend CSS bundle (`web/dist`) | **`9.34 KB` gzip** | Minimal |
+| Frontend main JS bundle (`web/dist`, lazy modals + 30 locales) | **`106.57 KB` gzip** | `< 120 KB` |
+| Frontend CSS bundle (`web/dist`) | **`12.43 KB` gzip** | Minimal |
 | Windows portable release archive | **`755.2 KB`** | Framework-dependent |
-| Full test suite (`bun run test`, 15 files) | **`64 / 64` in `1.1s`** | 100% portable |
+| Full test suite (`bun run test`, 20 files) | **`120 / 120` in `1.6s`** | 100% portable |
 
 ## 🏗 Architecture
 
@@ -141,7 +142,7 @@ bun run start:server
   <summary><strong>🧪 Running Tests &amp; Verification</strong></summary>
   <br />
 
-  All 64 tests are **100% self-contained** — no personal media library required:
+  All 120 tests are **100% self-contained** — no personal media library required:
   ```powershell
   bun run test
   bun run typecheck:server
@@ -155,6 +156,7 @@ bun run start:server
 | Document | Purpose |
 | :--- | :--- |
 | [AGENTS.md](AGENTS.md) | Project map, commands, and engineering invariants for AI agents |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Semantic design tokens, typography, motion, components, and a11y rules |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layered architecture, SQLite schema, and cloud/NAS optimizations |
 | [docs/API.md](docs/API.md) | Complete REST, streaming, HLS, and subtitle endpoint contract |
 | [docs/TESTING_AND_PERFORMANCE.md](docs/TESTING_AND_PERFORMANCE.md) | TDD workflow, test suites, and performance budgets |

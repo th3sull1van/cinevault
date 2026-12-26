@@ -57,8 +57,8 @@
 }
 
 .profile-gate__lang-select option {
-  background: #1a1a1d;
-  color: #f5f5f5;
+  background: var(--bg-option);
+  color: var(--text-primary);
 }
 
 .profile-gate__lang svg {
@@ -135,8 +135,8 @@
 }
 
 .profile-avatar--add {
-  background: #202020;
-  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
   color: var(--text-secondary);
 }
 
@@ -272,18 +272,20 @@
 .search-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  padding: 2px 3px;
+  min-height: 38px;
   transition: width 0.25s var(--ease-cinema), background 0.2s, border-color 0.2s;
-  width: 38px;
+  width: 40px;
   overflow: hidden;
 }
 
 .search-box--open {
   width: clamp(170px, 24vw, 290px);
+  padding: 2px 10px 2px 3px;
   background: rgba(20, 20, 20, 0.95);
   border-color: rgba(255, 255, 255, 0.35);
 }
@@ -292,8 +294,13 @@
   background: none;
   border: none;
   padding: 0;
-  display: flex;
-  color: #fff;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -304,6 +311,10 @@
   font-size: 0.9rem;
   width: 100%;
   min-width: 0;
+}
+
+.search-box:not(.search-box--open) .search-box__input {
+  display: none;
 }
 
 .icon-btn {
@@ -741,10 +752,10 @@
   position: absolute;
   left: 12px;
   bottom: 12px;
+  width: 72%;
+  height: 46%;
   max-width: 72%;
   max-height: 46%;
-  width: auto;
-  height: auto;
   object-fit: contain;
   object-position: left bottom;
   pointer-events: none;
@@ -754,6 +765,8 @@
 
 .card-16x9__logo--compact {
   bottom: 28px;
+  width: 56%;
+  height: 30%;
   max-width: 56%;
   max-height: 30%;
 }
@@ -959,8 +972,8 @@
 }
 
 .sort-pill__select option {
-  background: #1a1a1d;
-  color: #f5f5f5;
+  background: var(--bg-option);
+  color: var(--text-primary);
 }
 
 .sort-pill__chevron {
@@ -978,8 +991,10 @@
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
-  padding: 2px 0 14px;
+  padding: 2px 28px 14px 0;
   margin-bottom: 4px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
 }
 
 .genre-chips::-webkit-scrollbar {
@@ -1018,9 +1033,9 @@
 }
 
 .select-ctrl {
-  background: #1f1f1f;
+  background: var(--bg-popover);
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-size: 0.88rem;
 }
@@ -1126,10 +1141,10 @@
   left: 18px;
   right: 18px;
   bottom: 18px;
+  width: calc(100% - 36px);
+  height: min(24%, 68px);
   max-width: calc(100% - 36px);
   max-height: min(24%, 68px);
-  width: auto;
-  height: auto;
   margin: 0 auto;
   object-fit: contain;
   object-position: center bottom;

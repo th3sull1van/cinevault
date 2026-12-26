@@ -277,4 +277,21 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(details).toContain("createPortal(");
     expect(details).toContain("document.body");
   });
+
+  test("enforces design system tokens, accessible viewport meta, and season poster strip", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    const html = readFileSync(join(import.meta.dir, "..", "..", "index.html"), "utf8");
+    const details = readFileSync(join(import.meta.dir, "..", "components", "DetailsModal.tsx"), "utf8");
+
+    expect(tokens).toMatch(/color-scheme\s*:\s*dark/);
+    expect(tokens).toMatch(/accent-color\s*:\s*var\(--accent\)/);
+
+    expect(html).not.toMatch(/user-scalable\s*=\s*no/i);
+    expect(html).not.toMatch(/maximum-scale\s*=\s*1(\.0)?/i);
+    expect(html).toMatch(/<meta\s+name="description"/i);
+
+    expect(details).toContain("season-strip");
+    expect(details).toContain("season-card");
+    expect(details).toContain('imageUrl("season"');
+  });
 });

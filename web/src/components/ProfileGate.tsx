@@ -81,6 +81,8 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
     <div className="profile-gate">
       <div className="profile-gate__lang">
         <select
+          id="profile-gate-lang"
+          name="locale"
           className="profile-gate__lang-select"
           aria-label={t("common.interfaceLanguage")}
           value={locale}
@@ -137,12 +139,18 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
 
       {editing && (
         <div className="modal-backdrop" onClick={() => setEditing(null)}>
-          <div className="modal-panel modal-panel--narrow" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-panel modal-panel--narrow"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-editor-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button className="modal-close" onClick={() => setEditing(null)} aria-label={t("common.close")}>
               <IconClose />
             </button>
             <div className="modal-header">
-              <h2>{editing === "new" ? t("profiles.newProfile") : t("profiles.editProfile")}</h2>
+              <h2 id="profile-editor-title">{editing === "new" ? t("profiles.newProfile") : t("profiles.editProfile")}</h2>
             </div>
             <form className="modal-body" onSubmit={saveProfile}>
               <div className="row-inline" style={{ alignItems: "center", gap: 20 }}>
@@ -153,8 +161,10 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
                   <ProfileAvatarGlyph icon={avatarIcon} />
                 </div>
                 <div className="field" style={{ flex: 1 }}>
-                  <label>{t("profiles.nameLabel")}</label>
+                  <label htmlFor="profile-name">{t("profiles.nameLabel")}</label>
                   <input
+                    id="profile-name"
+                    name="profileName"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t("profiles.namePlaceholder")}
@@ -203,8 +213,10 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
               </div>
 
               <div className="field">
-                <label>{t("profiles.defaultPlayer")}</label>
+                <label htmlFor="profile-default-player">{t("profiles.defaultPlayer")}</label>
                 <select
+                  id="profile-default-player"
+                  name="defaultPlayer"
                   value={defaultPlayer}
                   onChange={(e) => setDefaultPlayer(e.target.value as DefaultPlayer)}
                 >

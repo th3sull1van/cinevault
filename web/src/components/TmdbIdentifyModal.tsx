@@ -62,12 +62,18 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
 
   return (
     <div className="modal-backdrop" onClick={onClose} style={{ zIndex: 80 }}>
-      <div className="modal-panel modal-panel--narrow" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-panel modal-panel--narrow"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tmdb-identify-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
         <div className="modal-header">
-          <h2 className="brand-heading">
+          <h2 id="tmdb-identify-title" className="brand-heading">
             <LogoTmdb height={14} /> <span>{t("tmdb.identifyHeading")}</span>
           </h2>
         </div>
@@ -75,12 +81,12 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
         <div className="modal-body">
           <form className="row-inline" onSubmit={runSearch}>
             <div className="field" style={{ flex: 1, minWidth: 180 }}>
-              <label>{t("tmdb.queryLabel")}</label>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tmdb.queryPlaceholder")} autoFocus />
+              <label htmlFor="tmdb-query">{t("tmdb.queryLabel")}</label>
+              <input id="tmdb-query" name="query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tmdb.queryPlaceholder")} autoFocus />
             </div>
             <div className="field" style={{ width: 96 }}>
-              <label>{t("tmdb.yearLabel")}</label>
-              <input value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("tmdb.yearPlaceholder")} />
+              <label htmlFor="tmdb-year">{t("tmdb.yearLabel")}</label>
+              <input id="tmdb-year" name="year" value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("tmdb.yearPlaceholder")} />
             </div>
             <button type="submit" className="btn btn--accent" style={{ marginTop: 20 }} disabled={searching}>
               {searching ? t("common.searching") : t("common.search")}
@@ -133,3 +139,5 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
     </div>
   );
 }
+
+export default TmdbIdentifyModal;

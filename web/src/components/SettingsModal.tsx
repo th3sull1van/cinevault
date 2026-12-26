@@ -147,13 +147,19 @@ export function SettingsModal({
 
   return (
     <div className={`modal-backdrop ${closing ? "modal-backdrop--closing" : ""}`} onClick={requestClose}>
-      <div className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="sheet-handle" />
         <button className="modal-close" onClick={requestClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
         <div className="modal-header">
-          <h2>{t("settings.title")}</h2>
+          <h2 id="settings-modal-title">{t("settings.title")}</h2>
         </div>
 
         <div className="modal-body">
@@ -161,8 +167,10 @@ export function SettingsModal({
           <section className="settings-card">
             <h3>{t("settings.appearanceTitle")}</h3>
             <div className="field">
-              <label>{t("common.interfaceLanguage")}</label>
+              <label htmlFor="settings-locale">{t("common.interfaceLanguage")}</label>
               <select
+                id="settings-locale"
+                name="locale"
                 value={locale}
                 onChange={(e) => setLocale(e.target.value as Locale)}
               >
@@ -175,8 +183,10 @@ export function SettingsModal({
               <small style={{ color: "var(--text-muted)" }}>{t("settings.langHint")}</small>
             </div>
             <div className="field">
-              <label>{t("settings.logoLangLabel")}</label>
+              <label htmlFor="settings-logo-lang">{t("settings.logoLangLabel")}</label>
               <select
+                id="settings-logo-lang"
+                name="logoLangPref"
                 value={logoLangPref}
                 onChange={(e) => onLogoLangPrefChange(e.target.value)}
               >
@@ -192,8 +202,10 @@ export function SettingsModal({
               </select>
               <small style={{ color: "var(--text-muted)" }}>{t("settings.logoLangHint")}</small>
             </div>
-            <label className="row-inline" style={{ marginTop: 4, fontSize: "0.86rem", cursor: "pointer" }}>
+            <label htmlFor="settings-clean-art" className="row-inline" style={{ marginTop: 4, fontSize: "0.86rem", cursor: "pointer" }}>
               <input
+                id="settings-clean-art"
+                name="cleanArt"
                 type="checkbox"
                 checked={cleanArt}
                 onChange={(e) => onCleanArtChange(e.target.checked)}
@@ -211,18 +223,7 @@ export function SettingsModal({
                 <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>
                   {t("settings.lanDesc")}
                 </p>
-                <code
-                  style={{
-                    background: "#121212",
-                    border: "1px solid var(--border-subtle)",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    fontSize: "0.95rem",
-                    color: "#fff",
-                  }}
-                >
-                  {primaryLanUrl}
-                </code>
+                <code className="lan-url-code">{primaryLanUrl}</code>
                 <div className="row-inline">
                   <button
                     className="btn btn--ghost btn--sm"
@@ -255,8 +256,10 @@ export function SettingsModal({
               <section className="settings-card">
                 <h3>{t("settings.playbackTitle", { name: profile.name })}</h3>
                 <div className="field">
-                  <label>{t("settings.defaultActionLabel")}</label>
+                  <label htmlFor="settings-default-player">{t("settings.defaultActionLabel")}</label>
                   <select
+                    id="settings-default-player"
+                    name="defaultPlayer"
                     value={defaultPlayer}
                     onChange={(e) => setDefaultPlayer(e.target.value as DefaultPlayer)}
                   >
@@ -265,8 +268,10 @@ export function SettingsModal({
                   </select>
                 </div>
                 <div className="field">
-                  <label>{t("settings.nativeCmdLabel")}</label>
+                  <label htmlFor="settings-native-cmd">{t("settings.nativeCmdLabel")}</label>
                   <input
+                    id="settings-native-cmd"
+                    name="nativePlayerCmd"
                     value={settings.nativePlayerCmd}
                     onChange={(e) => setSettings({ ...settings, nativePlayerCmd: e.target.value })}
                     placeholder={t("settings.nativeCmdPlaceholder")}
@@ -278,24 +283,30 @@ export function SettingsModal({
               <section className="settings-card">
                 <h3>{t("settings.libraryTitle")}</h3>
                 <div className="field">
-                  <label>{t("settings.moviesPathLabel")}</label>
+                  <label htmlFor="settings-movies-path">{t("settings.moviesPathLabel")}</label>
                   <input
+                    id="settings-movies-path"
+                    name="moviesPath"
                     value={settings.moviesPath}
                     onChange={(e) => setSettings({ ...settings, moviesPath: e.target.value })}
                     placeholder={t("settings.moviesPathPlaceholder")}
                   />
                 </div>
                 <div className="field">
-                  <label>{t("settings.showsPathLabel")}</label>
+                  <label htmlFor="settings-shows-path">{t("settings.showsPathLabel")}</label>
                   <input
+                    id="settings-shows-path"
+                    name="showsPath"
                     value={settings.showsPath}
                     onChange={(e) => setSettings({ ...settings, showsPath: e.target.value })}
                     placeholder={t("settings.showsPathPlaceholder")}
                   />
                 </div>
                 <div className="field">
-                  <label>{t("settings.scanIntervalLabel")}</label>
+                  <label htmlFor="settings-scan-interval">{t("settings.scanIntervalLabel")}</label>
                   <select
+                    id="settings-scan-interval"
+                    name="scanIntervalMin"
                     value={settings.scanIntervalMin}
                     onChange={(e) => setSettings({ ...settings, scanIntervalMin: Number(e.target.value) })}
                   >
@@ -345,8 +356,10 @@ export function SettingsModal({
                   <LogoTmdb height={12} /> <span>{t("settings.tmdbTitle")}</span>
                 </h3>
                 <div className="field">
-                  <label>{t("settings.tmdbKeyLabel")}</label>
+                  <label htmlFor="settings-tmdb-key">{t("settings.tmdbKeyLabel")}</label>
                   <input
+                    id="settings-tmdb-key"
+                    name="tmdbApiKey"
                     type="password"
                     value={settings.tmdbApiKey}
                     onChange={(e) => setSettings({ ...settings, tmdbApiKey: e.target.value })}
@@ -355,8 +368,10 @@ export function SettingsModal({
                 </div>
                 <div className="row-inline">
                   <div className="field" style={{ flex: 1, minWidth: 160 }}>
-                    <label>{t("settings.tmdbLangLabel")}</label>
+                    <label htmlFor="settings-tmdb-lang">{t("settings.tmdbLangLabel")}</label>
                     <select
+                      id="settings-tmdb-lang"
+                      name="tmdbLanguage"
                       value={settings.tmdbLanguage}
                       onChange={(e) => setSettings({ ...settings, tmdbLanguage: e.target.value })}
                     >
@@ -367,8 +382,10 @@ export function SettingsModal({
                       ))}
                     </select>
                   </div>
-                  <label className="row-inline" style={{ marginTop: 18, fontSize: "0.86rem", cursor: "pointer" }}>
+                  <label htmlFor="settings-write-local" className="row-inline" style={{ marginTop: 18, fontSize: "0.86rem", cursor: "pointer" }}>
                     <input
+                      id="settings-write-local"
+                      name="writeLocalMetadata"
                       type="checkbox"
                       checked={settings.writeLocalMetadata}
                       onChange={(e) => setSettings({ ...settings, writeLocalMetadata: e.target.checked })}
@@ -451,3 +468,5 @@ export function SettingsModal({
     </div>
   );
 }
+
+export default SettingsModal;

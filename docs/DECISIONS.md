@@ -27,3 +27,15 @@
 ## ADR-007: `shared/types.ts` and concise docs for AI collaboration
 - **Context:** Humans and AI agents should grasp API contracts, architecture, TDD rules, and performance budgets without scanning the whole repo.
 - **Decision:** Centralize shared types in `shared/types.ts`, keep `AGENTS.md` concise at the root, and maintain living docs under `docs/`.
+
+## ADR-008: Clean Art + BCP 47 Localized UI Logos & Per-Cover Alignment
+- **Context:** Baked-in title art breaks multi-language browsing and feels inconsistent across locales, while some vertical posters place negative space at the top, center, or bottom.
+- **Decision:** Prefer textless posters/backdrops overlaid with transparent BCP 47 localized logos (`logo.<locale>.(png|webp|svg)`) resolved via RFC 4647 fallback. Persist per-cover `poster_logo_position` (`"top" | "center" | "bottom"`) in SQLite and preserve it across rescans.
+
+## ADR-009: Bottom-Slide Pull-to-Dismiss Sheets & iOS PWA Dock Isolation
+- **Context:** Shared-element geometry morphs triggered layout work on low-end GPUs, and iOS standalone PWAs dropped `position: fixed` docks or clipped sheets when `overflow-x: clip` lived on `body`/`#root` or `backdrop-filter` sat inside transformed containers.
+- **Decision:** Replace card-morph expansion with a GPU-only bottom-slide sheet (`transform: translate3d`) featuring a chevron close button and interactive pull-down-to-dismiss. Move `overflow-x: clip` strictly onto `.view-stage`, isolate `backdrop-filter` onto `::before` pseudo-elements, and portal the mobile dock and `DetailsModal` to `document.body` (guarded by `cssScrollGuard.test.ts`).
+
+## ADR-010: Formal Design System, Lazy Modals & Regular-Before-Specials Season Ordering
+- **Context:** Hardcoded surface hexes, missing form labels/dimensions, and Specials (`season_number = 0`) sorting ahead of Season 1 hurt visual polish, accessibility, and new-show playback (`Assistir T0:E1`).
+- **Decision:** Formalize semantic tokens and WCAG/GPU rules in `docs/DESIGN_SYSTEM.md` + `tokens.css` (`color-scheme: dark`, `accent-color: var(--accent)`, `tabular-nums`, connected segmented controls). Lazy-load secondary modals (`MediaEditModal`, `SettingsModal`, `TmdbIdentifyModal`) to keep main JS under `120 KB` gzipped. Render clickable 2:3 Seasons & Specials poster cards in `DetailsModal` and sort regular seasons (`1..N`) before Specials (`0`) in SQLite so `nextEpisode` always starts at `S1:E1`.

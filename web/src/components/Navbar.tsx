@@ -153,8 +153,13 @@ export function Navbar({
             </button>
             <input
               ref={inputRef}
+              id="global-search"
+              name="q"
               className="search-box__input"
               placeholder={t("nav.searchPlaceholder")}
+              aria-label={t("nav.searchPlaceholder")}
+              tabIndex={isSearching ? 0 : -1}
+              aria-hidden={!isSearching}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               onBlur={() => {

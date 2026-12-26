@@ -69,6 +69,8 @@ export function CatalogGrid({
               <path d="M3 6h18M7 12h10M10 18h4" />
             </svg>
             <select
+              id="catalog-sort"
+              name="sort"
               className="sort-pill__select"
               value={sort}
               onChange={(e) => onSortChange(e.target.value as "recent" | "title" | "rating" | "year")}

@@ -94,6 +94,7 @@ export function HeroBillboard({
             className="hero__bg"
             src={imageUrl(item.kind, item.id, "backdrop", 1600)}
             alt={displayTitle}
+            fetchPriority="high"
             decoding="async"
           />
         )}
@@ -192,6 +193,7 @@ export function HeroBillboard({
               className="hero-mobile__poster"
               src={imageUrl(item.kind, item.id, item.hasPoster ? "poster" : "backdrop", 720)}
               alt={displayTitle}
+              fetchPriority="high"
               decoding="async"
             />
           )}

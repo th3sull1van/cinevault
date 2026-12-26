@@ -1,8 +1,17 @@
 :root {
+  color-scheme: dark;
+  accent-color: var(--accent);
+
   --bg-main: #141414;
   --bg-elevated: #181818;
   --bg-surface: #222222;
+  --bg-input: #121212;
+  --bg-popover: #1f1f1f;
+  --bg-toast: #242424;
+  --bg-option: #1a1a1d;
   --bg-glass: rgba(20, 20, 20, 0.88);
+  --surface-hover: rgba(255, 255, 255, 0.08);
+  --surface-active: rgba(255, 255, 255, 0.14);
   --border-subtle: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.22);
 
@@ -12,15 +21,26 @@
 
   --accent: #e50914;
   --accent-hover: #f6121d;
+  --accent-soft: rgba(229, 9, 20, 0.22);
   --match: #46d369;
+  --warn: #f59e0b;
+  --danger: #f87171;
+  --focus-ring: #ffffff;
 
   --font-display: "Outfit", "Inter", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.82rem;
+  --text-body: 0.92rem;
+  --text-lg: 1.05rem;
 
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+  --radius-sheet: 18px;
+  --radius-pill: 999px;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
 
   --nav-height: 68px;
   --gutter: clamp(18px, 4vw, 56px);
@@ -107,9 +127,20 @@ button {
 
 button:focus-visible,
 a:focus-visible,
+input:focus-visible,
+select:focus-visible,
 [tabindex="0"]:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+.catalog__count,
+.detail-facts,
+.rating-pill,
+.episode-num,
+.season-card__meta,
+.scrub-time {
+  font-variant-numeric: tabular-nums;
 }
 
 img {
@@ -181,5 +212,16 @@ img {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .icon-btn,
+  .genre-chip--active,
+  .segmented-control__btn--active,
+  .season-card--active {
+    border: 2px solid ButtonText;
+    outline: 1px solid Highlight;
   }
 }

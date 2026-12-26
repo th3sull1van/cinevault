@@ -211,7 +211,7 @@
 .scrub-time {
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
-  color: #e4e4e4;
+  color: var(--text-primary);
   min-width: 52px;
   text-align: center;
 }
@@ -295,12 +295,12 @@
 }
 
 .chip {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
   font-size: 0.8rem;
-  color: #e4e4e4;
+  color: var(--text-primary);
 }
 
 .chip--active {

@@ -117,6 +117,8 @@ export const MediaCard = memo(function MediaCard({
             className="poster-card__img"
             src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 500 : 480)}
             alt={displayTitle}
+            width={coverSlot === "poster" ? 340 : 480}
+            height={coverSlot === "poster" ? 510 : 270}
             loading="lazy"
             decoding="async"
           />
@@ -132,6 +134,8 @@ export const MediaCard = memo(function MediaCard({
               src={imageUrl(item.kind, item.id, "logo", 340, activeLogoLang)}
               alt=""
               aria-hidden="true"
+              width={340}
+              height={140}
               loading="lazy"
               decoding="async"
             />
@@ -279,7 +283,15 @@ export const ContinueCard = memo(function ContinueCard({
       }}
     >
       <div className="card-16x9__media">
-        <img className="card-16x9__img" src={src} alt={displayTitle} loading="lazy" decoding="async" />
+        <img
+          className="card-16x9__img"
+          src={src}
+          alt={displayTitle}
+          width={480}
+          height={270}
+          loading="lazy"
+          decoding="async"
+        />
         <div className="card-16x9__scrim" />
         {showCompactLogo ? (
           <>
@@ -287,18 +299,20 @@ export const ContinueCard = memo(function ContinueCard({
               className="card-16x9__logo card-16x9__logo--compact"
               src={imageUrl(entry.kind, entry.mediaId, "logo", 300, activeLogoLang)}
               alt={displayTitle}
+              width={300}
+              height={100}
               loading="lazy"
               decoding="async"
             />
             <span className="card-16x9__label">
-              <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
+              <small style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{subtitle}</small>
             </span>
           </>
         ) : (
           <span className="card-16x9__label">
             {displayTitle}
             <br />
-            <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
+            <small style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{subtitle}</small>
           </span>
         )}
         <div className="card-16x9__overlay">

@@ -93,13 +93,19 @@ export default function MediaEditModal({
       }}
       style={{ zIndex: 80 }}
     >
-      <div className="modal-panel modal-panel--narrow" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-panel modal-panel--narrow"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="media-edit-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
 
         <div className="modal-header">
-          <h2 className="brand-heading">
+          <h2 id="media-edit-title" className="brand-heading">
             <IconEdit size={18} />
             <span>{t("common.edit")}</span>
           </h2>
@@ -111,31 +117,38 @@ export default function MediaEditModal({
             <section className="settings-card">
               <h3>{t("details.coverLogoPos")}</h3>
               {detail.hasLogo && (
-                <div className="logo-lang-row">
-                  <span>{t("details.coverLogoPos")}:</span>
-                  <div className="logo-lang-pills">
-                    <button
-                      type="button"
-                      className={`logo-lang-pill ${detail.posterLogoPosition === "top" ? "logo-lang-pill--active" : ""}`}
-                      onClick={() => void onPosterLogoPositionChange("top")}
-                    >
-                      {t("details.logoPosTop")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`logo-lang-pill ${detail.posterLogoPosition === "center" ? "logo-lang-pill--active" : ""}`}
-                      onClick={() => void onPosterLogoPositionChange("center")}
-                    >
-                      {t("details.logoPosCenter")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`logo-lang-pill ${detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center" ? "logo-lang-pill--active" : ""}`}
-                      onClick={() => void onPosterLogoPositionChange("bottom")}
-                    >
-                      {t("details.logoPosBottom")}
-                    </button>
-                  </div>
+                <div
+                  className="segmented-control"
+                  role="radiogroup"
+                  aria-label={t("details.coverLogoPos")}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={detail.posterLogoPosition === "top"}
+                    className={`segmented-control__btn ${detail.posterLogoPosition === "top" ? "segmented-control__btn--active" : ""}`}
+                    onClick={() => void onPosterLogoPositionChange("top")}
+                  >
+                    {t("details.logoPosTop")}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={detail.posterLogoPosition === "center"}
+                    className={`segmented-control__btn ${detail.posterLogoPosition === "center" ? "segmented-control__btn--active" : ""}`}
+                    onClick={() => void onPosterLogoPositionChange("center")}
+                  >
+                    {t("details.logoPosCenter")}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center"}
+                    className={`segmented-control__btn ${detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center" ? "segmented-control__btn--active" : ""}`}
+                    onClick={() => void onPosterLogoPositionChange("bottom")}
+                  >
+                    {t("details.logoPosBottom")}
+                  </button>
                 </div>
               )}
               {(detail.availableLogoLangs?.length ?? 0) > 1 && (
@@ -170,6 +183,9 @@ export default function MediaEditModal({
               <div className="titles-editor__row">
                 <code className="detail-titles__code">ORIG</code>
                 <input
+                  id="media-edit-orig-title"
+                  name="originalTitle"
+                  aria-label={t("details.originalTitle")}
                   value={origTitleDraft}
                   onChange={(e) => setOrigTitleDraft(e.target.value)}
                   placeholder={t("details.originalTitle")}
@@ -179,6 +195,9 @@ export default function MediaEditModal({
                 <div key={code} className="titles-editor__row">
                   <code className="detail-titles__code">{code}</code>
                   <input
+                    id={`media-edit-title-${code}`}
+                    name={`title-${code}`}
+                    aria-label={`${t("details.titlesByLang")} (${code})`}
                     value={val}
                     onChange={(e) =>
                       setTitlesDraft((prev) => ({ ...prev, [code]: e.target.value }))
@@ -203,6 +222,8 @@ export default function MediaEditModal({
               ))}
               <div className="titles-editor__add">
                 <select
+                  id="media-edit-new-lang"
+                  name="newTitleLang"
                   value={newTitleLang}
                   onChange={(e) => setNewTitleLang(e.target.value)}
                   aria-label={t("details.addLangTitle")}
@@ -214,6 +235,9 @@ export default function MediaEditModal({
                   ))}
                 </select>
                 <input
+                  id="media-edit-new-title"
+                  name="newTitleValue"
+                  aria-label={t("details.titlePlaceholder")}
                   value={newTitleVal}
                   onChange={(e) => setNewTitleVal(e.target.value)}
                   placeholder={t("details.titlePlaceholder")}

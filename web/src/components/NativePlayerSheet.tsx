@@ -68,13 +68,20 @@ export function NativePlayerSheet({ target, onClose, onToast }: NativePlayerShee
 
   return (
     <div className={`modal-backdrop ${closing ? "modal-backdrop--closing" : ""}`} onClick={requestClose} style={{ zIndex: 130 }}>
-      <div className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`} style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="native-sheet-title"
+        style={{ maxWidth: 420 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="sheet-handle" />
         <button className="modal-close" onClick={requestClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
         <div className="modal-header">
-          <h2 style={{ fontSize: "1.2rem", display: "flex", alignItems: "center", gap: 8 }}>
+          <h2 id="native-sheet-title" style={{ fontSize: "1.2rem", display: "flex", alignItems: "center", gap: 8 }}>
             <IconExternal /> {t("native.title")}
           </h2>
         </div>

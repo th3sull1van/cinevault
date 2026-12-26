@@ -4,7 +4,7 @@
  * lightweight scan/TMDB status polling, modals, and cinema player.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type {
   ContinueWatchingItem,
   HomeData,
@@ -27,9 +27,10 @@ import { MediaRow } from "./components/MediaRow";
 import { Navbar, type NavTab } from "./components/Navbar";
 import { NativePlayerSheet, type NativeSheetTarget } from "./components/NativePlayerSheet";
 import { ProfileGate } from "./components/ProfileGate";
-import { SettingsModal } from "./components/SettingsModal";
-import { TmdbIdentifyModal } from "./components/TmdbIdentifyModal";
 import { WebPlayer } from "./components/WebPlayer";
+
+const SettingsModal = lazy(() => import("./components/SettingsModal"));
+const TmdbIdentifyModal = lazy(() => import("./components/TmdbIdentifyModal"));
 import { useI18n } from "./i18n";
 import {
   readCleanArtPref,
@@ -650,35 +651,39 @@ export function App() {
       )}
 
       {tmdbTarget && (
-        <TmdbIdentifyModal
-          media={tmdbTarget}
-          onClose={() => setTmdbTarget(null)}
-          onApplied={() => {
-            setDetailRefresh((n) => n + 1);
-            void loadHome();
-            void loadCatalog();
-          }}
-          onToast={showToast}
-        />
+        <Suspense fallback={null}>
+          <TmdbIdentifyModal
+            media={tmdbTarget}
+            onClose={() => setTmdbTarget(null)}
+            onApplied={() => {
+              setDetailRefresh((n) => n + 1);
+              void loadHome();
+              void loadCatalog();
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
       )}
 
       {settingsOpen && (
-        <SettingsModal
-          profile={activeProfile}
-          scanStatus={scanStatus}
-          tmdbStatus={tmdbStatus}
-          cleanArt={cleanArt}
-          onCleanArtChange={handleCleanArtChange}
-          logoLangPref={logoLangPref}
-          onLogoLangPrefChange={handleLogoLangPrefChange}
-          onClose={() => setSettingsOpen(false)}
-          onProfileUpdated={(p) => setActiveProfile(p)}
-          onToast={showToast}
-          onLibraryChanged={() => {
-            void loadHome();
-            void loadCatalog();
-          }}
-        />
+        <Suspense fallback={null}>
+          <SettingsModal
+            profile={activeProfile}
+            scanStatus={scanStatus}
+            tmdbStatus={tmdbStatus}
+            cleanArt={cleanArt}
+            onCleanArtChange={handleCleanArtChange}
+            logoLangPref={logoLangPref}
+            onLogoLangPrefChange={handleLogoLangPrefChange}
+            onClose={() => setSettingsOpen(false)}
+            onProfileUpdated={(p) => setActiveProfile(p)}
+            onToast={showToast}
+            onLibraryChanged={() => {
+              void loadHome();
+              void loadCatalog();
+            }}
+          />
+        </Suspense>
       )}
 
       {playRequest && (

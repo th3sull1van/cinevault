@@ -1105,10 +1105,14 @@ export function createDb(dbPath: string) {
 
     if (kind === "show") {
       const seasonRows = sql
-        .prepare("SELECT * FROM seasons WHERE show_id = ? ORDER BY season_number ASC")
+        .prepare(
+          "SELECT * FROM seasons WHERE show_id = ? ORDER BY CASE WHEN season_number = 0 THEN 999999 ELSE season_number END ASC",
+        )
         .all(id) as any[];
       const epRows = sql
-        .prepare("SELECT * FROM episodes WHERE show_id = ? ORDER BY season_number ASC, episode_number ASC")
+        .prepare(
+          "SELECT * FROM episodes WHERE show_id = ? ORDER BY CASE WHEN season_number = 0 THEN 999999 ELSE season_number END ASC, episode_number ASC",
+        )
         .all(id) as any[];
       const progressRows = sql
         .prepare("SELECT * FROM watch_progress WHERE profile_id = ? AND owner_kind = 'episode' AND show_id = ?")

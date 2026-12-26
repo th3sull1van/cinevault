@@ -290,4 +290,68 @@ describe("Catalog, Watch Progress, Watchlist & Search", () => {
     expect(db.queryLibrary({ q: "ザ・サッドネス" }).length).toBe(1);
     db.close();
   });
+
+  test("orders regular seasons before Specials (season 0) and defaults nextEpisode to S1:E1", () => {
+    const db = createDb(":memory:");
+    const showId = db.upsertMedia({
+      kind: "show",
+      title: "Violet Evergarden",
+      folderPath: "C:/Shows/Violet Evergarden (2018)",
+      metadataComplete: true,
+    });
+
+    const specialsId = db.upsertSeason({
+      showId,
+      seasonNumber: 0,
+      title: "Specials",
+      folderPath: "C:/Shows/Violet Evergarden (2018)/Specials",
+    });
+    const season1Id = db.upsertSeason({
+      showId,
+      seasonNumber: 1,
+      title: "Season 1",
+      folderPath: "C:/Shows/Violet Evergarden (2018)/Season 01",
+    });
+    const season2Id = db.upsertSeason({
+      showId,
+      seasonNumber: 2,
+      title: "Season 2",
+      folderPath: "C:/Shows/Violet Evergarden (2018)/Season 02",
+    });
+
+    db.upsertEpisode({
+      showId,
+      seasonId: specialsId,
+      seasonNumber: 0,
+      episodeNumber: 1,
+      title: "Special OVA",
+      videoPath: "C:/Shows/Violet Evergarden (2018)/Specials/S00E01.mkv",
+      metadataComplete: true,
+    });
+    const s1e1Id = db.upsertEpisode({
+      showId,
+      seasonId: season1Id,
+      seasonNumber: 1,
+      episodeNumber: 1,
+      title: "I Love You and Auto Memory Dolls",
+      videoPath: "C:/Shows/Violet Evergarden (2018)/Season 01/S01E01.mkv",
+      metadataComplete: true,
+    });
+    db.upsertEpisode({
+      showId,
+      seasonId: season2Id,
+      seasonNumber: 2,
+      episodeNumber: 1,
+      title: "Season 2 Opener",
+      videoPath: "C:/Shows/Violet Evergarden (2018)/Season 02/S02E01.mkv",
+      metadataComplete: true,
+    });
+
+    const detail = db.getMediaDetail("show", showId, 1);
+    expect(detail?.seasons.map((s) => s.seasonNumber)).toEqual([1, 2, 0]);
+    expect(detail?.nextEpisode?.seasonNumber).toBe(1);
+    expect(detail?.nextEpisode?.episodeNumber).toBe(1);
+    expect(detail?.nextEpisode?.episodeId).toBe(s1e1Id);
+    db.close();
+  });
 });

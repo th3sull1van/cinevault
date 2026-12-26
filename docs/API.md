@@ -23,7 +23,9 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | :--- | :--- | :--- |
 | `GET` | `/api/home?profileId=1` | Returns `HomeData`: `heroItems`, `continueWatching`, `watchlist`, `rows`, `genres`. |
 | `GET` | `/api/library?kind=movie\|show&genre=&q=&sort=recent\|title\|rating\|year&profileId=` | Filtered and sorted `MediaItem[]`. |
-| `GET` | `/api/media/:kind/:id?profileId=` | Returns `MediaDetail` (includes `subtitles`, `seasons`/`episodes`, `nextEpisode`). |
+| `GET` | `/api/media/:kind/:id?profileId=` | Returns `MediaDetail` (includes `subtitles`, `seasons`/`episodes` sorted with regular seasons `1..N` before Specials `0`, `nextEpisode` defaulting to `S1:E1`, `posterLogoPosition`, `localizedTitles`, `imdbRating`, `imdbVotes`, `criticRating`). |
+| `PATCH` | `/api/media/:kind/:id/display` | Body `{ posterLogoPosition: "top" \| "center" \| "bottom" }`. Persists per-cover logo alignment across rescans. |
+| `PATCH` | `/api/media/:kind/:id/titles` | Body `{ originalTitle?: string \| null, localizedTitles: Record<string, string> }`. Updates searchable per-language titles. |
 | `POST` | `/api/media/:kind/:id/probe` | Runs lazy `ffprobe` (or returns cached result) and updates embedded subtitles. |
 
 ## Progress & Watchlist
@@ -43,6 +45,7 @@ All JSON responses use `Content-Type: application/json; charset=utf-8` and share
 | `GET` | `/api/tmdb/search?kind=movie\|show&q=&year=` | Searches `TmdbSearchResult[]` on TMDB. |
 | `POST` | `/api/tmdb/apply/:kind/:id` | Body `{ tmdbId }`. Downloads metadata/artwork and updates SQLite (+ local folder if enabled). |
 | `POST` | `/api/tmdb/enrich-missing` | Starts background TMDB enrichment for incomplete items. |
+| `POST` | `/api/tmdb/sync-translations` | Backfills localized titles across supported languages from TMDB. |
 | `GET` | `/api/tmdb/status` | Returns `TmdbStatus`. |
 | `POST` | `/api/imdb/sync` | Starts IMDb official dataset sync (`title.ratings.tsv.gz`, `{ force?: boolean }`). |
 | `GET` | `/api/imdb/status` | Returns `ImdbSyncStatus` (`running`, `matched`, `totalWithImdbId`, `lastSyncAt`). |

@@ -11,7 +11,7 @@ import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, 
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
-import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
+import { formatDurationMin, formatMpaaBadge, formatShowSeasonsSummary, progressPercent } from "../lib/format";
 import {
   computeBackdropDragOpacity,
   computeExpandedModalBox,
@@ -447,6 +447,25 @@ export function DetailsModal({
   const rtPct = detail?.criticRating ? Math.round(detail.criticRating) : null;
   const allEpisodes = detail?.seasons.flatMap((s) => s.episodes) ?? [];
   const activeSeason = detail?.seasons[seasonIdx] ?? detail?.seasons[0] ?? null;
+  const seasonsSummary =
+    detail?.kind === "show"
+      ? formatShowSeasonsSummary(detail.seasons, {
+          oneSeason: t("details.seasonCountOne"),
+          manySeasons: (count) => t("details.seasonsCount", { count }),
+          specials: t("details.specials"),
+        })
+      : "";
+  const formatSeasonLabel = (s: MediaDetail["seasons"][number]) => {
+    if (s.seasonNumber === 0) {
+      const normalized = s.title.trim().toLowerCase();
+      if (!normalized || normalized === "specials" || normalized === "season 0" || normalized === "temporada 0") {
+        return t("details.specials");
+      }
+    }
+    return s.title || t("common.season", { n: s.seasonNumber });
+  };
+  const formatEpisodeCount = (count: number) =>
+    count === 1 ? t("details.episodeCountOne") : t("details.episodesCount", { count });
 
   const movieSubs = probedSubs ?? detail?.subtitles ?? [];
   const movieDefaultSub = movieSubs.find((s) => s.isDefault) ?? movieSubs[0] ?? null;
@@ -612,6 +631,9 @@ export function DetailsModal({
       <div
         ref={sheetRef}
         className={`morph-sheet morph-sheet--${phase}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={displayTitle || t("common.details")}
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
       >
@@ -834,9 +856,7 @@ export function DetailsModal({
                       </span>
                     )}
                     {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
-                    {detail.kind === "show" && detail.seasons.length > 0 && (
-                      <span>{t("common.season", { n: detail.seasons.length })}</span>
-                    )}
+                    {seasonsSummary && <span>{seasonsSummary}</span>}
                   </div>
                 </div>
               </div>
@@ -968,9 +988,7 @@ export function DetailsModal({
                       </span>
                     )}
                     {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
-                    {detail.kind === "show" && detail.seasons.length > 0 && (
-                      <span>{t("common.season", { n: detail.seasons.length })}</span>
-                    )}
+                    {seasonsSummary && <span>{seasonsSummary}</span>}
                     </div>
                   </div>
 
@@ -1026,20 +1044,82 @@ export function DetailsModal({
                 <section className="episodes-section">
                   <div className="episodes-header">
                     <h3>{t("details.seasonsAndEpisodes")}</h3>
-                    {detail.seasons.length > 1 && (
+                    {detail.seasons.length > 6 && (
                       <select
+                        id="season-jump"
+                        name="season"
+                        aria-label={t("details.seasonsAndEpisodes")}
                         className="select-ctrl"
                         value={seasonIdx}
                         onChange={(e) => setSeasonIdx(Number(e.target.value))}
                       >
                         {detail.seasons.map((s, idx) => (
                           <option key={s.id} value={idx}>
-                            {s.title} ({s.episodes.length} eps)
+                            {formatSeasonLabel(s)} ({s.episodes.length})
                           </option>
                         ))}
                       </select>
                     )}
                   </div>
+
+                  {detail.seasons.length > 0 && (
+                    <div
+                      className="season-strip"
+                      role="tablist"
+                      aria-label={t("details.seasonsAndEpisodes")}
+                    >
+                      {detail.seasons.map((s, idx) => {
+                        const isSpecial = s.seasonNumber === 0;
+                        const label = formatSeasonLabel(s);
+                        const selected = idx === seasonIdx;
+                        const posterUrl = s.hasPoster
+                          ? imageUrl("season", s.id, "poster", 360)
+                          : detail.hasPoster
+                            ? imageUrl("show", detail.id, "poster", 360)
+                            : null;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            className={`season-card ${selected ? "season-card--active" : ""}`}
+                            onClick={() => setSeasonIdx(idx)}
+                          >
+                            <div className="season-card__poster">
+                              {posterUrl ? (
+                                <img
+                                  src={posterUrl}
+                                  alt={label}
+                                  width={200}
+                                  height={300}
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              ) : (
+                                <div className="season-card__fallback" aria-hidden="true">
+                                  {isSpecial ? "SP" : `S${s.seasonNumber}`}
+                                </div>
+                              )}
+                              {isSpecial && (
+                                <span className="season-card__badge">{t("details.specials")}</span>
+                              )}
+                            </div>
+                            <span className="season-card__title">{label}</span>
+                            <span className="season-card__meta">
+                              {formatEpisodeCount(s.episodes.length)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {activeSeason.plot &&
+                    activeSeason.plot.trim() &&
+                    activeSeason.plot.trim() !== (detail.plot ?? "").trim() && (
+                      <p className="season-plot">{activeSeason.plot}</p>
+                    )}
 
                   <div>
                     {activeSeason.episodes.map((ep) => {
@@ -1061,7 +1141,10 @@ export function DetailsModal({
                                   : imageUrl("show", detail.id, detail.hasLandscape ? "landscape" : "backdrop", 320)
                               }
                               alt={ep.title}
+                              width={320}
+                              height={180}
                               loading="lazy"
+                              decoding="async"
                             />
                             {pct > 0 && (
                               <div className="card-progress">
