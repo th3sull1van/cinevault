@@ -8,11 +8,55 @@ import {
 } from "./format";
 
 describe("format utilities", () => {
-  test("formats Brazilian age ratings with official colors", () => {
-    expect(formatMpaaBadge("BR-L")).toEqual({ label: "L", bg: "#0C9F49", fg: "#FFFFFF" });
-    expect(formatMpaaBadge("BR-12")).toEqual({ label: "12", bg: "#F4C20D", fg: "#141414" });
-    expect(formatMpaaBadge("BR-16")).toEqual({ label: "16", bg: "#D62828", fg: "#FFFFFF" });
-    expect(formatMpaaBadge("18")).toEqual({ label: "18", bg: "#111111", fg: "#FFFFFF" });
+  test("formats Brazilian age ratings with outlined colored borders", () => {
+    expect(formatMpaaBadge("BR-L")).toEqual({
+      label: "L",
+      bg: "rgba(12, 159, 73, 0.16)",
+      border: "#16B857",
+      fg: "#4ADE80",
+    });
+    expect(formatMpaaBadge("LIVRE")).toEqual({
+      label: "L",
+      bg: "rgba(12, 159, 73, 0.16)",
+      border: "#16B857",
+      fg: "#4ADE80",
+    });
+    expect(formatMpaaBadge("BR-10")).toEqual({
+      label: "10",
+      bg: "rgba(0, 149, 217, 0.16)",
+      border: "#0EA5E9",
+      fg: "#38BDF8",
+    });
+    expect(formatMpaaBadge("BR-12")).toEqual({
+      label: "12",
+      bg: "rgba(244, 194, 13, 0.16)",
+      border: "#F4C20D",
+      fg: "#FDE047",
+    });
+    expect(formatMpaaBadge("BR-14")).toEqual({
+      label: "14",
+      bg: "rgba(247, 127, 0, 0.16)",
+      border: "#F97316",
+      fg: "#FB923C",
+    });
+    expect(formatMpaaBadge("BR-16")).toEqual({
+      label: "16",
+      bg: "rgba(229, 9, 20, 0.16)",
+      border: "#EF4444",
+      fg: "#F87171",
+    });
+    expect(formatMpaaBadge("18")).toEqual({
+      label: "18",
+      bg: "rgba(10, 10, 12, 0.85)",
+      border: "#A1A1AA",
+      fg: "#FFFFFF",
+    });
+    expect(formatMpaaBadge("PG-13")).toEqual({
+      label: "PG-13",
+      bg: "rgba(255, 255, 255, 0.08)",
+      border: "rgba(255, 255, 255, 0.36)",
+      fg: "#F4F4F5",
+    });
     expect(formatMpaaBadge(null)).toBeNull();
   });
 

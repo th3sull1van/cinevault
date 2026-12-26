@@ -6,24 +6,31 @@
 export interface MpaaBadge {
   label: string;
   bg: string;
+  border: string;
   fg: string;
 }
 
 const BR_RATING_COLORS: Record<string, MpaaBadge> = {
-  L: { label: "L", bg: "#0C9F49", fg: "#FFFFFF" },
-  "10": { label: "10", bg: "#0077B6", fg: "#FFFFFF" },
-  "12": { label: "12", bg: "#F4C20D", fg: "#141414" },
-  "14": { label: "14", bg: "#F77F00", fg: "#FFFFFF" },
-  "16": { label: "16", bg: "#D62828", fg: "#FFFFFF" },
-  "18": { label: "18", bg: "#111111", fg: "#FFFFFF" },
+  L: { label: "L", bg: "rgba(12, 159, 73, 0.16)", border: "#16B857", fg: "#4ADE80" },
+  "10": { label: "10", bg: "rgba(0, 149, 217, 0.16)", border: "#0EA5E9", fg: "#38BDF8" },
+  "12": { label: "12", bg: "rgba(244, 194, 13, 0.16)", border: "#F4C20D", fg: "#FDE047" },
+  "14": { label: "14", bg: "rgba(247, 127, 0, 0.16)", border: "#F97316", fg: "#FB923C" },
+  "16": { label: "16", bg: "rgba(229, 9, 20, 0.16)", border: "#EF4444", fg: "#F87171" },
+  "18": { label: "18", bg: "rgba(10, 10, 12, 0.85)", border: "#A1A1AA", fg: "#FFFFFF" },
 };
 
-/** Converts `BR-16`, `16`, `BR-L`, etc. into the official color-coded rating badge. */
+/** Converts `BR-16`, `16`, `BR-L`, `LIVRE`, etc. into an outlined color-coded rating badge. */
 export function formatMpaaBadge(raw: string | null | undefined): MpaaBadge | null {
   if (!raw) return null;
   const cleaned = raw.trim().toUpperCase().replace(/^BR[-_\s]*/i, "");
-  if (BR_RATING_COLORS[cleaned]) return BR_RATING_COLORS[cleaned]!;
-  return { label: raw.trim().toUpperCase(), bg: "#333333", fg: "#FFFFFF" };
+  const normalized = cleaned === "LIVRE" ? "L" : cleaned;
+  if (BR_RATING_COLORS[normalized]) return BR_RATING_COLORS[normalized]!;
+  return {
+    label: raw.trim().toUpperCase(),
+    bg: "rgba(255, 255, 255, 0.08)",
+    border: "rgba(255, 255, 255, 0.36)",
+    fg: "#F4F4F5",
+  };
 }
 
 /** Formats duration in minutes (`114` -> `"1h 54m"`). */

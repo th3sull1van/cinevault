@@ -395,10 +395,13 @@
   min-width: 24px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 4px;
-  font-size: 0.76rem;
+  border-radius: 5px;
+  border: 1.5px solid currentColor;
+  font-size: 0.74rem;
   font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 1;
+  box-sizing: border-box;
 }
 
 .hero__plot {

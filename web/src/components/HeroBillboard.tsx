@@ -96,7 +96,7 @@ export function HeroBillboard({
             {item.rating && <span className="meta-rating">★ {item.rating.toFixed(1)}</span>}
             {item.year && <span>{item.year}</span>}
             {badge && (
-              <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+              <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
                 {badge.label}
               </span>
             )}

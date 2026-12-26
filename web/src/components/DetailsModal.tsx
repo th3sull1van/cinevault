@@ -640,7 +640,7 @@ export function DetailsModal({
                   <div className="detail-facts">
                     {detail.year && <span>{detail.year}</span>}
                     {badge && (
-                      <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+                      <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
                         {badge.label}
                       </span>
                     )}
@@ -755,7 +755,7 @@ export function DetailsModal({
                     <div className="detail-facts detail-facts--desktop">
                     {detail.year && <span>{detail.year}</span>}
                     {badge && (
-                      <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+                      <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
                         {badge.label}
                       </span>
                     )}
