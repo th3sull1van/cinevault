@@ -577,13 +577,10 @@ export function DetailsModal({
       : null;
 
   const isMobileBox = window.innerWidth <= 720;
-  const slideOffY = Math.max(window.innerHeight - targetBox.top + 32, targetBox.height + 32);
 
   let sheetTransform: string | undefined;
   if (phase === "collapsed" || phase === "collapsing") {
-    sheetTransform = isMobileBox
-      ? "translate3d(0, 100%, 0)"
-      : `translate3d(0, ${slideOffY}px, 0)`;
+    sheetTransform = "translate3d(0, 100%, 0)";
   } else if (phase === "expanding") {
     sheetTransform = "translate3d(0, 0, 0)";
   }
@@ -593,9 +590,9 @@ export function DetailsModal({
     : {
         left: `${targetBox.left}px`,
         top: `${targetBox.top}px`,
+        bottom: 0,
         width: `${targetBox.width}px`,
-        height: `${targetBox.height}px`,
-        borderRadius: `${targetBox.borderRadius}px`,
+        borderRadius: `${targetBox.borderRadius}px ${targetBox.borderRadius}px 0 0`,
         transform: sheetTransform,
       };
 

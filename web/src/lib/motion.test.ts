@@ -62,10 +62,10 @@ describe("motion & gesture utilities", () => {
       safeTop: 0,
     });
     expect(desk.width).toBe(940);
-    expect(desk.height).toBe(736);
+    expect(desk.height).toBe(768);
     expect(desk.left).toBe(170);
     expect(desk.top).toBe(32);
-    expect(desk.borderRadius).toBe(12);
+    expect(desk.borderRadius).toBe(14);
     expect(desk.heroHeight).toBe(440);
 
     const mob = computeExpandedModalBox({

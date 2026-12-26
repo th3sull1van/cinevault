@@ -830,6 +830,7 @@
   position: fixed;
   background: var(--bg-elevated);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: none;
   box-shadow: 0 32px 84px rgba(0, 0, 0, 0.85);
   overflow: hidden;
   transform-origin: 0 0;

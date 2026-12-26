@@ -82,15 +82,15 @@ export function computeExpandedModalBox(opts: {
     };
   }
   const width = Math.min(940, Math.max(320, opts.viewportW - 48));
-  const height = Math.min(760, Math.max(360, opts.viewportH - 64));
+  const top = 32;
+  const height = Math.max(360, opts.viewportH - top);
   const left = Math.round((opts.viewportW - width) / 2);
-  const top = Math.max(32, Math.round((opts.viewportH - height) / 2));
   return {
     left,
     top,
     width,
     height,
-    borderRadius: 12,
+    borderRadius: 14,
     heroHeight: Math.min(440, Math.round((width * 9) / 16)),
   };
 }
