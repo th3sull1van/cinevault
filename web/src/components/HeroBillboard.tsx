@@ -43,6 +43,7 @@ export function HeroBillboard({
 
   const badge = formatMpaaBadge(item.mpaa);
   const ratingBadge = formatRatingBadge(item.rating);
+  const isLogoTop = item.posterLogoPosition === "top";
   const duration = formatDurationMin(item.runtimeMin);
   const genreLine = [item.year, badge?.label, ...item.genres.slice(0, 2)].filter(Boolean).join(" • ");
 
@@ -190,17 +191,32 @@ export function HeroBillboard({
               decoding="async"
             />
           )}
-          <div className="hero-mobile__fade" />
+          <div className={`hero-mobile__fade ${isLogoTop ? "hero-mobile__fade--compact" : ""}`} />
+          {isLogoTop && <div className="hero-mobile__fade-top" />}
+          {isLogoTop && (
+            <div className="hero-mobile__brand-top" key={`mob-brand-${item.id}`}>
+              {item.hasLogo ? (
+                <img
+                  className="hero-mobile__logo"
+                  src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
+                  alt={item.title}
+                />
+              ) : (
+                <h1 className="hero-mobile__title">{item.title}</h1>
+              )}
+            </div>
+          )}
           <div className="hero-mobile__info" key={`mob-info-${item.id}`} onClick={(e) => e.stopPropagation()}>
-            {item.hasLogo ? (
-              <img
-                className="hero-mobile__logo"
-                src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
-                alt={item.title}
-              />
-            ) : (
-              <h1 className="hero-mobile__title">{item.title}</h1>
-            )}
+            {!isLogoTop &&
+              (item.hasLogo ? (
+                <img
+                  className="hero-mobile__logo"
+                  src={imageUrl(item.kind, item.id, "logo", 500, activeLogoLang)}
+                  alt={item.title}
+                />
+              ) : (
+                <h1 className="hero-mobile__title">{item.title}</h1>
+              ))}
             {genreLine && <div className="hero-mobile__tags">{genreLine}</div>}
             <div className="hero-mobile__btns">
               <button className="btn btn--play" onClick={() => onPlay(item, "default")}>
