@@ -333,8 +333,14 @@
   gap: 8px 10px;
 }
 
-.detail-mobile-header {
+.detail-hero__mobile-brand,
+.detail-mobile-facts,
+.detail-mobile-poster {
   display: none;
+}
+
+.detail-story {
+  display: flow-root;
 }
 
 .brand-heading {
@@ -844,48 +850,61 @@
   .detail-hero__content {
     display: none;
   }
-  .detail-mobile-header {
+  .detail-hero__mobile-brand {
     display: flex;
+    justify-content: center;
     align-items: flex-end;
-    gap: 14px;
-    margin-bottom: 18px;
-    position: relative;
-    z-index: 1;
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    z-index: 4;
+    pointer-events: none;
   }
-  .detail-mobile-header__poster {
-    width: 92px;
-    border-radius: 9px;
-    margin-top: -46px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.58);
-  }
-  .detail-mobile-header__info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-bottom: 2px;
-  }
-  .detail-mobile-header__logo {
+  .detail-hero__mobile-logo {
     width: auto;
     height: auto;
-    max-width: 100%;
-    max-height: 46px;
+    max-width: 78%;
+    max-height: 84px;
     object-fit: contain;
-    object-position: left bottom;
+    object-position: center bottom;
     display: block;
+    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
   }
-  .detail-mobile-header__title {
+  .detail-hero__mobile-title {
     margin: 0;
+    text-align: center;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: 1.65rem;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.08;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
   }
-  .detail-mobile-header .detail-facts {
-    font-size: 0.82rem;
-    color: var(--text-secondary);
+  .detail-mobile-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
     font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .detail-meta {
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .detail-ratings {
+    justify-content: center;
+  }
+  .detail-mobile-poster {
+    display: block;
+    float: left;
+    width: 92px;
+    border-radius: 9px;
+    margin: 2px 14px 8px 0;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
   }
   .detail-facts--desktop {
     display: none;
@@ -922,7 +941,7 @@
     flex-shrink: 0;
   }
   .detail-body {
-    padding: 14px 16px 24px;
+    padding: 10px 16px 24px;
     z-index: 6;
   }
   .modal-header {
