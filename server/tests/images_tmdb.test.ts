@@ -11,7 +11,7 @@ import {
   parseLogoFilenameLang,
   resolveLocalizedLogoPath,
 } from "../src/images";
-import { createTmdbClient } from "../src/tmdb";
+import { createTmdbClient, extractLocalizedTitles } from "../src/tmdb";
 
 let fixtureDir = "";
 let landscapePath = "";
@@ -166,6 +166,18 @@ describe("TMDB client (mocked fetch)", () => {
       if (url.includes("image.tmdb.org")) {
         return new Response(fakePng, { headers: { "Content-Type": "image/png" } });
       }
+      if (url.includes("/translations")) {
+        return new Response(
+          JSON.stringify({
+            id: 170,
+            translations: [
+              { iso_639_1: "en", iso_3166_1: "US", data: { title: "28 Days Later" } },
+              { iso_639_1: "pt", iso_3166_1: "BR", data: { title: "Extermínio" } },
+              { iso_639_1: "ja", iso_3166_1: "JP", data: { title: "28日後..." } },
+            ],
+          }),
+        );
+      }
       return new Response(
         JSON.stringify({
           id: 170,
@@ -203,6 +215,13 @@ describe("TMDB client (mocked fetch)", () => {
               { iso_639_1: "pt", file_path: "/land-pt.jpg", vote_average: 6 },
             ],
           },
+          translations: {
+            translations: [
+              { iso_639_1: "en", iso_3166_1: "US", data: { title: "28 Days Later" } },
+              { iso_639_1: "pt", iso_3166_1: "BR", data: { title: "Extermínio" } },
+              { iso_639_1: "ja", iso_3166_1: "JP", data: { title: "28日後..." } },
+            ],
+          },
         }),
       );
     };
@@ -211,6 +230,11 @@ describe("TMDB client (mocked fetch)", () => {
     const detail = await tmdb.applyMetadata("movie", id, 170);
 
     expect(detail.title).toBe("Extermínio");
+    expect(detail.localizedTitles).toEqual({
+      en: "28 Days Later",
+      "pt-BR": "Extermínio",
+      ja: "28日後...",
+    });
     expect(detail.mpaa).toBe("BR-16");
     expect(detail.trailerYoutubeId).toBe("mWEhfF27O0c");
     expect(detail.metadataComplete).toBe(true);
@@ -245,6 +269,23 @@ describe("TMDB client (mocked fetch)", () => {
     expect(existsSync(join(folder2, "movie.nfo"))).toBe(false);
     expect(existsSync(localizedLogoCachePath(logoCache, "movie", id2, "en"))).toBe(true);
     expect(existsSync(localizedLogoCachePath(logoCache, "movie", id2, "pt"))).toBe(true);
+
+    // Standalone translations helper & batch sync
+    const extracted = extractLocalizedTitles(
+      {
+        translations: [
+          { iso_639_1: "zh", iso_3166_1: "TW", data: { name: "迷宮飯" } },
+          { iso_639_1: "en", iso_3166_1: "GB", data: { name: "Dungeon Meshi" } },
+          { iso_639_1: "en", iso_3166_1: "US", data: { name: "Delicious in Dungeon" } },
+        ],
+      },
+      "show",
+    );
+    expect(extracted).toEqual({ "zh-TW": "迷宮飯", en: "Delicious in Dungeon" });
+
+    const syncStatus = await tmdbCached.syncAllTranslations();
+    expect(syncStatus.updated).toBe(2);
+    expect(db.getMediaDetail("movie", id2, 1)?.localizedTitles.ja).toBe("28日後...");
 
     db.close();
   });

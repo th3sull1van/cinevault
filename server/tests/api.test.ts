@@ -281,4 +281,41 @@ describe("CineVault HTTP API integration", () => {
     const detailBottom = (await fetch(`${baseUrl}/api/media/movie/${movieId}?profileId=1`).then((r) => r.json())) as any;
     expect(detailBottom.posterLogoPosition).toBe("bottom");
   });
+
+  test("updates and searches localized titles via PATCH /api/media/:kind/:id/titles", async () => {
+    const badRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/titles`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ localizedTitles: ["invalid"] }),
+    });
+    expect(badRes.status).toBe(400);
+
+    const missingRes = await fetch(`${baseUrl}/api/media/movie/999999/titles`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ localizedTitles: { en: "Ghost" } }),
+    });
+    expect(missingRes.status).toBe(404);
+
+    const okRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/titles`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        originalTitle: "API テスト映画",
+        localizedTitles: { en: "API Test Film", "pt-BR": "Filme de Teste API", ja: "APIテスト", empty: "   " },
+      }),
+    });
+    expect(okRes.status).toBe(200);
+    const body = (await okRes.json()) as any;
+    expect(body.originalTitle).toBe("API テスト映画");
+    expect(body.localizedTitles).toEqual({
+      en: "API Test Film",
+      "pt-BR": "Filme de Teste API",
+      ja: "APIテスト",
+    });
+
+    const foundByPt = (await fetch(`${baseUrl}/api/library?q=${encodeURIComponent("Filme de Teste")}&profileId=1`).then((r) => r.json())) as any[];
+    expect(foundByPt.length).toBe(1);
+    expect(foundByPt[0].id).toBe(movieId);
+  });
 });

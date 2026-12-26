@@ -5,6 +5,7 @@
 
 import qrcode from "qrcode-generator";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type {
   AppSettings,
   DefaultPlayer,
@@ -359,8 +360,11 @@ export function SettingsModal({
                       value={settings.tmdbLanguage}
                       onChange={(e) => setSettings({ ...settings, tmdbLanguage: e.target.value })}
                     >
-                      <option value="en-US">English (US)</option>
-                      <option value="pt-BR">Português (Brasil)</option>
+                      {WORLD_LANGUAGES.map((l) => (
+                        <option key={l.tmdbCode} value={l.tmdbCode}>
+                          {l.label} ({l.tmdbCode})
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <label className="row-inline" style={{ marginTop: 18, fontSize: "0.86rem", cursor: "pointer" }}>
@@ -384,6 +388,16 @@ export function SettingsModal({
                     {tmdbStatus?.running
                       ? t("settings.enriching")
                       : `${t("settings.enrichBtn")} (${info?.missingMetadataCount ?? 0})`}
+                  </button>
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    disabled={tmdbStatus?.running || !settings.tmdbApiKey.trim()}
+                    onClick={async () => {
+                      await api.tmdbSyncTranslations();
+                      onToast(t("settings.syncTranslationsStarted"));
+                    }}
+                  >
+                    {t("settings.syncTranslationsBtn")}
                   </button>
                   <button
                     className="btn btn--ghost btn--sm brand-heading"

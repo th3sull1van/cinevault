@@ -24,6 +24,7 @@ import { createImdbRatingsSync } from "./imdb";
 import {
   createImageCache,
   listCachedLogoLangs,
+  normalizeLogoLang,
   resolveLocalizedLogoPath,
   type ImageSlot,
 } from "./images";
@@ -368,6 +369,43 @@ export function createServer(opts: ServerOptions = {}) {
           return json({ ok: true, posterLogoPosition: body.posterLogoPosition });
         }
 
+        const titlesMatch = path.match(/^\/api\/media\/(movie|show)\/(\d+)\/titles$/);
+        if (titlesMatch && (method === "PATCH" || method === "PUT")) {
+          const kind = titlesMatch[1] as MediaKind;
+          const id = Number.parseInt(titlesMatch[2]!, 10);
+          const body = (await req.json().catch(() => null)) as {
+            originalTitle?: unknown;
+            localizedTitles?: unknown;
+          } | null;
+          if (
+            !body ||
+            !body.localizedTitles ||
+            typeof body.localizedTitles !== "object" ||
+            Array.isArray(body.localizedTitles)
+          ) {
+            return errorJson("Invalid localizedTitles payload.", 400);
+          }
+          const sanitized: Record<string, string> = {};
+          for (const [rawKey, rawVal] of Object.entries(body.localizedTitles as Record<string, unknown>)) {
+            if (typeof rawVal !== "string") continue;
+            const normKey = normalizeLogoLang(rawKey);
+            const cleanVal = rawVal.trim();
+            if (normKey && cleanVal) sanitized[normKey] = cleanVal;
+          }
+          const originalTitle =
+            body.originalTitle === undefined
+              ? undefined
+              : body.originalTitle === null
+                ? null
+                : String(body.originalTitle).trim() || null;
+          const updated = db.updateLocalizedTitles(kind, id, {
+            ...(originalTitle !== undefined ? { originalTitle } : {}),
+            localizedTitles: sanitized,
+          });
+          if (!updated) return errorJson("Media item not found.", 404);
+          return json({ ok: true, ...updated });
+        }
+
         // Watch progress & Watchlist
         if (path === "/api/progress" && method === "POST") {
           const body = (await req.json()) as any;
@@ -444,6 +482,10 @@ export function createServer(opts: ServerOptions = {}) {
         }
         if (path === "/api/tmdb/enrich-missing" && method === "POST") {
           void tmdb.enrichMissingMetadata();
+          return json(tmdb.getStatus(), 202);
+        }
+        if (path === "/api/tmdb/sync-translations" && method === "POST") {
+          void tmdb.syncAllTranslations();
           return json(tmdb.getStatus(), 202);
         }
         if (path === "/api/tmdb/status" && method === "GET") {

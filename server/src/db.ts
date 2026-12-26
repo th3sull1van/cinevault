@@ -67,6 +67,7 @@ export interface UpsertMediaInput {
   landscapePath?: string | null;
   logoPath?: string | null;
   localizedLogos?: Record<string, string>;
+  localizedTitles?: Record<string, string>;
   fileSize?: number;
   dateAdded?: string | null;
   metadataComplete?: boolean;
@@ -183,6 +184,7 @@ interface MediaRowDb {
   landscape_path: string | null;
   logo_path: string | null;
   localized_logos_json: string;
+  localized_titles_json?: string;
   poster_logo_position?: string | null;
   file_size: number;
   codec_info_json: string | null;
@@ -210,6 +212,7 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     kind: row.kind,
     title: row.title,
     originalTitle: row.original_title,
+    localizedTitles: safeParseJson<Record<string, string>>(row.localized_titles_json, {}),
     year: row.year,
     tagline: row.tagline,
     plot: row.plot,
@@ -296,6 +299,7 @@ CREATE TABLE IF NOT EXISTS media_items (
   landscape_path TEXT,
   logo_path TEXT,
   localized_logos_json TEXT NOT NULL DEFAULT '{}',
+  localized_titles_json TEXT NOT NULL DEFAULT '{}',
   poster_logo_position TEXT NOT NULL DEFAULT 'bottom',
   file_size INTEGER DEFAULT 0,
   codec_info_json TEXT,
@@ -401,6 +405,9 @@ export function createDb(dbPath: string) {
   }
   if (!mediaCols.has("localized_logos_json")) {
     sql.exec("ALTER TABLE media_items ADD COLUMN localized_logos_json TEXT NOT NULL DEFAULT '{}';");
+  }
+  if (!mediaCols.has("localized_titles_json")) {
+    sql.exec("ALTER TABLE media_items ADD COLUMN localized_titles_json TEXT NOT NULL DEFAULT '{}';");
   }
   if (!mediaCols.has("poster_logo_position")) {
     sql.exec("ALTER TABLE media_items ADD COLUMN poster_logo_position TEXT NOT NULL DEFAULT 'bottom';");
@@ -608,7 +615,7 @@ export function createDb(dbPath: string) {
   function upsertMedia(input: UpsertMediaInput): number {
     const existing = sql
       .prepare(
-        "SELECT id, codec_info_json, imdb_id, imdb_rating, imdb_votes, localized_logos_json FROM media_items WHERE folder_path = ?",
+        "SELECT id, codec_info_json, imdb_id, imdb_rating, imdb_votes, localized_logos_json, localized_titles_json FROM media_items WHERE folder_path = ?",
       )
       .get(input.folderPath) as {
       id: number;
@@ -617,6 +624,7 @@ export function createDb(dbPath: string) {
       imdb_rating: number | null;
       imdb_votes: number | null;
       localized_logos_json: string;
+      localized_titles_json: string;
     } | null;
 
     const nextImdbId = input.imdbId ?? null;
@@ -636,6 +644,15 @@ export function createDb(dbPath: string) {
       input.localizedLogos !== undefined
         ? JSON.stringify(input.localizedLogos)
         : existing?.localized_logos_json ?? "{}";
+
+    const existingLocalizedTitles = existing
+      ? safeParseJson<Record<string, string>>(existing.localized_titles_json, {})
+      : {};
+    const mergedLocalizedTitles =
+      input.localizedTitles !== undefined
+        ? { ...existingLocalizedTitles, ...input.localizedTitles }
+        : existingLocalizedTitles;
+    const nextLocalizedTitlesJson = JSON.stringify(mergedLocalizedTitles);
 
     const params = [
       input.kind,
@@ -667,6 +684,7 @@ export function createDb(dbPath: string) {
       input.landscapePath ?? null,
       input.logoPath ?? null,
       nextLocalizedLogosJson,
+      nextLocalizedTitlesJson,
       input.fileSize ?? 0,
       input.dateAdded ?? nowIso(),
       input.metadataComplete ? 1 : 0,
@@ -682,7 +700,7 @@ export function createDb(dbPath: string) {
             rating = ?, critic_rating = ?, mpaa = ?, runtime_min = ?, premiered = ?,
             genres_json = ?, tags_json = ?, cast_json = ?, directors_json = ?, studios_json = ?,
             tmdb_id = ?, imdb_id = ?, imdb_rating = ?, imdb_votes = ?, tvdb_id = ?, collection_id = ?, trailer_youtube_id = ?,
-            video_path = ?, poster_path = ?, backdrop_path = ?, landscape_path = ?, logo_path = ?, localized_logos_json = ?,
+            video_path = ?, poster_path = ?, backdrop_path = ?, landscape_path = ?, logo_path = ?, localized_logos_json = ?, localized_titles_json = ?,
             file_size = ?, date_added = ?, metadata_complete = ?, folder_mtime = ?, updated_at = ?
           WHERE id = ?`,
         )
@@ -696,9 +714,9 @@ export function createDb(dbPath: string) {
           kind, title, original_title, year, tagline, plot, rating, critic_rating, mpaa, runtime_min, premiered,
           genres_json, tags_json, cast_json, directors_json, studios_json,
           tmdb_id, imdb_id, imdb_rating, imdb_votes, tvdb_id, collection_id, trailer_youtube_id,
-          video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json,
+          video_path, poster_path, backdrop_path, landscape_path, logo_path, localized_logos_json, localized_titles_json,
           file_size, date_added, metadata_complete, folder_mtime, updated_at, folder_path
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(...params, input.folderPath);
     return Number(res.lastInsertRowid);
@@ -1213,9 +1231,9 @@ export function createDb(dbPath: string) {
     if (q.q && q.q.trim()) {
       const pattern = `%${q.q.trim().toLowerCase()}%`;
       where.push(
-        "(LOWER(m.title) LIKE ? OR LOWER(COALESCE(m.original_title,'')) LIKE ? OR LOWER(m.genres_json) LIKE ? OR LOWER(m.cast_json) LIKE ? OR LOWER(m.directors_json) LIKE ?)",
+        "(LOWER(m.title) LIKE ? OR LOWER(COALESCE(m.original_title,'')) LIKE ? OR LOWER(m.localized_titles_json) LIKE ? OR LOWER(m.genres_json) LIKE ? OR LOWER(m.cast_json) LIKE ? OR LOWER(m.directors_json) LIKE ?)",
       );
-      args.push(pattern, pattern, pattern, pattern, pattern);
+      args.push(pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
     let orderBy = "COALESCE(m.date_added, m.updated_at) DESC, m.id DESC";
@@ -1245,6 +1263,7 @@ export function createDb(dbPath: string) {
           CASE WHEN wp.owner_kind = 'movie' THEN m.id ELSE s.id END AS media_id,
           CASE WHEN wp.owner_kind = 'movie' THEN 'movie' ELSE 'show' END AS kind,
           CASE WHEN wp.owner_kind = 'movie' THEN m.title ELSE s.title END AS title,
+          CASE WHEN wp.owner_kind = 'movie' THEN m.localized_titles_json ELSE s.localized_titles_json END AS localized_titles_json,
           CASE WHEN wp.owner_kind = 'movie' THEN m.landscape_path ELSE s.landscape_path END AS landscape_path,
           CASE WHEN wp.owner_kind = 'movie' THEN m.backdrop_path ELSE s.backdrop_path END AS backdrop_path,
           CASE WHEN wp.owner_kind = 'movie' THEN m.logo_path ELSE s.logo_path END AS logo_path,
@@ -1265,6 +1284,7 @@ export function createDb(dbPath: string) {
       mediaId: r.media_id,
       kind: r.kind,
       title: r.title,
+      localizedTitles: safeParseJson<Record<string, string>>(r.localized_titles_json, {}),
       ownerKind: r.owner_kind,
       ownerId: r.owner_id,
       ...(r.owner_kind === "episode"
@@ -1428,6 +1448,56 @@ export function createDb(dbPath: string) {
     return res.changes > 0;
   }
 
+  function updateLocalizedTitles(
+    kind: MediaKind,
+    id: number,
+    patch: { originalTitle?: string | null; localizedTitles: Record<string, string> },
+  ): { originalTitle: string | null; localizedTitles: Record<string, string> } | null {
+    const row = sql
+      .prepare("SELECT id, original_title FROM media_items WHERE id = ? AND kind = ?")
+      .get(id, kind) as { id: number; original_title: string | null } | null;
+    if (!row) return null;
+    const nextOriginal =
+      patch.originalTitle !== undefined ? patch.originalTitle : row.original_title;
+    sql
+      .prepare(
+        "UPDATE media_items SET original_title = ?, localized_titles_json = ?, updated_at = ? WHERE id = ? AND kind = ?",
+      )
+      .run(nextOriginal, JSON.stringify(patch.localizedTitles), nowIso(), id, kind);
+    return { originalTitle: nextOriginal, localizedTitles: patch.localizedTitles };
+  }
+
+  function listMediaWithTmdbId(): Array<{
+    id: number;
+    kind: MediaKind;
+    title: string;
+    tmdbId: string;
+    folderPath: string;
+    localizedTitles: Record<string, string>;
+  }> {
+    return (
+      sql
+        .prepare(
+          "SELECT id, kind, title, tmdb_id, folder_path, localized_titles_json FROM media_items WHERE tmdb_id IS NOT NULL AND TRIM(tmdb_id) != '' ORDER BY title ASC",
+        )
+        .all() as Array<{
+        id: number;
+        kind: MediaKind;
+        title: string;
+        tmdb_id: string;
+        folder_path: string;
+        localized_titles_json: string;
+      }>
+    ).map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      title: r.title,
+      tmdbId: r.tmdb_id.trim(),
+      folderPath: r.folder_path,
+      localizedTitles: safeParseJson<Record<string, string>>(r.localized_titles_json, {}),
+    }));
+  }
+
   function close(): void {
     sql.close();
   }
@@ -1468,6 +1538,8 @@ export function createDb(dbPath: string) {
     listImdbIds,
     updateImdbRatings,
     updatePosterLogoPosition,
+    updateLocalizedTitles,
+    listMediaWithTmdbId,
     getCounts,
     close,
   };

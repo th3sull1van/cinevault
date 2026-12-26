@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import { scrollCardIntoView } from "../lib/carousel";
 import { formatRatingBadge, splitMediaTitle } from "../lib/format";
 import type { RectBox } from "../lib/motion";
+import { resolveDisplayTitle } from "../lib/titles";
 import { IconCheck, IconClose, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
 
 export interface CardOpenMeta {
@@ -55,7 +56,8 @@ export const MediaCard = memo(function MediaCard({
   const timerRef = useRef<number | null>(null);
   const displayRating = item.imdbRating ?? item.rating;
   const ratingBadge = formatRatingBadge(displayRating);
-  const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(item.title);
+  const displayTitle = resolveDisplayTitle(item, locale);
+  const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(displayTitle);
   const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
   const showFloatingLogo = cleanArt && item.hasLogo && coverSlot !== null;
   const logoPos = item.posterLogoPosition === "top" ? "top" : "bottom";
@@ -113,12 +115,12 @@ export const MediaCard = memo(function MediaCard({
           <img
             className="poster-card__img"
             src={imageUrl(item.kind, item.id, coverSlot, coverSlot === "poster" ? 500 : 480)}
-            alt={item.title}
+            alt={displayTitle}
             loading="lazy"
             decoding="async"
           />
         ) : (
-          <div className="card-16x9__fallback">{item.title}</div>
+          <div className="card-16x9__fallback">{displayTitle}</div>
         )}
 
         {showFloatingLogo && (
@@ -256,7 +258,8 @@ export const ContinueCard = memo(function ContinueCard({
   const src = useEpisodeThumb
     ? imageUrl("episode", entry.ownerId, "thumb", 480)
     : imageUrl(entry.kind, entry.mediaId, cardSlot, 480);
-  const showCompactLogo = cleanArt && !useEpisodeThumb && cardSlot === "backdrop" && entry.hasLogo;
+  const showCompactLogo = cleanArt && entry.hasLogo && (useEpisodeThumb || cardSlot === "backdrop");
+  const displayTitle = resolveDisplayTitle(entry, locale);
 
   const subtitle =
     entry.ownerKind === "episode"
@@ -295,14 +298,14 @@ export const ContinueCard = memo(function ContinueCard({
       }}
     >
       <div className="card-16x9__media">
-        <img className="card-16x9__img" src={src} alt={entry.title} loading="lazy" decoding="async" />
+        <img className="card-16x9__img" src={src} alt={displayTitle} loading="lazy" decoding="async" />
         <div className="card-16x9__scrim" />
         {showCompactLogo ? (
           <>
             <img
               className="card-16x9__logo card-16x9__logo--compact"
               src={imageUrl(entry.kind, entry.mediaId, "logo", 300, activeLogoLang)}
-              alt={entry.title}
+              alt={displayTitle}
               loading="lazy"
               decoding="async"
             />
@@ -312,7 +315,7 @@ export const ContinueCard = memo(function ContinueCard({
           </>
         ) : (
           <span className="card-16x9__label">
-            {entry.title}
+            {displayTitle}
             <br />
             <small style={{ color: "#cfcfcf", fontWeight: 500 }}>{subtitle}</small>
           </span>

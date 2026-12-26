@@ -235,4 +235,44 @@ describe("Catalog, Watch Progress, Watchlist & Search", () => {
     expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("top");
     db.close();
   });
+
+  test("persists, merges, and searches localizedTitles across rescans", () => {
+    const db = createDb(":memory:");
+    const folderPath = "C:/Movies/The Sadness (2021)";
+    const movieId = db.upsertMedia({
+      kind: "movie",
+      title: "A Tristeza",
+      originalTitle: "哭悲",
+      localizedTitles: { "pt-BR": "A Tristeza", en: "The Sadness" },
+      folderPath,
+      metadataComplete: true,
+    });
+
+    expect(db.queryLibrary({ q: "The Sadness" }).length).toBe(1);
+    expect(db.queryLibrary({ q: "哭悲" }).length).toBe(1);
+    expect(db.queryLibrary({ q: "Tristeza" }).length).toBe(1);
+
+    db.updateLocalizedTitles("movie", movieId, {
+      localizedTitles: { "pt-BR": "A Tristeza", en: "The Sadness", ja: "ザ・サッドネス" },
+    });
+
+    // Rescan with only pt-BR preserves existing en and ja titles
+    db.upsertMedia({
+      kind: "movie",
+      title: "A Tristeza",
+      originalTitle: "哭悲",
+      localizedTitles: { "pt-BR": "A Tristeza" },
+      folderPath,
+      metadataComplete: true,
+    });
+
+    const detail = db.getMediaDetail("movie", movieId, 1);
+    expect(detail?.localizedTitles).toEqual({
+      "pt-BR": "A Tristeza",
+      en: "The Sadness",
+      ja: "ザ・サッドネス",
+    });
+    expect(db.queryLibrary({ q: "ザ・サッドネス" }).length).toBe(1);
+    db.close();
+  });
 });

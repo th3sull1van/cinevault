@@ -106,6 +106,52 @@ function pickBestLogoPerLang(entries: TmdbImageEntry[] | undefined): Map<string,
   return out;
 }
 
+const REGIONAL_KEEP_PAIRS = new Set(["pt-BR", "zh-CN", "zh-TW"]);
+
+/** Extracts localized titles from TMDB `/translations` payload into canonical BCP 47 keys. */
+export function extractLocalizedTitles(translationsObj: any, kind: MediaKind): Record<string, string> {
+  const list = (translationsObj?.translations ?? []) as Array<{
+    iso_639_1?: string;
+    iso_3166_1?: string;
+    data?: { title?: string; name?: string };
+  }>;
+  const out: Record<string, string> = {};
+  const priority = new Map<string, number>();
+
+  for (const entry of list) {
+    const rawTitle = (kind === "movie" ? entry.data?.title : entry.data?.name)?.trim();
+    if (!rawTitle) continue;
+    const lang = (entry.iso_639_1 ?? "").trim().toLowerCase();
+    const region = (entry.iso_3166_1 ?? "").trim().toUpperCase();
+    if (!lang) continue;
+
+    const regionalTag = region ? `${lang}-${region}` : lang;
+    const key = REGIONAL_KEEP_PAIRS.has(regionalTag)
+      ? regionalTag
+      : normalizeLogoLang(lang);
+    if (!key) continue;
+
+    const score =
+      (key === "en" && region === "US") ||
+      (key === "es" && region === "ES") ||
+      (key === "fr" && region === "FR") ||
+      (key === "de" && region === "DE") ||
+      (key === "pt-BR" && region === "BR") ||
+      (key === "zh-CN" && region === "CN") ||
+      (key === "zh-TW" && region === "TW")
+        ? 3
+        : !region
+          ? 2
+          : 1;
+    const prevScore = priority.get(key) ?? 0;
+    if (score >= prevScore) {
+      out[key] = rawTitle;
+      priority.set(key, score);
+    }
+  }
+  return out;
+}
+
 /** Creates a TMDB client with injectable `fetchFn` for fast unit tests. */
 export function createTmdbClient(
   db: CineVaultDb,
@@ -199,8 +245,8 @@ export function createTmdbClient(
     const imageLang = lang.toLowerCase().startsWith("pt") ? "pt" : "en";
     const append =
       kind === "movie"
-        ? "credits,images,videos,release_dates"
-        : "credits,images,videos,content_ratings,external_ids";
+        ? "credits,images,videos,release_dates,translations"
+        : "credits,images,videos,content_ratings,external_ids,translations";
     const data = await apiGet(`/${kind === "movie" ? "movie" : "tv"}/${tmdbId}`, {
       language: lang,
       append_to_response: append,
@@ -209,6 +255,11 @@ export function createTmdbClient(
 
     const title: string = (kind === "movie" ? data.title : data.name) || paths.title;
     const originalTitle: string | null = (kind === "movie" ? data.original_title : data.original_name) ?? null;
+    const localizedTitles = extractLocalizedTitles(data.translations, kind);
+    const activeLangKey = normalizeLogoLang(lang);
+    if (activeLangKey && title) {
+      localizedTitles[activeLangKey] = title;
+    }
     const premiered: string | null = (kind === "movie" ? data.release_date : data.first_air_date) ?? null;
     const year = premiered && premiered.length >= 4 ? Number.parseInt(premiered.slice(0, 4), 10) : null;
     const plot: string | null = data.overview?.trim() || null;
@@ -312,6 +363,7 @@ export function createTmdbClient(
       const nfoInput = {
         title,
         originalTitle,
+        localizedTitles,
         year,
         tagline,
         plot,
@@ -338,6 +390,7 @@ export function createTmdbClient(
       kind,
       title,
       originalTitle,
+      localizedTitles,
       year,
       tagline,
       plot,
@@ -512,11 +565,58 @@ export function createTmdbClient(
     return enrichPromise;
   }
 
+  async function syncAllTranslations(): Promise<TmdbStatus> {
+    if (enrichPromise) return enrichPromise;
+
+    enrichPromise = (async () => {
+      status.running = true;
+      status.currentItem = "";
+      status.processed = 0;
+      status.updated = 0;
+      status.failed = 0;
+      status.error = null;
+
+      try {
+        requireKey();
+        const items = db.listMediaWithTmdbId();
+        status.total = items.length;
+
+        for (const item of items) {
+          status.currentItem = item.title;
+          try {
+            const payload = await apiGet(
+              `/${item.kind === "movie" ? "movie" : "tv"}/${item.tmdbId}/translations`,
+            );
+            const fetched = extractLocalizedTitles(payload, item.kind);
+            const merged = { ...item.localizedTitles, ...fetched };
+            db.updateLocalizedTitles(item.kind, item.id, { localizedTitles: merged });
+            status.updated++;
+          } catch {
+            status.failed++;
+          } finally {
+            status.processed++;
+          }
+        }
+        status.lastRunAt = new Date().toISOString();
+      } catch (err) {
+        status.error = err instanceof Error ? err.message : String(err);
+      } finally {
+        status.running = false;
+        status.currentItem = "";
+        enrichPromise = null;
+      }
+
+      return { ...status };
+    })();
+
+    return enrichPromise;
+  }
+
   function getStatus(): TmdbStatus {
     return { ...status };
   }
 
-  return { search, applyMetadata, enrichMissingMetadata, getStatus };
+  return { search, applyMetadata, enrichMissingMetadata, syncAllTranslations, getStatus };
 }
 
 export type TmdbClient = ReturnType<typeof createTmdbClient>;

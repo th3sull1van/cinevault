@@ -3,6 +3,7 @@
  * Pure Clean Art + UI Logo selection helpers, BCP 47 logo language options, and preference persistence.
  */
 
+import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type { MediaItem } from "../../../shared/types";
 
 export const CLEAN_ART_STORAGE_KEY = "cinevault_clean_art";
@@ -15,14 +16,7 @@ export interface LogoLangOption {
 
 export const LOGO_LANG_OPTIONS: LogoLangOption[] = [
   { code: "auto" },
-  { code: "pt-BR", label: "Português (BR) — pt-BR" },
-  { code: "en", label: "English — en" },
-  { code: "es", label: "Español — es" },
-  { code: "ja", label: "日本語 — ja" },
-  { code: "fr", label: "Français — fr" },
-  { code: "de", label: "Deutsch — de" },
-  { code: "it", label: "Italiano — it" },
-  { code: "ko", label: "한국어 — ko" },
+  ...WORLD_LANGUAGES.map((l) => ({ code: l.code, label: `${l.label} — ${l.code}` })),
   { code: "default" },
 ];
 

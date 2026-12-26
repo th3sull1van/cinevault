@@ -100,6 +100,15 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ posterLogoPosition }),
     }),
+  updateMediaTitles: (
+    kind: MediaKind,
+    id: number,
+    payload: { originalTitle?: string | null; localizedTitles: Record<string, string> },
+  ) =>
+    req<{ ok: boolean; originalTitle: string | null; localizedTitles: Record<string, string> }>(
+      `/api/media/${kind}/${id}/titles`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+    ),
   probeMedia: (ownerKind: OwnerKind, ownerId: number) =>
     req<{ codec: CodecInfo; subtitles: SubtitleTrack[] }>(`/api/media/${ownerKind}/${ownerId}/probe`, {
       method: "POST",
@@ -143,6 +152,7 @@ export const api = {
       body: JSON.stringify({ tmdbId }),
     }),
   tmdbEnrichMissing: () => req<TmdbStatus>("/api/tmdb/enrich-missing", { method: "POST" }),
+  tmdbSyncTranslations: () => req<TmdbStatus>("/api/tmdb/sync-translations", { method: "POST" }),
   tmdbStatus: () => req<TmdbStatus>("/api/tmdb/status"),
 
   imdbSync: (force = false) =>

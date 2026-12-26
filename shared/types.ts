@@ -91,6 +91,7 @@ export interface MediaItem {
   kind: MediaKind;
   title: string;
   originalTitle: string | null;
+  localizedTitles: Record<string, string>;
   year: number | null;
   tagline: string | null;
   plot: string | null;
@@ -170,6 +171,7 @@ export interface ContinueWatchingItem {
   mediaId: number;
   kind: MediaKind;
   title: string;
+  localizedTitles?: Record<string, string>;
   ownerKind: OwnerKind;
   ownerId: number;
   seasonNumber?: number;

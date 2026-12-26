@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
@@ -14,6 +15,7 @@ import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/form
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
 import { useBodyScrollLock } from "../lib/scrollLock";
+import { collectDistinctTitleBadges, resolveDisplayTitle } from "../lib/titles";
 import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
@@ -48,6 +50,11 @@ interface DetailsModalProps {
   onToggleWatchlist: (mediaId: number) => Promise<void>;
   onOpenTmdb: (detail: MediaDetail) => void;
   onPosterLogoPositionChanged?: (kind: MediaKind, id: number, pos: PosterLogoPosition) => void;
+  onMediaTitlesChanged?: (
+    kind: MediaKind,
+    id: number,
+    payload: { originalTitle: string | null; localizedTitles: Record<string, string> },
+  ) => void;
   onToast: (msg: string) => void;
   refreshToken: number;
 }
@@ -101,6 +108,7 @@ export function DetailsModal({
   onToggleWatchlist,
   onOpenTmdb,
   onPosterLogoPositionChanged,
+  onMediaTitlesChanged,
   onToast,
   refreshToken,
 }: DetailsModalProps) {
@@ -127,10 +135,17 @@ export function DetailsModal({
   const [posterLightbox, setPosterLightbox] = useState(false);
   const [previewLogoLang, setPreviewLogoLang] = useState<string | null>(null);
   const [logoError, setLogoError] = useState(false);
+  const [editingTitles, setEditingTitles] = useState(false);
+  const [origTitleDraft, setOrigTitleDraft] = useState("");
+  const [titlesDraft, setTitlesDraft] = useState<Record<string, string>>({});
+  const [newTitleLang, setNewTitleLang] = useState("en");
+  const [newTitleVal, setNewTitleVal] = useState("");
+  const [savingTitles, setSavingTitles] = useState(false);
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
 
   useEffect(() => {
     setPreviewLogoLang(null);
+    setEditingTitles(false);
   }, [kind, id]);
 
   const activeLogoLang = previewLogoLang ?? logoLang ?? locale;
@@ -261,6 +276,8 @@ export function DetailsModal({
   }, [requestClose, posterLightbox]);
 
   const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
+  const displayTitle = detail ? resolveDisplayTitle(detail, locale) : "";
+  const titleBadges = detail ? collectDistinctTitleBadges(detail) : [];
   const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
   const tmdbUrl = detail ? buildTmdbUrl(detail.kind, detail.tmdbId) : null;
   const rtUrl = detail ? buildRottenTomatoesUrl(detail.originalTitle || detail.title) : null;
@@ -303,7 +320,7 @@ export function DetailsModal({
       mediaKind: "show",
       ownerKind: "episode",
       ownerId: ep.id,
-      title: detail.title,
+      title: displayTitle,
       subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
       startSec,
       subtitles: ep.subtitles ?? [],
@@ -321,7 +338,7 @@ export function DetailsModal({
         mediaKind: "movie",
         ownerKind: "movie",
         ownerId: detail.id,
-        title: detail.title,
+        title: displayTitle,
         subtitle: detail.year ? String(detail.year) : undefined,
         startSec,
         subtitles: movieSubs,
@@ -367,6 +384,55 @@ export function DetailsModal({
     } catch (err) {
       setDetail((prev) => (prev ? { ...prev, posterLogoPosition: prevPos } : prev));
       onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+    }
+  };
+
+  const openTitlesEditor = () => {
+    if (!detail) return;
+    setOrigTitleDraft(detail.originalTitle ?? "");
+    setTitlesDraft({ ...(detail.localizedTitles ?? {}) });
+    setNewTitleLang(locale === "en" ? "pt-BR" : "en");
+    setNewTitleVal("");
+    setEditingTitles(true);
+  };
+
+  const saveTitlesEditor = async () => {
+    if (!detail) return;
+    const merged: Record<string, string> = {};
+    for (const [k, v] of Object.entries(titlesDraft)) {
+      const clean = v.trim();
+      if (clean) merged[k] = clean;
+    }
+    if (newTitleVal.trim()) {
+      merged[newTitleLang] = newTitleVal.trim();
+    }
+    const cleanOrig = origTitleDraft.trim() || null;
+    setSavingTitles(true);
+    try {
+      const res = await api.updateMediaTitles(detail.kind, detail.id, {
+        originalTitle: cleanOrig,
+        localizedTitles: merged,
+      });
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              originalTitle: res.originalTitle,
+              localizedTitles: res.localizedTitles,
+            }
+          : prev,
+      );
+      onMediaTitlesChanged?.(detail.kind, detail.id, {
+        originalTitle: res.originalTitle,
+        localizedTitles: res.localizedTitles,
+      });
+      setEditingTitles(false);
+      setNewTitleVal("");
+      onToast(t("details.titlesSaved"));
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+    } finally {
+      setSavingTitles(false);
     }
   };
 
@@ -513,7 +579,7 @@ export function DetailsModal({
                       onError={() => setLogoError(true)}
                     />
                   ) : (
-                    <h2 className="detail-hero__title">{detail.title}</h2>
+                    <h2 className="detail-hero__title">{displayTitle}</h2>
                   )}
                   <div className="detail-actions detail-actions--desktop">
                     <div className="detail-actions__primary">
@@ -639,7 +705,7 @@ export function DetailsModal({
                       onError={() => setLogoError(true)}
                     />
                   ) : (
-                    <h2 className="detail-mobile-header__title">{detail.title}</h2>
+                    <h2 className="detail-mobile-header__title">{displayTitle}</h2>
                   )}
                   <div className="detail-facts">
                     {detail.year && <span>{detail.year}</span>}
@@ -822,8 +888,91 @@ export function DetailsModal({
                 </div>
 
                 <aside className="detail-side">
-                  {detail.originalTitle && detail.originalTitle !== detail.title && (
-                    <p><span>{t("details.originalTitle")}:</span> {detail.originalTitle}</p>
+                  {titleBadges.length > 0 && (
+                    <div className="detail-titles">
+                      <span>{t("details.titlesByLang")}:</span>
+                      <div className="detail-titles__list">
+                        {titleBadges.map((tb) => (
+                          <div key={tb.code} className="detail-titles__item">
+                            <code className="detail-titles__code">{tb.code === "original" ? "ORIG" : tb.code}</code>
+                            <span className="detail-titles__val">{tb.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {editingTitles && (
+                    <div className="titles-editor">
+                      <div className="titles-editor__row">
+                        <code className="detail-titles__code">ORIG</code>
+                        <input
+                          value={origTitleDraft}
+                          onChange={(e) => setOrigTitleDraft(e.target.value)}
+                          placeholder={t("details.originalTitle")}
+                        />
+                      </div>
+                      {Object.entries(titlesDraft).map(([code, val]) => (
+                        <div key={code} className="titles-editor__row">
+                          <code className="detail-titles__code">{code}</code>
+                          <input
+                            value={val}
+                            onChange={(e) =>
+                              setTitlesDraft((prev) => ({ ...prev, [code]: e.target.value }))
+                            }
+                            placeholder={t("details.titlePlaceholder")}
+                          />
+                          <button
+                            type="button"
+                            className="titles-editor__del"
+                            aria-label={t("common.delete")}
+                            onClick={() =>
+                              setTitlesDraft((prev) => {
+                                const next = { ...prev };
+                                delete next[code];
+                                return next;
+                              })
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <div className="titles-editor__add">
+                        <select
+                          value={newTitleLang}
+                          onChange={(e) => setNewTitleLang(e.target.value)}
+                          aria-label={t("details.addLangTitle")}
+                        >
+                          {WORLD_LANGUAGES.map((l) => (
+                            <option key={l.code} value={l.code}>
+                              {l.code} — {l.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          value={newTitleVal}
+                          onChange={(e) => setNewTitleVal(e.target.value)}
+                          placeholder={t("details.titlePlaceholder")}
+                        />
+                      </div>
+                      <div className="titles-editor__actions">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => setEditingTitles(false)}
+                        >
+                          {t("common.cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--accent btn--sm"
+                          disabled={savingTitles}
+                          onClick={() => void saveTitlesEditor()}
+                        >
+                          {savingTitles ? t("common.saving") : t("common.save")}
+                        </button>
+                      </div>
+                    </div>
                   )}
                   {detail.cast.length > 0 && (
                     <p><span>{t("details.cast")}:</span> {detail.cast.slice(0, 6).map((c) => c.name).join(", ")}</p>
@@ -881,15 +1030,24 @@ export function DetailsModal({
                       </div>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    className="detail-meta-action"
-                    onClick={() => onOpenTmdb(detail)}
-                    title={t("details.identifyTmdbTitle")}
-                  >
-                    <IconSearch size={13} />
-                    <span>{t("details.identifyMeta")}</span>
-                  </button>
+                  <div className="detail-side-actions">
+                    <button
+                      type="button"
+                      className="detail-meta-action"
+                      onClick={() => (editingTitles ? setEditingTitles(false) : openTitlesEditor())}
+                    >
+                      <span>{t("details.editTitles")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="detail-meta-action"
+                      onClick={() => onOpenTmdb(detail)}
+                      title={t("details.identifyTmdbTitle")}
+                    >
+                      <IconSearch size={13} />
+                      <span>{t("details.identifyMeta")}</span>
+                    </button>
+                  </div>
                 </aside>
               </div>
 

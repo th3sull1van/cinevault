@@ -159,6 +159,36 @@ describe("NFO parser edge cases", () => {
     expect(m.imdbId).toBe("tt1234567");
   });
 
+  test("parses and round-trips <localizedtitles> without shadowing primary <title>", () => {
+    const xml = buildMovieNfo({
+      title: "A Tristeza",
+      originalTitle: "哭悲",
+      localizedTitles: {
+        en: "The Sadness",
+        "pt-BR": "A Tristeza",
+        ja: "ザ・サッドネス",
+      },
+      year: 2021,
+      tmdbId: "776797",
+    });
+    expect(xml).toContain("<localizedtitles>");
+    expect(xml).toContain(`<title lang="en">The Sadness</title>`);
+
+    const parsed = parseMovieNfo(xml);
+    expect(parsed.title).toBe("A Tristeza");
+    expect(parsed.originalTitle).toBe("哭悲");
+    expect(parsed.localizedTitles).toEqual({
+      en: "The Sadness",
+      "pt-BR": "A Tristeza",
+      ja: "ザ・サッドネス",
+    });
+
+    const flatXml = `<movie><title>O Gato e o Dragão</title><originaltitle>猫と竜</originaltitle><title_en>The Cat and the Dragon</title_en></movie>`;
+    const flatParsed = parseMovieNfo(flatXml);
+    expect(flatParsed.title).toBe("O Gato e o Dragão");
+    expect(flatParsed.localizedTitles).toEqual({ en: "The Cat and the Dragon" });
+  });
+
   test("parses optional IMDb ratings block when present", () => {
     const xml = `<?xml version="1.0" encoding="utf-8"?>
 <movie>

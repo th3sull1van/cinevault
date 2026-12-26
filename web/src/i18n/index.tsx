@@ -1,35 +1,96 @@
 /**
  * @module web/src/i18n
- * Lightweight, zero-dependency internationalization context supporting `en` (default) and `pt-BR`.
+ * Lightweight, lazy-loaded internationalization context supporting the 30 most spoken
+ * world languages (with `en` and `pt-BR` bundled synchronously and automatic RTL direction).
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { isRtlLocale, isSupportedLocale, WORLD_LANGUAGES, type Locale } from "../../../shared/languages";
 import { en, type TranslationKey, type Translations } from "./en";
 import { ptBR } from "./pt-BR";
 
-export type Locale = "en" | "pt-BR";
-
-export const SUPPORTED_LOCALES: ReadonlyArray<{ code: Locale; label: string; short: string }> = [
-  { code: "en", label: "English", short: "EN" },
-  { code: "pt-BR", label: "Português (BR)", short: "PT-BR" },
-];
+export type { Locale };
+export { isRtlLocale };
+export const SUPPORTED_LOCALES = WORLD_LANGUAGES;
 
 const STORAGE_KEY = "cinevault_locale";
 
-const DICTIONARIES: Record<Locale, Translations> = {
+const DICTIONARIES: Partial<Record<Locale, Translations>> = {
   en,
   "pt-BR": ptBR,
 };
 
-/** Detects initial locale from stored preference or browser language, defaulting to `"en"`. */
+const LOCALE_LOADERS: Partial<Record<Locale, () => Promise<Translations>>> = {
+  "zh-CN": () => import("./locales/zh-CN").then((m) => m.default),
+  hi: () => import("./locales/hi").then((m) => m.default),
+  es: () => import("./locales/es").then((m) => m.default),
+  fr: () => import("./locales/fr").then((m) => m.default),
+  ar: () => import("./locales/ar").then((m) => m.default),
+  bn: () => import("./locales/bn").then((m) => m.default),
+  ru: () => import("./locales/ru").then((m) => m.default),
+  ur: () => import("./locales/ur").then((m) => m.default),
+  id: () => import("./locales/id").then((m) => m.default),
+  de: () => import("./locales/de").then((m) => m.default),
+  ja: () => import("./locales/ja").then((m) => m.default),
+  sw: () => import("./locales/sw").then((m) => m.default),
+  mr: () => import("./locales/mr").then((m) => m.default),
+  te: () => import("./locales/te").then((m) => m.default),
+  tr: () => import("./locales/tr").then((m) => m.default),
+  ta: () => import("./locales/ta").then((m) => m.default),
+  vi: () => import("./locales/vi").then((m) => m.default),
+  ko: () => import("./locales/ko").then((m) => m.default),
+  fa: () => import("./locales/fa").then((m) => m.default),
+  it: () => import("./locales/it").then((m) => m.default),
+  th: () => import("./locales/th").then((m) => m.default),
+  gu: () => import("./locales/gu").then((m) => m.default),
+  pl: () => import("./locales/pl").then((m) => m.default),
+  uk: () => import("./locales/uk").then((m) => m.default),
+  ml: () => import("./locales/ml").then((m) => m.default),
+  "zh-TW": () => import("./locales/zh-TW").then((m) => m.default),
+  nl: () => import("./locales/nl").then((m) => m.default),
+  tl: () => import("./locales/tl").then((m) => m.default),
+};
+
+/** Loads and caches a locale dictionary asynchronously (sync-fast for `en` and `pt-BR`). */
+export async function loadLocale(locale: Locale): Promise<Translations> {
+  const cached = DICTIONARIES[locale];
+  if (cached) return cached;
+  const loader = LOCALE_LOADERS[locale];
+  if (!loader) return en;
+  const loaded = await loader();
+  DICTIONARIES[locale] = loaded;
+  return loaded;
+}
+
+/** Detects initial locale from stored preference or browser language across all 30 supported locales. */
 export function detectLocale(navigatorLang?: string | null, stored?: string | null): Locale {
-  if (stored === "en" || stored === "pt-BR") return stored;
-  const lang = (navigatorLang ?? "").toLowerCase();
-  if (lang.startsWith("pt")) return "pt-BR";
+  if (stored && isSupportedLocale(stored)) return stored;
+  const raw = (navigatorLang ?? "").trim().toLowerCase().replace(/_/g, "-");
+  if (!raw) return "en";
+
+  // 1. Exact BCP 47 match
+  const exact = WORLD_LANGUAGES.find((l) => l.code.toLowerCase() === raw);
+  if (exact) return exact.code;
+
+  // 2. Chinese script/region mapping
+  if (raw.startsWith("zh")) {
+    if (raw.includes("hant") || raw.includes("-tw") || raw.includes("-hk") || raw.includes("-mo")) {
+      return "zh-TW";
+    }
+    return "zh-CN";
+  }
+
+  // 3. Base ISO 639-1 match (e.g. pt-PT -> pt-BR, es-MX -> es, fil -> tl)
+  const base = raw.split("-")[0] ?? raw;
+  if (base === "pt") return "pt-BR";
+  if (base === "fil") return "tl";
+  const baseMatch = WORLD_LANGUAGES.find((l) => l.code.toLowerCase().split("-")[0] === base);
+  if (baseMatch) return baseMatch.code;
+
   return "en";
 }
 
-/** Pure translator with `{param}` interpolation. */
+/** Pure translator with `{param}` interpolation and safe fallback to `en`. */
 export function translate(
   locale: Locale,
   key: TranslationKey,
@@ -66,7 +127,7 @@ function readStoredLocale(): string | null {
   }
 }
 
-/** Provides active locale, setter, and `t()` helper to the React tree. */
+/** Provides active locale, lazy dictionary loading, RTL `dir` sync, setter, and `t()` helper. */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() =>
     detectLocale(
@@ -74,11 +135,22 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       readStoredLocale(),
     ),
   );
+  const [dictVersion, setDictVersion] = useState(0);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = locale;
+      document.documentElement.dir = isRtlLocale(locale) ? "rtl" : "ltr";
     }
+    let cancelled = false;
+    if (!DICTIONARIES[locale]) {
+      void loadLocale(locale).then(() => {
+        if (!cancelled) setDictVersion((v) => v + 1);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
@@ -92,7 +164,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback<TranslateFn>(
     (key, params) => translate(locale, key, params),
-    [locale],
+    // dictVersion ensures re-evaluation right after a lazy locale chunk finishes loading
+    [locale, dictVersion],
   );
 
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);

@@ -40,6 +40,7 @@ import {
 } from "./lib/artwork";
 import { isLocalHostClient } from "./lib/nativeLinks";
 import type { RectBox } from "./lib/motion";
+import { resolveDisplayTitle } from "./lib/titles";
 
 const ACTIVE_PROFILE_KEY = "cinevault.activeProfileId";
 
@@ -236,6 +237,52 @@ export function App() {
     [],
   );
 
+  const handleMediaTitlesChanged = useCallback(
+    (
+      kind: MediaKind,
+      id: number,
+      payload: { originalTitle: string | null; localizedTitles: Record<string, string> },
+    ) => {
+      const patchItem = (item: MediaItem) =>
+        item.kind === kind && item.id === id
+          ? {
+              ...item,
+              originalTitle: payload.originalTitle,
+              localizedTitles: payload.localizedTitles,
+            }
+          : item;
+      setHomeData((prev) =>
+        prev
+          ? {
+              ...prev,
+              heroItems: prev.heroItems.map(patchItem),
+              watchlist: prev.watchlist.map(patchItem),
+              continueWatching: prev.continueWatching.map((c) =>
+                c.kind === kind && c.mediaId === id
+                  ? { ...c, localizedTitles: payload.localizedTitles }
+                  : c,
+              ),
+              rows: prev.rows.map((r) => ({ ...r, items: r.items.map(patchItem) })),
+            }
+          : prev,
+      );
+      setCatalogItems((prev) => prev.map(patchItem));
+      setDetailTarget((prev) =>
+        prev && prev.kind === kind && prev.id === id && prev.initialItem
+          ? {
+              ...prev,
+              initialItem: {
+                ...prev.initialItem,
+                originalTitle: payload.originalTitle,
+                localizedTitles: payload.localizedTitles,
+              },
+            }
+          : prev,
+      );
+    },
+    [],
+  );
+
   const handleToggleWatchlist = useCallback(
     async (itemOrId: MediaItem | number) => {
       if (!activeProfile) return;
@@ -302,11 +349,12 @@ export function App() {
       if (!activeProfile) return;
       const useNative = mode === "native" || (mode === "default" && activeProfile.defaultPlayer === "native");
       const detail = await api.getMediaDetail(item.kind, item.id, activeProfile.id);
+      const displayTitle = resolveDisplayTitle(detail, locale);
 
       if (detail.kind === "movie") {
         const defaultSubId = detail.subtitles.find((s) => s.isDefault)?.id ?? detail.subtitles[0]?.id ?? null;
         if (useNative) {
-          void handlePlayNativeHost("movie", detail.id, detail.title, defaultSubId);
+          void handlePlayNativeHost("movie", detail.id, displayTitle, defaultSubId);
           return;
         }
         setPlayRequest({
@@ -314,7 +362,7 @@ export function App() {
           mediaKind: "movie",
           ownerKind: "movie",
           ownerId: detail.id,
-          title: detail.title,
+          title: displayTitle,
           subtitle: detail.year ? String(detail.year) : undefined,
           startSec: detail.progress && !detail.progress.completed ? detail.progress.positionSec : 0,
           subtitles: detail.subtitles,
@@ -330,7 +378,7 @@ export function App() {
         const idx = allEps.findIndex((e) => e.id === epId);
         const ep = allEps[idx >= 0 ? idx : 0]!;
         if (useNative) {
-          void handlePlayNativeHost("episode", ep.id, `${detail.title} - ${ep.title}`);
+          void handlePlayNativeHost("episode", ep.id, `${displayTitle} - ${ep.title}`);
           return;
         }
         const next = idx >= 0 && idx + 1 < allEps.length ? allEps[idx + 1]! : null;
@@ -339,16 +387,16 @@ export function App() {
           mediaKind: "show",
           ownerKind: "episode",
           ownerId: ep.id,
-          title: detail.title,
+          title: displayTitle,
           subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
           startSec: ep.progress && !ep.progress.completed ? ep.progress.positionSec : 0,
           subtitles: ep.subtitles ?? [],
           codecInfo: ep.codecInfo,
-          nextEpisode: next ? { episode: next, showTitle: detail.title, allEpisodes: allEps } : null,
+          nextEpisode: next ? { episode: next, showTitle: displayTitle, allEpisodes: allEps } : null,
         });
       }
     },
-    [activeProfile, handlePlayNativeHost, showToast],
+    [activeProfile, handlePlayNativeHost, showToast, locale, t],
   );
 
   const handleResumeContinue = useCallback(
@@ -359,13 +407,14 @@ export function App() {
         return;
       }
       const detail = await api.getMediaDetail(entry.kind, entry.mediaId, activeProfile.id);
+      const displayTitle = resolveDisplayTitle(detail, locale);
       if (entry.ownerKind === "movie") {
         setPlayRequest({
           mediaId: detail.id,
           mediaKind: "movie",
           ownerKind: "movie",
           ownerId: detail.id,
-          title: detail.title,
+          title: displayTitle,
           startSec: entry.positionSec,
           subtitles: detail.subtitles,
           codecInfo: detail.codecInfo,
@@ -381,16 +430,16 @@ export function App() {
           mediaKind: "show",
           ownerKind: "episode",
           ownerId: ep.id,
-          title: detail.title,
+          title: displayTitle,
           subtitle: `${t("common.seasonShort", { s: ep.seasonNumber, e: ep.episodeNumber })} — ${ep.title}`,
           startSec: entry.positionSec,
           subtitles: ep.subtitles ?? [],
           codecInfo: ep.codecInfo,
-          nextEpisode: next ? { episode: next, showTitle: detail.title, allEpisodes: allEps } : null,
+          nextEpisode: next ? { episode: next, showTitle: displayTitle, allEpisodes: allEps } : null,
         });
       }
     },
-    [activeProfile, handlePlayNativeHost],
+    [activeProfile, handlePlayNativeHost, locale, t],
   );
 
   const handleSubtitlePrefsChange = useCallback(
@@ -598,6 +647,7 @@ export function App() {
           onToggleWatchlist={handleToggleWatchlist}
           onOpenTmdb={(d) => setTmdbTarget(d)}
           onPosterLogoPositionChanged={handlePosterLogoPositionChanged}
+          onMediaTitlesChanged={handleMediaTitlesChanged}
           onToast={showToast}
         />
       )}

@@ -6,10 +6,12 @@
  */
 
 import type { CastMember } from "../../shared/types";
+import { normalizeLogoLang } from "./images";
 
 export interface ParsedMediaNfo {
   title: string | null;
   originalTitle: string | null;
+  localizedTitles: Record<string, string>;
   year: number | null;
   tagline: string | null;
   plot: string | null;
@@ -197,6 +199,30 @@ function extractRootBlock(xml: string, rootTag: string): string {
 }
 
 const IMDB_RATING_BLOCK_RE = /<rating\b[^>]*\bname=["']imdb["'][^>]*>([\s\S]*?)<\/rating>/i;
+const LOCALIZED_TITLE_ENTRY_RE = /<title\b[^>]*\blang=["']([^"']+)["'][^>]*>([\s\S]*?)<\/title>/gi;
+const FLAT_LOCALIZED_TITLE_RE = /<title_([a-z]{2,3}(?:[-_][a-z]{2})?)>([\s\S]*?)<\/title_\1>/gi;
+
+function parseLocalizedTitles(xml: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const section = extractRootBlock(xml, "localizedtitles");
+  if (section) {
+    LOCALIZED_TITLE_ENTRY_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = LOCALIZED_TITLE_ENTRY_RE.exec(section)) !== null) {
+      const lang = normalizeLogoLang(m[1]);
+      const val = decodeXmlText(m[2] ?? "");
+      if (lang && val) out[lang] = val;
+    }
+  }
+  FLAT_LOCALIZED_TITLE_RE.lastIndex = 0;
+  let fm: RegExpExecArray | null;
+  while ((fm = FLAT_LOCALIZED_TITLE_RE.exec(xml)) !== null) {
+    const lang = normalizeLogoLang(fm[1]);
+    const val = decodeXmlText(fm[2] ?? "");
+    if (lang && val && !out[lang]) out[lang] = val;
+  }
+  return out;
+}
 
 function parseImdbRatingBlock(xml: string): { rating: number | null; votes: number | null } {
   const ratingsSection = extractRootBlock(xml, "ratings") || xml;
@@ -214,6 +240,7 @@ function parseMediaBlock(block: string): ParsedMediaNfo {
     return {
       title: null,
       originalTitle: null,
+      localizedTitles: {},
       year: null,
       tagline: null,
       plot: null,
@@ -238,13 +265,17 @@ function parseMediaBlock(block: string): ParsedMediaNfo {
     };
   }
 
-  // Strip <actor> blocks before looking for top-level tags like <title>/<role>/<thumb>
-  const topBlock = block.replace(/<actor(?:\s[^>]*)?>[\s\S]*?<\/actor>/gi, "");
+  // Strip <actor> and <localizedtitles> blocks before looking for top-level tags like <title>/<role>/<thumb>
+  const topBlock = block
+    .replace(/<actor(?:\s[^>]*)?>[\s\S]*?<\/actor>/gi, "")
+    .replace(/<localizedtitles(?:\s[^>]*)?>[\s\S]*?<\/localizedtitles>/gi, "");
   const imdbScore = parseImdbRatingBlock(topBlock);
+  const localizedTitles = parseLocalizedTitles(block);
 
   return {
     title: getFirstTag(topBlock, "title"),
     originalTitle: getFirstTag(topBlock, "originaltitle"),
+    localizedTitles,
     year: parseIntSafe(getFirstTag(topBlock, "year")),
     tagline: getFirstTag(topBlock, "tagline"),
     plot: getFirstTag(topBlock, "plot") ?? getFirstTag(topBlock, "outline"),
@@ -331,9 +362,26 @@ function pushCast(lines: string[], cast: CastMember[]): void {
   });
 }
 
+function pushLocalizedTitles(
+  lines: string[],
+  localizedTitles?: Record<string, string>,
+): void {
+  if (!localizedTitles) return;
+  const keys = Object.keys(localizedTitles)
+    .filter((k) => localizedTitles[k]?.trim())
+    .sort();
+  if (keys.length === 0) return;
+  lines.push("  <localizedtitles>");
+  for (const key of keys) {
+    lines.push(`    <title lang="${escapeXml(key)}">${escapeXml(localizedTitles[key]!.trim())}</title>`);
+  }
+  lines.push("  </localizedtitles>");
+}
+
 export interface MovieNfoInput {
   title: string;
   originalTitle?: string | null;
+  localizedTitles?: Record<string, string>;
   year?: number | null;
   tagline?: string | null;
   plot?: string | null;
@@ -362,6 +410,7 @@ export function buildMovieNfo(data: MovieNfoInput): string {
   pushTag(lines, "dateadded", data.dateAdded);
   pushTag(lines, "title", data.title);
   pushTag(lines, "originaltitle", data.originalTitle);
+  pushLocalizedTitles(lines, data.localizedTitles);
   for (const d of data.directors ?? []) pushTag(lines, "director", d);
   if (data.trailerYoutubeId) {
     pushTag(lines, "trailer", `plugin://plugin.video.youtube/play/?video_id=${data.trailerYoutubeId}`);
@@ -393,6 +442,7 @@ export function buildTvShowNfo(data: MovieNfoInput): string {
   pushTag(lines, "dateadded", data.dateAdded);
   pushTag(lines, "title", data.title);
   pushTag(lines, "originaltitle", data.originalTitle);
+  pushLocalizedTitles(lines, data.localizedTitles);
   if (data.trailerYoutubeId) {
     pushTag(lines, "trailer", `plugin://plugin.video.youtube/play/?video_id=${data.trailerYoutubeId}`);
   }

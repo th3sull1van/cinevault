@@ -271,6 +271,9 @@ export function createScanner(
       landscapePath,
       logoPath,
       localizedLogos,
+      ...(parsed?.localizedTitles && Object.keys(parsed.localizedTitles).length > 0
+        ? { localizedTitles: parsed.localizedTitles }
+        : {}),
       fileSize: videoSize,
       dateAdded: parsed?.dateAdded ?? null,
       metadataComplete,
@@ -347,6 +350,9 @@ export function createScanner(
       landscapePath,
       logoPath,
       localizedLogos,
+      ...(parsed?.localizedTitles && Object.keys(parsed.localizedTitles).length > 0
+        ? { localizedTitles: parsed.localizedTitles }
+        : {}),
       fileSize: 0,
       dateAdded: parsed?.dateAdded ?? null,
       metadataComplete,

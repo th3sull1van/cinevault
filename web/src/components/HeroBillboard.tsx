@@ -10,6 +10,7 @@ import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { formatDurationMin, formatMpaaBadge, formatRatingBadge } from "../lib/format";
 import { resolveHorizontalSwipe, type RectBox } from "../lib/motion";
+import { resolveDisplayTitle } from "../lib/titles";
 import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus, LogoImdb } from "./Icons";
 
 interface HeroBillboardProps {
@@ -44,6 +45,7 @@ export function HeroBillboard({
   const badge = formatMpaaBadge(item.mpaa);
   const ratingBadge = formatRatingBadge(item.rating);
   const isLogoTop = item.posterLogoPosition === "top";
+  const displayTitle = resolveDisplayTitle(item, locale);
   const duration = formatDurationMin(item.runtimeMin);
   const genreLine = [item.year, badge?.label, ...item.genres.slice(0, 2)].filter(Boolean).join(" • ");
 
@@ -71,7 +73,7 @@ export function HeroBillboard({
             key={item.id}
             className="hero__bg"
             src={imageUrl(item.kind, item.id, "backdrop", 1600)}
-            alt={item.title}
+            alt={displayTitle}
             decoding="async"
           />
         )}
@@ -82,10 +84,10 @@ export function HeroBillboard({
             <img
               className="hero__logo"
               src={imageUrl(item.kind, item.id, "logo", 700, activeLogoLang)}
-              alt={item.title}
+              alt={displayTitle}
             />
           ) : (
-            <h1 className="hero__title">{item.title}</h1>
+            <h1 className="hero__title">{displayTitle}</h1>
           )}
 
           <div className="hero__meta">
@@ -187,7 +189,7 @@ export function HeroBillboard({
               key={`mob-img-${item.id}`}
               className="hero-mobile__poster"
               src={imageUrl(item.kind, item.id, item.hasPoster ? "poster" : "backdrop", 720)}
-              alt={item.title}
+              alt={displayTitle}
               decoding="async"
             />
           )}
@@ -199,10 +201,10 @@ export function HeroBillboard({
                 <img
                   className="hero-mobile__logo"
                   src={imageUrl(item.kind, item.id, "logo", 640, activeLogoLang)}
-                  alt={item.title}
+                  alt={displayTitle}
                 />
               ) : (
-                <h1 className="hero-mobile__title">{item.title}</h1>
+                <h1 className="hero-mobile__title">{displayTitle}</h1>
               )}
             </div>
           )}
@@ -212,10 +214,10 @@ export function HeroBillboard({
                 <img
                   className="hero-mobile__logo"
                   src={imageUrl(item.kind, item.id, "logo", 640, activeLogoLang)}
-                  alt={item.title}
+                  alt={displayTitle}
                 />
               ) : (
-                <h1 className="hero-mobile__title">{item.title}</h1>
+                <h1 className="hero-mobile__title">{displayTitle}</h1>
               ))}
             {genreLine && <div className="hero-mobile__tags">{genreLine}</div>}
             <div className="hero-mobile__btns">

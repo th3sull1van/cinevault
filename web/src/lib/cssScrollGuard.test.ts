@@ -138,8 +138,12 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
     const backdrop = modals.match(/\.morph-backdrop\s*\{([^}]*)\}/)?.[1] ?? "";
     const openSheet = modals.match(/\.morph-sheet--open\s*\{([^}]*)\}/)?.[1] ?? "";
+    const mobileBlock = modals.split("@media (max-width: 720px)")[1] ?? "";
+    const mobilePanel = mobileBlock.match(/\.modal-panel\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(backdrop).toMatch(/overscroll-behavior\s*:\s*contain/);
     expect(openSheet).toMatch(/overscroll-behavior-y\s*:\s*contain/);
     expect(openSheet).toMatch(/contain\s*:\s*none/);
+    expect(mobilePanel).toMatch(/100dvh/);
+    expect(mobilePanel).not.toMatch(/100svh/);
   });
 });
