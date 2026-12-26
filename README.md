@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Frontend-React%20%2B%20Vite-0ea5e9?style=for-the-badge&amp;logo=react&amp;logoColor=white" alt="React + Vite" />
   <img src="https://img.shields.io/badge/Desktop-.NET%2010%20WebView2-512bd4?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt=".NET 10 WebView2" />
   <img src="https://img.shields.io/badge/i18n-30%20Languages-6366f1?style=for-the-badge" alt="i18n 30 Languages" />
-  <img src="https://img.shields.io/badge/Tests-120%20Passing-10b981?style=for-the-badge" alt="120 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-122%20Passing-10b981?style=for-the-badge" alt="122 Tests Passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge" alt="License MIT" /></a>
 </p>
 
@@ -28,7 +28,7 @@
   <a href="#-documentation">Docs</a>
 </p>
 
-<a href="https://github.com/th3sull1van/cinevault/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows_(v1.0.0_Portable)-755_KB-E50914?style=for-the-badge&amp;logo=windows11&amp;logoColor=white" alt="Download CineVault for Windows" /></a>
+<a href="https://github.com/th3sull1van/cinevault/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows_(v1.1.0_Portable)-902_KB-E50914?style=for-the-badge&amp;logo=windows11&amp;logoColor=white" alt="Download CineVault for Windows" /></a>
 
 </div>
 
@@ -42,7 +42,7 @@
 - **🎨 Clean Art + Seasons & Specials Posters:** Textless 2:3 vertical posters with floating transparent logos (`top` / `center` / `bottom` alignment per cover), unified IMDb/TMDB/Rotten Tomatoes/MPAA badges, and scrollable **Seasons & Specials poster cards** inside the Details sheet (regular seasons always precede Specials).
 - **🪟 Thin Windows Desktop Host:** Native `.NET 10 + Edge WebView2` app (`~167 KB` exe) with dark DWM frame, true fullscreen, and system tray keeping LAN streaming active when closed.
 - **☁️ Cloud & NAS Friendly:** 100% local SQLite WAL catalog, async incremental scanner (max 6 concurrent folders, never reads video bytes), and deduplicated local WebP thumbnail cache.
-- **🧪 Strict TDD & AI-Friendly:** 120/120 self-contained tests (embedded fixtures + temp `ffmpeg` media), formal [Design System](docs/DESIGN_SYSTEM.md), shared single-source TypeScript contracts, and clean docs built for humans and AI agents.
+- **🧪 Strict TDD & AI-Friendly:** 122/122 self-contained tests (embedded fixtures + temp `ffmpeg` media), formal [Design System](docs/DESIGN_SYSTEM.md), shared single-source TypeScript contracts, and clean docs built for humans and AI agents.
 
 ## 🖼 Showcase
 
@@ -58,10 +58,10 @@
 | :--- | :---: | :---: |
 | Server runtime dependencies (`server/package.json`) | **`0` packages** | `0` |
 | Idle Bun server memory (RSS, 120+ movies / 230+ eps) | **`~25 MB`** | `< 100 MB` |
-| Frontend main JS bundle (`web/dist`, lazy modals + 30 locales) | **`106.57 KB` gzip** | `< 120 KB` |
-| Frontend CSS bundle (`web/dist`) | **`12.43 KB` gzip** | Minimal |
-| Windows portable release archive | **`755.2 KB`** | Framework-dependent |
-| Full test suite (`bun run test`, 20 files) | **`120 / 120` in `1.6s`** | 100% portable |
+| Frontend main JS bundle (`web/dist`, lazy modals + 30 locales) | **`106.64 KB` gzip** | `< 120 KB` |
+| Frontend CSS bundle (`web/dist`) | **`12.96 KB` gzip** | Minimal |
+| Windows portable release archive | **`901.6 KB`** | Framework-dependent |
+| Full test suite (`bun run test`, 20 files) | **`122 / 122` in `1.3s`** | 100% portable |
 
 ## 🏗 Architecture
 
@@ -97,7 +97,7 @@ flowchart LR
 - *(Optional)* [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (or SDK to compile from source) for the native Windows tray host
 
 ### Option 1 — Windows Portable Release *(Recommended)*
-1. Download **`CineVault-v1.0.0-win-x64.zip`** from the [Releases page](https://github.com/th3sull1van/cinevault/releases/latest).
+1. Download **`CineVault-v1.1.0-win-x64.zip`** from the [Releases page](https://github.com/th3sull1van/cinevault/releases/latest).
 2. Extract it anywhere and launch **`CineVault.exe`** — it starts the Bun server automatically in the background.
 3. Open **Settings** to pick your Movies & TV Shows folders (plus optional TMDB API key) and scan the **QR Code** to open CineVault on your phone, tablet, or Smart TV.
 
@@ -142,7 +142,7 @@ bun run start:server
   <summary><strong>🧪 Running Tests &amp; Verification</strong></summary>
   <br />
 
-  All 120 tests are **100% self-contained** — no personal media library required:
+  All 122 tests are **100% self-contained** — no personal media library required:
   ```powershell
   bun run test
   bun run typecheck:server

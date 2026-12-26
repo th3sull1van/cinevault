@@ -18,7 +18,7 @@ export const HLS_CACHE_DIR = join(DATA_DIR, "cache", "hls");
 export const WEB_DIST_DIR = join(ROOT_DIR, "web", "dist");
 
 export const APP_NAME = "CineVault";
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   moviesPath: process.env.CINEVAULT_MOVIES_PATH ?? "",
