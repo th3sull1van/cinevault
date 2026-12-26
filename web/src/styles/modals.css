@@ -253,15 +253,17 @@
 
 .detail-titles__code {
   flex-shrink: 0;
+  min-width: 52px;
+  text-align: center;
   font-family: inherit;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-hover);
+  border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
 
@@ -696,6 +698,62 @@
   object-fit: cover;
 }
 
+.season-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.16) 32%,
+    transparent 56%
+  );
+  pointer-events: none;
+}
+
+.season-card__scrim--top {
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.16) 32%,
+    transparent 56%
+  );
+}
+
+.season-card__scrim--center {
+  background: radial-gradient(
+    ellipse 88% 36% at 50% 50%,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.18) 62%,
+    transparent 100%
+  );
+}
+
+.season-card__poster img.season-card__logo {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: calc(100% - 16px);
+  height: min(26%, 44px);
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+.season-card__poster img.season-card__logo--top {
+  top: 8px;
+  bottom: auto;
+  object-position: center top;
+}
+
+.season-card__poster img.season-card__logo--center {
+  top: 50%;
+  bottom: auto;
+  object-position: center center;
+  transform: translate3d(0, -50%, 0);
+}
+
 .season-card__fallback {
   width: 100%;
   height: 100%;
@@ -722,6 +780,12 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  z-index: 2;
+}
+
+.season-card__badge--bottom {
+  top: auto;
+  bottom: 6px;
 }
 
 .season-card__title {
@@ -887,6 +951,54 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-field input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+
+.check-field span {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-actions-grid,
+.modal-actions-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.modal-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  align-items: center;
+}
+
+.tmdb-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
 }
 
 .lan-grid {
@@ -1283,6 +1395,123 @@
   }
   .lan-grid {
     grid-template-columns: 1fr;
+  }
+  .lan-url-code {
+    font-size: 0.9rem;
+    word-break: break-all;
+  }
+  .field input,
+  .field select,
+  .titles-editor input,
+  .titles-editor select {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 16px;
+    width: 100%;
+    border-radius: var(--radius-sm);
+  }
+  .titles-editor__row {
+    gap: 8px;
+  }
+  .titles-editor__del {
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .titles-editor__add {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .titles-editor__add select {
+    flex: none;
+    width: 100%;
+  }
+  .titles-editor__actions {
+    margin-top: 6px;
+  }
+  .titles-editor__actions .btn,
+  .modal-card-cta {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 0.94rem;
+  }
+  .segmented-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  .segmented-control__btn {
+    min-height: 42px;
+    padding: 10px 8px;
+    font-size: 0.9rem;
+  }
+  .logo-lang-row {
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .logo-lang-pill {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+  .check-field {
+    padding: 4px 0;
+    font-size: 0.92rem;
+  }
+  .check-field input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+  }
+  .modal-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .modal-actions-grid .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+  .modal-actions-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .modal-actions-stack .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .modal-footer-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 10px;
+  }
+  .modal-footer-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+  .tmdb-search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tmdb-search-form .field {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .tmdb-search-form .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 }
 

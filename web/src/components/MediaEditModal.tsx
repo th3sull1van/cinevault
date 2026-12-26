@@ -100,6 +100,7 @@ export default function MediaEditModal({
         aria-labelledby="media-edit-title"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sheet-handle" />
         <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
@@ -267,7 +268,7 @@ export default function MediaEditModal({
             <div>
               <button
                 type="button"
-                className="btn btn--secondary btn--sm"
+                className="btn btn--secondary btn--sm modal-card-cta"
                 onClick={() => {
                   onClose();
                   onOpenTmdb();

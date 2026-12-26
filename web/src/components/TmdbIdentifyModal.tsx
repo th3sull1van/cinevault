@@ -69,6 +69,7 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
         aria-labelledby="tmdb-identify-title"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sheet-handle" />
         <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
           <IconClose />
         </button>
@@ -79,7 +80,7 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
         </div>
 
         <div className="modal-body">
-          <form className="row-inline" onSubmit={runSearch}>
+          <form className="tmdb-search-form" onSubmit={runSearch}>
             <div className="field" style={{ flex: 1, minWidth: 180 }}>
               <label htmlFor="tmdb-query">{t("tmdb.queryLabel")}</label>
               <input id="tmdb-query" name="query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tmdb.queryPlaceholder")} autoFocus />
@@ -88,7 +89,7 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
               <label htmlFor="tmdb-year">{t("tmdb.yearLabel")}</label>
               <input id="tmdb-year" name="year" value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("tmdb.yearPlaceholder")} />
             </div>
-            <button type="submit" className="btn btn--accent" style={{ marginTop: 20 }} disabled={searching}>
+            <button type="submit" className="btn btn--accent" disabled={searching}>
               {searching ? t("common.searching") : t("common.search")}
             </button>
           </form>

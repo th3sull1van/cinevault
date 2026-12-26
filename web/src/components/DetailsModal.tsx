@@ -1077,6 +1077,10 @@ export function DetailsModal({
                           : detail.hasPoster
                             ? imageUrl("show", detail.id, "poster", 360)
                             : null;
+                        const seasonLogoPos =
+                          detail.posterLogoPosition === "top" || detail.posterLogoPosition === "center"
+                            ? detail.posterLogoPosition
+                            : "bottom";
                         return (
                           <button
                             key={s.id}
@@ -1101,8 +1105,27 @@ export function DetailsModal({
                                   {isSpecial ? "SP" : `S${s.seasonNumber}`}
                                 </div>
                               )}
+                              {posterUrl && detail.hasLogo && !logoError && (
+                                <>
+                                  <div className={`season-card__scrim season-card__scrim--${seasonLogoPos}`} />
+                                  <img
+                                    className={`season-card__logo season-card__logo--${seasonLogoPos}`}
+                                    src={imageUrl("show", detail.id, "logo", 300, activeLogoLang)}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={200}
+                                    height={80}
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                </>
+                              )}
                               {isSpecial && (
-                                <span className="season-card__badge">{t("details.specials")}</span>
+                                <span
+                                  className={`season-card__badge ${seasonLogoPos === "top" ? "season-card__badge--bottom" : ""}`}
+                                >
+                                  {t("details.specials")}
+                                </span>
                               )}
                             </div>
                             <span className="season-card__title">{label}</span>

@@ -294,4 +294,28 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(details).toContain("season-card");
     expect(details).toContain('imageUrl("season"');
   });
+
+  test("keeps checkboxes inline and mobile modal form controls touch-friendly without iOS zoom", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const checkField = modals.match(/\.check-field\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(checkField).toMatch(/flex-wrap\s*:\s*nowrap/);
+    expect(checkField).toMatch(/align-items\s*:\s*flex-start/);
+
+    const mobileBlock = modals.split("@media (max-width: 720px)")[1] ?? "";
+    expect(mobileBlock).toMatch(/min-height\s*:\s*44px/);
+    expect(mobileBlock).toMatch(/font-size\s*:\s*16px/);
+    expect(mobileBlock).toMatch(/\.segmented-control\s*\{[\s\S]*grid-template-columns\s*:\s*repeat\(3,\s*1fr\)/);
+  });
+
+  test("renders show localized logos on season poster cards without overlapping Specials badge", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const details = readFileSync(join(import.meta.dir, "..", "components", "DetailsModal.tsx"), "utf8");
+
+    expect(details).toContain("season-card__logo");
+    expect(details).toContain("season-card__badge--bottom");
+    const seasonLogo = modals.match(/\.season-card__poster img\.season-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(seasonLogo).toMatch(/object-fit\s*:\s*contain/);
+    expect(seasonLogo).not.toMatch(/will-change/);
+    expect(modals).toMatch(/\.season-card__badge--bottom\s*\{/);
+  });
 });

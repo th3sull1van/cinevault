@@ -202,7 +202,7 @@ export function SettingsModal({
               </select>
               <small style={{ color: "var(--text-muted)" }}>{t("settings.logoLangHint")}</small>
             </div>
-            <label htmlFor="settings-clean-art" className="row-inline" style={{ marginTop: 4, fontSize: "0.86rem", cursor: "pointer" }}>
+            <label htmlFor="settings-clean-art" className="check-field">
               <input
                 id="settings-clean-art"
                 name="cleanArt"
@@ -210,7 +210,7 @@ export function SettingsModal({
                 checked={cleanArt}
                 onChange={(e) => onCleanArtChange(e.target.checked)}
               />
-              {t("settings.cleanArtLabel")}
+              <span>{t("settings.cleanArtLabel")}</span>
             </label>
             <small style={{ color: "var(--text-muted)", marginTop: -4 }}>{t("settings.cleanArtHint")}</small>
           </section>
@@ -224,7 +224,7 @@ export function SettingsModal({
                   {t("settings.lanDesc")}
                 </p>
                 <code className="lan-url-code">{primaryLanUrl}</code>
-                <div className="row-inline">
+                <div className="row-inline lan-actions">
                   <button
                     className="btn btn--ghost btn--sm"
                     onClick={async () => {
@@ -316,7 +316,7 @@ export function SettingsModal({
                     <option value={60}>{t("settings.interval60")}</option>
                   </select>
                 </div>
-                <div className="row-inline">
+                <div className="modal-actions-grid">
                   <button
                     className="btn btn--ghost btn--sm"
                     disabled={scanStatus?.running}
@@ -366,34 +366,32 @@ export function SettingsModal({
                     placeholder={t("settings.tmdbKeyPlaceholder")}
                   />
                 </div>
-                <div className="row-inline">
-                  <div className="field" style={{ flex: 1, minWidth: 160 }}>
-                    <label htmlFor="settings-tmdb-lang">{t("settings.tmdbLangLabel")}</label>
-                    <select
-                      id="settings-tmdb-lang"
-                      name="tmdbLanguage"
-                      value={settings.tmdbLanguage}
-                      onChange={(e) => setSettings({ ...settings, tmdbLanguage: e.target.value })}
-                    >
-                      {WORLD_LANGUAGES.map((l) => (
-                        <option key={l.tmdbCode} value={l.tmdbCode}>
-                          {l.label} ({l.tmdbCode})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <label htmlFor="settings-write-local" className="row-inline" style={{ marginTop: 18, fontSize: "0.86rem", cursor: "pointer" }}>
-                    <input
-                      id="settings-write-local"
-                      name="writeLocalMetadata"
-                      type="checkbox"
-                      checked={settings.writeLocalMetadata}
-                      onChange={(e) => setSettings({ ...settings, writeLocalMetadata: e.target.checked })}
-                    />
-                    {t("settings.writeLocalLabel")}
-                  </label>
+                <div className="field">
+                  <label htmlFor="settings-tmdb-lang">{t("settings.tmdbLangLabel")}</label>
+                  <select
+                    id="settings-tmdb-lang"
+                    name="tmdbLanguage"
+                    value={settings.tmdbLanguage}
+                    onChange={(e) => setSettings({ ...settings, tmdbLanguage: e.target.value })}
+                  >
+                    {WORLD_LANGUAGES.map((l) => (
+                      <option key={l.tmdbCode} value={l.tmdbCode}>
+                        {l.label} ({l.tmdbCode})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="row-inline">
+                <label htmlFor="settings-write-local" className="check-field">
+                  <input
+                    id="settings-write-local"
+                    name="writeLocalMetadata"
+                    type="checkbox"
+                    checked={settings.writeLocalMetadata}
+                    onChange={(e) => setSettings({ ...settings, writeLocalMetadata: e.target.checked })}
+                  />
+                  <span>{t("settings.writeLocalLabel")}</span>
+                </label>
+                <div className="modal-actions-stack">
                   <button
                     className="btn btn--ghost btn--sm"
                     disabled={tmdbStatus?.running || !settings.tmdbApiKey.trim()}
@@ -453,7 +451,7 @@ export function SettingsModal({
                 </small>
               </section>
 
-              <div className="row-inline" style={{ justifyContent: "flex-end" }}>
+              <div className="modal-footer-actions">
                 <button className="btn btn--ghost" onClick={requestClose}>
                   {t("common.close")}
                 </button>

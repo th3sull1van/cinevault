@@ -128,6 +128,7 @@ All badges inside the Details Sheet use a unified **rectangular outlined style**
 
 - **Zoom Enabled:** Viewport meta never restricts pinch-zoom (`user-scalable=no` and `maximum-scale=1.0` are forbidden).
 - **Hit Targets:** Interactive icon controls meet `≥ 32px` desktop (`≥ 40px` mobile); collapsed search inputs are removed from layout/tab order.
+- **Mobile Forms & Checkboxes (`<= 720px`):** Inputs and selects enforce `min-height: 44px` and `font-size: 16px` (prevents iOS Safari auto-zoom on focus). Checkboxes use `.check-field` (`flex-wrap: nowrap; align-items: flex-start`) so labels never drop below the box; segmented controls and modal action buttons expand cleanly to full width or balanced grids.
 - **ARIA & Forms:** Every modal uses `role="dialog" aria-modal="true"`; every form control provides explicit `id`, `name`, and `<label htmlFor>` (or `aria-label`).
 - **Image Loading & CLS:** Above-the-fold hero images set `fetchPriority="high"`; every `loading="lazy"` image sets explicit HTML `width` and `height` attributes matching its intrinsic aspect ratio.
 - **Bundle Budget:** Secondary modals (`SettingsModal`, `TmdbIdentifyModal`, `MediaEditModal`) and 28 non-default locales are lazy-loaded to keep the main JS bundle strictly under **`120 KB` gzipped**.
