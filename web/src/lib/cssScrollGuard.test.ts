@@ -224,4 +224,22 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(openSheet).not.toMatch(/transform\s*:\s*none\s*!important/);
     expect(openSheet).toMatch(/overscroll-behavior-y\s*:\s*contain/);
   });
+
+  test("profile gate uses a language dropdown and standalone iOS extends overlays past safe-area-inset-bottom", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const profileGate = readFileSync(join(componentsDir, "ProfileGate.tsx"), "utf8");
+    expect(profileGate).toContain("profile-gate__lang-select");
+    expect(profileGate).toMatch(/<select[\s\S]*SUPPORTED_LOCALES/);
+    expect(profileGate).not.toMatch(/SUPPORTED_LOCALES\.map\([^)]*\)\s*=>\s*\(\s*<button/);
+
+    const standaloneMatch = modals.match(
+      /@media\s*\(max-width:\s*720px\)\s*and\s*\(display-mode:\s*standalone\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(standaloneMatch).not.toBeNull();
+    expect(standaloneMatch![1]).toContain(".morph-backdrop");
+    expect(standaloneMatch![1]).toContain(".modal-backdrop");
+    expect(standaloneMatch![1]).toContain(".morph-sheet");
+    expect(standaloneMatch![1]).toMatch(/bottom\s*:\s*calc\(-1 \* var\(--sab\)\)/);
+  });
 });

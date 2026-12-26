@@ -6,8 +6,8 @@
 import { useState } from "react";
 import type { DefaultPlayer, Profile } from "../../../shared/types";
 import { api } from "../api";
-import { SUPPORTED_LOCALES, useI18n } from "../i18n";
-import { IconClose, IconPlus, ProfileAvatarGlyph } from "./Icons";
+import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
+import { IconChevronDown, IconClose, IconPlus, ProfileAvatarGlyph } from "./Icons";
 
 const AVATAR_COLORS = ["#E50914", "#2563EB", "#16A34A", "#D97706", "#7C3AED", "#0891B2"];
 const AVATAR_ICONS = ["smile", "star", "tv", "popcorn", "bolt"];
@@ -79,27 +79,20 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
 
   return (
     <div className="profile-gate">
-      <div
-        style={{
-          position: "absolute",
-          top: "max(16px, env(safe-area-inset-top, 16px))",
-          right: "max(16px, env(safe-area-inset-right, 16px))",
-          display: "flex",
-          gap: 6,
-        }}
-        role="group"
-        aria-label={t("common.interfaceLanguage")}
-      >
-        {SUPPORTED_LOCALES.map((loc) => (
-          <button
-            key={loc.code}
-            type="button"
-            className={`chip ${locale === loc.code ? "chip--active" : ""}`}
-            onClick={() => setLocale(loc.code)}
-          >
-            {loc.short}
-          </button>
-        ))}
+      <div className="profile-gate__lang">
+        <select
+          className="profile-gate__lang-select"
+          aria-label={t("common.interfaceLanguage")}
+          value={locale}
+          onChange={(e) => setLocale(e.target.value as Locale)}
+        >
+          {SUPPORTED_LOCALES.map((loc) => (
+            <option key={loc.code} value={loc.code}>
+              {loc.label}
+            </option>
+          ))}
+        </select>
+        <IconChevronDown size={14} />
       </div>
 
       <div className="profile-gate__logo">CINEVAULT</div>

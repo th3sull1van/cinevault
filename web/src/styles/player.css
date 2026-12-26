@@ -463,3 +463,9 @@
     transform: translateY(-100px);
   }
 }
+
+@media (display-mode: standalone) {
+  .player-overlay {
+    bottom: calc(-1 * var(--sab));
+  }
+}

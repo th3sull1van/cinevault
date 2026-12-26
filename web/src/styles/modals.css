@@ -1088,14 +1088,14 @@
     flex-shrink: 0;
   }
   .detail-body {
-    padding: 12px 16px calc(36px + var(--sab));
+    padding: 12px 16px calc(44px + var(--sab));
     z-index: 6;
   }
   .modal-header {
     padding: 18px 18px 12px;
   }
   .modal-body {
-    padding: 16px 18px calc(32px + var(--sab));
+    padding: 16px 18px calc(44px + var(--sab));
   }
   .detail-grid {
     grid-template-columns: 1fr;
@@ -1112,5 +1112,14 @@
   }
   .lan-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) and (display-mode: standalone) {
+  .morph-backdrop,
+  .modal-backdrop,
+  .poster-lightbox,
+  .morph-sheet {
+    bottom: calc(-1 * var(--sab));
   }
 }
