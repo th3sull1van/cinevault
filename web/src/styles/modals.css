@@ -28,7 +28,8 @@
   width: min(680px, 100%);
 }
 
-.modal-close {
+.modal-close,
+.modal-edit {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -44,8 +45,19 @@
   justify-content: center;
 }
 
-.modal-close:hover {
+.modal-edit {
+  right: 58px;
+}
+
+.modal-close:hover,
+.modal-edit:hover {
   background: #333;
+}
+
+.modal-header__sub {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
 }
 
 /* Details Hero */
@@ -239,52 +251,6 @@
   color: var(--match);
 }
 
-.detail-meta-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 600;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
-}
-
-.detail-meta-action:hover {
-  border-color: rgba(1, 180, 228, 0.55);
-  background: rgba(1, 180, 228, 0.1);
-  color: #ffffff;
-}
-
-.detail-side-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.detail-titles {
-  margin-bottom: 10px;
-}
-
-.detail-titles__list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 5px;
-}
-
-.detail-titles__item {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  font-size: 0.82rem;
-  line-height: 1.35;
-}
-
 .detail-titles__code {
   flex-shrink: 0;
   font-family: inherit;
@@ -297,11 +263,6 @@
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: var(--text-secondary);
-}
-
-.detail-titles__val {
-  color: #f0f0f0;
-  word-break: break-word;
 }
 
 .titles-editor {

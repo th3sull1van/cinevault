@@ -189,4 +189,17 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(hero).not.toContain("badge?.label");
     expect(hero).toContain("mpaa-badge mpaa-badge--sm");
   });
+
+  test("details modal delegates editing controls to lazy MediaEditModal behind pencil button", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const details = readFileSync(join(componentsDir, "DetailsModal.tsx"), "utf8");
+    expect(details).not.toContain("detail-titles");
+    expect(details).not.toContain("logo-lang-row");
+    expect(details).not.toContain("detail-side-actions");
+    expect(details).toContain("modal-edit");
+    expect(details).toContain("IconEdit");
+    expect(details).toContain('lazy(() => import("./MediaEditModal"))');
+    expect(modals).toMatch(/\.modal-edit\s*\{/);
+  });
 });

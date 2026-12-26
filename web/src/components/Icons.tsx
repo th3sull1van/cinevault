@@ -127,6 +127,23 @@ export const IconSparkles = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+export const IconEdit = ({ size = 16 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.1"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
 /** Official TMDB `blue_short` vector logo (aspect ratio 273.42 × 35.52). */
 export const LogoTmdb = ({ height = 12 }: { height?: number }) => {
   const gradId = useId();

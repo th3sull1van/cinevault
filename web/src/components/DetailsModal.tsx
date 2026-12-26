@@ -5,8 +5,7 @@
  * shrinking back into its original carousel/grid slot when closed.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { WORLD_LANGUAGES } from "../../../shared/languages";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
@@ -15,8 +14,10 @@ import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/form
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
 import { useBodyScrollLock } from "../lib/scrollLock";
-import { collectDistinctTitleBadges, resolveDisplayTitle } from "../lib/titles";
-import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
+import { resolveDisplayTitle } from "../lib/titles";
+import { IconCheck, IconClose, IconEdit, IconExternal, IconEye, IconPlay, IconPlus, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
+
+const MediaEditModal = lazy(() => import("./MediaEditModal"));
 
 export interface PlayRequest {
   mediaId: number;
@@ -135,17 +136,12 @@ export function DetailsModal({
   const [posterLightbox, setPosterLightbox] = useState(false);
   const [previewLogoLang, setPreviewLogoLang] = useState<string | null>(null);
   const [logoError, setLogoError] = useState(false);
-  const [editingTitles, setEditingTitles] = useState(false);
-  const [origTitleDraft, setOrigTitleDraft] = useState("");
-  const [titlesDraft, setTitlesDraft] = useState<Record<string, string>>({});
-  const [newTitleLang, setNewTitleLang] = useState("en");
-  const [newTitleVal, setNewTitleVal] = useState("");
-  const [savingTitles, setSavingTitles] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [probedCodec, setProbedCodec] = useState<CodecInfo | null>(initialItem?.codecInfo ?? null);
 
   useEffect(() => {
     setPreviewLogoLang(null);
-    setEditingTitles(false);
+    setEditModalOpen(false);
   }, [kind, id]);
 
   const activeLogoLang = previewLogoLang ?? logoLang ?? locale;
@@ -239,6 +235,7 @@ export function DetailsModal({
     setShowTrailer(false);
     setNativeMenuOpen(false);
     setPosterLightbox(false);
+    setEditModalOpen(false);
 
     if (sheetRef.current) {
       sheetRef.current.scrollTop = 0;
@@ -264,6 +261,10 @@ export function DetailsModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (editModalOpen) {
+          setEditModalOpen(false);
+          return;
+        }
         if (posterLightbox) {
           setPosterLightbox(false);
           return;
@@ -273,11 +274,10 @@ export function DetailsModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [requestClose, posterLightbox]);
+  }, [requestClose, posterLightbox, editModalOpen]);
 
   const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
   const displayTitle = detail ? resolveDisplayTitle(detail, locale) : "";
-  const titleBadges = detail ? collectDistinctTitleBadges(detail) : [];
   const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
   const tmdbUrl = detail ? buildTmdbUrl(detail.kind, detail.tmdbId) : null;
   const rtUrl = detail ? buildRottenTomatoesUrl(detail.originalTitle || detail.title) : null;
@@ -387,55 +387,6 @@ export function DetailsModal({
     }
   };
 
-  const openTitlesEditor = () => {
-    if (!detail) return;
-    setOrigTitleDraft(detail.originalTitle ?? "");
-    setTitlesDraft({ ...(detail.localizedTitles ?? {}) });
-    setNewTitleLang(locale === "en" ? "pt-BR" : "en");
-    setNewTitleVal("");
-    setEditingTitles(true);
-  };
-
-  const saveTitlesEditor = async () => {
-    if (!detail) return;
-    const merged: Record<string, string> = {};
-    for (const [k, v] of Object.entries(titlesDraft)) {
-      const clean = v.trim();
-      if (clean) merged[k] = clean;
-    }
-    if (newTitleVal.trim()) {
-      merged[newTitleLang] = newTitleVal.trim();
-    }
-    const cleanOrig = origTitleDraft.trim() || null;
-    setSavingTitles(true);
-    try {
-      const res = await api.updateMediaTitles(detail.kind, detail.id, {
-        originalTitle: cleanOrig,
-        localizedTitles: merged,
-      });
-      setDetail((prev) =>
-        prev
-          ? {
-              ...prev,
-              originalTitle: res.originalTitle,
-              localizedTitles: res.localizedTitles,
-            }
-          : prev,
-      );
-      onMediaTitlesChanged?.(detail.kind, detail.id, {
-        originalTitle: res.originalTitle,
-        localizedTitles: res.localizedTitles,
-      });
-      setEditingTitles(false);
-      setNewTitleVal("");
-      onToast(t("details.titlesSaved"));
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
-    } finally {
-      setSavingTitles(false);
-    }
-  };
-
   const activeCodec = probedCodec ?? detail?.codecInfo ?? null;
   const movieCompleted = detail?.kind === "movie" && Boolean(detail.progress?.completed);
 
@@ -509,6 +460,17 @@ export function DetailsModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        {detail && (
+          <button
+            type="button"
+            className={`modal-edit morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}
+            onClick={() => setEditModalOpen(true)}
+            title={t("common.edit")}
+            aria-label={t("common.edit")}
+          >
+            <IconEdit size={16} />
+          </button>
+        )}
         <button
           className={`modal-close morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}
           onClick={requestClose}
@@ -888,92 +850,6 @@ export function DetailsModal({
                 </div>
 
                 <aside className="detail-side">
-                  {titleBadges.length > 0 && (
-                    <div className="detail-titles">
-                      <span>{t("details.titlesByLang")}:</span>
-                      <div className="detail-titles__list">
-                        {titleBadges.map((tb) => (
-                          <div key={tb.code} className="detail-titles__item">
-                            <code className="detail-titles__code">{tb.code === "original" ? "ORIG" : tb.code}</code>
-                            <span className="detail-titles__val">{tb.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {editingTitles && (
-                    <div className="titles-editor">
-                      <div className="titles-editor__row">
-                        <code className="detail-titles__code">ORIG</code>
-                        <input
-                          value={origTitleDraft}
-                          onChange={(e) => setOrigTitleDraft(e.target.value)}
-                          placeholder={t("details.originalTitle")}
-                        />
-                      </div>
-                      {Object.entries(titlesDraft).map(([code, val]) => (
-                        <div key={code} className="titles-editor__row">
-                          <code className="detail-titles__code">{code}</code>
-                          <input
-                            value={val}
-                            onChange={(e) =>
-                              setTitlesDraft((prev) => ({ ...prev, [code]: e.target.value }))
-                            }
-                            placeholder={t("details.titlePlaceholder")}
-                          />
-                          <button
-                            type="button"
-                            className="titles-editor__del"
-                            aria-label={t("common.delete")}
-                            onClick={() =>
-                              setTitlesDraft((prev) => {
-                                const next = { ...prev };
-                                delete next[code];
-                                return next;
-                              })
-                            }
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                      <div className="titles-editor__add">
-                        <select
-                          value={newTitleLang}
-                          onChange={(e) => setNewTitleLang(e.target.value)}
-                          aria-label={t("details.addLangTitle")}
-                        >
-                          {WORLD_LANGUAGES.map((l) => (
-                            <option key={l.code} value={l.code}>
-                              {l.code} — {l.label}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          value={newTitleVal}
-                          onChange={(e) => setNewTitleVal(e.target.value)}
-                          placeholder={t("details.titlePlaceholder")}
-                        />
-                      </div>
-                      <div className="titles-editor__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => setEditingTitles(false)}
-                        >
-                          {t("common.cancel")}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--accent btn--sm"
-                          disabled={savingTitles}
-                          onClick={() => void saveTitlesEditor()}
-                        >
-                          {savingTitles ? t("common.saving") : t("common.save")}
-                        </button>
-                      </div>
-                    </div>
-                  )}
                   {detail.cast.length > 0 && (
                     <p><span>{t("details.cast")}:</span> {detail.cast.slice(0, 6).map((c) => c.name).join(", ")}</p>
                   )}
@@ -986,68 +862,6 @@ export function DetailsModal({
                   {detail.studios.length > 0 && (
                     <p><span>{t("details.studio")}:</span> {detail.studios.slice(0, 3).join(", ")}</p>
                   )}
-                  {detail.hasLogo && (
-                    <div className="logo-lang-row">
-                      <span>{t("details.coverLogoPos")}:</span>
-                      <div className="logo-lang-pills">
-                        <button
-                          type="button"
-                          className={`logo-lang-pill ${detail.posterLogoPosition === "top" ? "logo-lang-pill--active" : ""}`}
-                          onClick={() => void setCoverLogoPosition("top")}
-                        >
-                          {t("details.logoPosTop")}
-                        </button>
-                        <button
-                          type="button"
-                          className={`logo-lang-pill ${detail.posterLogoPosition !== "top" ? "logo-lang-pill--active" : ""}`}
-                          onClick={() => void setCoverLogoPosition("bottom")}
-                        >
-                          {t("details.logoPosBottom")}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {(detail.availableLogoLangs?.length ?? 0) > 1 && (
-                    <div className="logo-lang-row">
-                      <span>{t("details.logoLangs")}:</span>
-                      <div className="logo-lang-pills">
-                        {detail.availableLogoLangs!.map((code) => {
-                          const isSelected =
-                            previewLogoLang === code ||
-                            (!previewLogoLang &&
-                              activeLogoLang.toLowerCase().startsWith(code.split("-")[0]!.toLowerCase()));
-                          return (
-                            <button
-                              key={code}
-                              type="button"
-                              className={`logo-lang-pill ${isSelected ? "logo-lang-pill--active" : ""}`}
-                              onClick={() => setPreviewLogoLang(code)}
-                            >
-                              {code.toUpperCase()}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                  <div className="detail-side-actions">
-                    <button
-                      type="button"
-                      className="detail-meta-action"
-                      onClick={() => (editingTitles ? setEditingTitles(false) : openTitlesEditor())}
-                    >
-                      <span>{t("details.editTitles")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="detail-meta-action"
-                      onClick={() => onOpenTmdb(detail)}
-                      title={t("details.identifyTmdbTitle")}
-                    >
-                      <IconSearch size={13} />
-                      <span>{t("details.identifyMeta")}</span>
-                    </button>
-                  </div>
                 </aside>
               </div>
 
@@ -1146,6 +960,34 @@ export function DetailsModal({
           )}
         </div>
       </div>
+
+      {editModalOpen && detail && (
+        <Suspense fallback={null}>
+          <MediaEditModal
+            detail={detail}
+            displayTitle={displayTitle}
+            activeLogoLang={activeLogoLang}
+            previewLogoLang={previewLogoLang}
+            onPreviewLogoLangChange={setPreviewLogoLang}
+            onPosterLogoPositionChange={setCoverLogoPosition}
+            onTitlesSaved={(payload) => {
+              setDetail((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      originalTitle: payload.originalTitle,
+                      localizedTitles: payload.localizedTitles,
+                    }
+                  : prev,
+              );
+              onMediaTitlesChanged?.(detail.kind, detail.id, payload);
+            }}
+            onOpenTmdb={() => onOpenTmdb(detail)}
+            onToast={onToast}
+            onClose={() => setEditModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {posterLightbox && detail?.hasPoster && (
         <div
