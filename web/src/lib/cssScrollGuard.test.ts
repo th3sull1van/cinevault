@@ -113,9 +113,16 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
   test("floating vertical poster logo stays GPU-composited without permanent will-change", () => {
     const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
     const posterLogo = layout.match(/\.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogoTop = layout.match(/\.poster-card__logo--top\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterScrimTop = layout.match(/\.poster-card__scrim--top\s*\{([^}]*)\}/)?.[1] ?? "";
     const posterLogoHover =
       layout.match(/\.poster-card:hover \.poster-card__logo,\s*\.poster-card:focus-visible \.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogoTopHover =
+      layout.match(/\.poster-card:hover \.poster-card__logo--top,\s*\.poster-card:focus-visible \.poster-card__logo--top\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(posterLogo).not.toMatch(/will-change/);
+    expect(posterLogoTop).not.toMatch(/will-change/);
+    expect(posterScrimTop).toMatch(/to bottom/);
     expect(posterLogoHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-\d+px,\s*0\)/);
+    expect(posterLogoTopHover).toMatch(/transform\s*:\s*translate3d\(0,\s*\d+px,\s*0\)/);
   });
 });

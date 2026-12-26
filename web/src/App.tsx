@@ -12,6 +12,7 @@ import type {
   MediaItem,
   MediaKind,
   OwnerKind,
+  PosterLogoPosition,
   Profile,
   ScanStatus,
   SubtitlePrefs,
@@ -210,6 +211,30 @@ export function App() {
     setLogoLangPref(next);
     saveLogoLangPref(next);
   }, []);
+
+  const handlePosterLogoPositionChanged = useCallback(
+    (kind: MediaKind, id: number, pos: PosterLogoPosition) => {
+      const patchItem = (item: MediaItem) =>
+        item.kind === kind && item.id === id ? { ...item, posterLogoPosition: pos } : item;
+      setHomeData((prev) =>
+        prev
+          ? {
+              ...prev,
+              heroItems: prev.heroItems.map(patchItem),
+              watchlist: prev.watchlist.map(patchItem),
+              rows: prev.rows.map((r) => ({ ...r, items: r.items.map(patchItem) })),
+            }
+          : prev,
+      );
+      setCatalogItems((prev) => prev.map(patchItem));
+      setDetailTarget((prev) =>
+        prev && prev.kind === kind && prev.id === id && prev.initialItem
+          ? { ...prev, initialItem: { ...prev.initialItem, posterLogoPosition: pos } }
+          : prev,
+      );
+    },
+    [],
+  );
 
   const handleToggleWatchlist = useCallback(
     async (itemOrId: MediaItem | number) => {
@@ -572,6 +597,7 @@ export function App() {
           onPlayNativeHost={handlePlayNativeHost}
           onToggleWatchlist={handleToggleWatchlist}
           onOpenTmdb={(d) => setTmdbTarget(d)}
+          onPosterLogoPositionChanged={handlePosterLogoPositionChanged}
           onToast={showToast}
         />
       )}

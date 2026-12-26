@@ -13,6 +13,7 @@ import type {
   MediaItem,
   MediaKind,
   OwnerKind,
+  PosterLogoPosition,
   Profile,
   ScanStatus,
   SubtitlePrefs,
@@ -94,6 +95,11 @@ export const api = {
 
   getMediaDetail: (kind: MediaKind, id: number, profileId: number) =>
     req<MediaDetail>(`/api/media/${kind}/${id}?profileId=${profileId}`),
+  updatePosterLogoPosition: (kind: MediaKind, id: number, posterLogoPosition: PosterLogoPosition) =>
+    req<{ ok: boolean; posterLogoPosition: PosterLogoPosition }>(`/api/media/${kind}/${id}/display`, {
+      method: "PATCH",
+      body: JSON.stringify({ posterLogoPosition }),
+    }),
   probeMedia: (ownerKind: OwnerKind, ownerId: number) =>
     req<{ codec: CodecInfo; subtitles: SubtitleTrack[] }>(`/api/media/${ownerKind}/${ownerId}/probe`, {
       method: "POST",

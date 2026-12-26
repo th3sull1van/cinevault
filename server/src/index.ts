@@ -6,7 +6,7 @@
 
 import { existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
-import type { CodecInfo, MediaKind, OwnerKind, SystemInfo } from "../../shared/types";
+import type { CodecInfo, MediaKind, OwnerKind, PosterLogoPosition, SystemInfo } from "../../shared/types";
 import {
   APP_NAME,
   APP_VERSION,
@@ -349,6 +349,23 @@ export function createServer(opts: ServerOptions = {}) {
           detail.availableLogoLangs = mergedLangs;
           if (mergedLangs.length > 0) detail.hasLogo = true;
           return json(detail);
+        }
+
+        const displayMatch = path.match(/^\/api\/media\/(movie|show)\/(\d+)\/display$/);
+        if (displayMatch && (method === "PATCH" || method === "PUT")) {
+          const kind = displayMatch[1] as MediaKind;
+          const id = Number.parseInt(displayMatch[2]!, 10);
+          const body = (await req.json().catch(() => ({}))) as { posterLogoPosition?: unknown };
+          if (body.posterLogoPosition !== "top" && body.posterLogoPosition !== "bottom") {
+            return errorJson("Invalid posterLogoPosition. Expected 'top' or 'bottom'.", 400);
+          }
+          const updated = db.updatePosterLogoPosition(
+            kind,
+            id,
+            body.posterLogoPosition as PosterLogoPosition,
+          );
+          if (!updated) return errorJson("Media item not found.", 404);
+          return json({ ok: true, posterLogoPosition: body.posterLogoPosition });
         }
 
         // Watch progress & Watchlist

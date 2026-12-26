@@ -242,4 +242,43 @@ describe("CineVault HTTP API integration", () => {
     expect(detail.imdbId).toBe("tt1375666");
     expect(detail.tmdbId).toBe("27205");
   });
+
+  test("updates and validates per-cover posterLogoPosition via PATCH /api/media/:kind/:id/display", async () => {
+    const badRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/display`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posterLogoPosition: "middle" }),
+    });
+    expect(badRes.status).toBe(400);
+
+    const missingRes = await fetch(`${baseUrl}/api/media/movie/999999/display`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posterLogoPosition: "top" }),
+    });
+    expect(missingRes.status).toBe(404);
+
+    const topRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/display`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posterLogoPosition: "top" }),
+    });
+    expect(topRes.status).toBe(200);
+    expect(((await topRes.json()) as any).posterLogoPosition).toBe("top");
+
+    const detailTop = (await fetch(`${baseUrl}/api/media/movie/${movieId}?profileId=1`).then((r) => r.json())) as any;
+    expect(detailTop.posterLogoPosition).toBe("top");
+
+    const libTop = (await fetch(`${baseUrl}/api/library?kind=movie&profileId=1`).then((r) => r.json())) as any[];
+    expect(libTop.find((i) => i.id === movieId)?.posterLogoPosition).toBe("top");
+
+    const bottomRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/display`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posterLogoPosition: "bottom" }),
+    });
+    expect(bottomRes.status).toBe(200);
+    const detailBottom = (await fetch(`${baseUrl}/api/media/movie/${movieId}?profileId=1`).then((r) => r.json())) as any;
+    expect(detailBottom.posterLogoPosition).toBe("bottom");
+  });
 });

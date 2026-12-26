@@ -203,4 +203,36 @@ describe("Catalog, Watch Progress, Watchlist & Search", () => {
     expect(home.genres.length).toBe(1);
     db.close();
   });
+
+  test("persists per-cover posterLogoPosition across queries and rescans", () => {
+    const db = createDb(":memory:");
+    const folderPath = "C:/Movies/TopLogoFilm (2025)";
+    const movieId = db.upsertMedia({
+      kind: "movie",
+      title: "Top Logo Film",
+      folderPath,
+      logoPath: `${folderPath}/logo.png`,
+      posterPath: `${folderPath}/folder.jpg`,
+      metadataComplete: true,
+    });
+
+    expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("bottom");
+    expect(db.updatePosterLogoPosition("movie", movieId, "top")).toBe(true);
+    expect(db.updatePosterLogoPosition("show", movieId, "top")).toBe(false);
+    expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("top");
+    expect(db.queryLibrary({ kind: "movie" })[0]?.posterLogoPosition).toBe("top");
+    expect(db.getHomeData(1).rows[0]?.items[0]?.posterLogoPosition).toBe("top");
+
+    // Re-upserting the same folder on scan/TMDB refresh must preserve the user's choice
+    db.upsertMedia({
+      kind: "movie",
+      title: "Top Logo Film (Updated)",
+      folderPath,
+      logoPath: `${folderPath}/logo.png`,
+      posterPath: `${folderPath}/folder.jpg`,
+      metadataComplete: true,
+    });
+    expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("top");
+    db.close();
+  });
 });

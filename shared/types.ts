@@ -9,6 +9,7 @@ export type OwnerKind = "movie" | "episode";
 export type DefaultPlayer = "web" | "native";
 export type SubtitleSize = "sm" | "md" | "lg" | "xl";
 export type SubtitleStyle = "netflix" | "yellow" | "subtle" | "contrast";
+export type PosterLogoPosition = "bottom" | "top";
 
 export interface CastMember {
   name: string;
@@ -114,6 +115,7 @@ export interface MediaItem {
   hasBackdrop: boolean;
   hasLandscape: boolean;
   hasLogo: boolean;
+  posterLogoPosition: PosterLogoPosition;
   availableLogoLangs?: string[];
   fileSize: number;
   codecInfo: CodecInfo | null;

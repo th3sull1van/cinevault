@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, SubtitleTrack } from "../../../shared/types";
+import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { buildImdbUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
@@ -46,6 +46,7 @@ interface DetailsModalProps {
   onPlayNativeHost: (ownerKind: OwnerKind, ownerId: number, title: string, defaultSubId?: number | null) => void;
   onToggleWatchlist: (mediaId: number) => Promise<void>;
   onOpenTmdb: (detail: MediaDetail) => void;
+  onPosterLogoPositionChanged?: (kind: MediaKind, id: number, pos: PosterLogoPosition) => void;
   onToast: (msg: string) => void;
   refreshToken: number;
 }
@@ -98,6 +99,7 @@ export function DetailsModal({
   onPlayNativeHost,
   onToggleWatchlist,
   onOpenTmdb,
+  onPosterLogoPositionChanged,
   onToast,
   refreshToken,
 }: DetailsModalProps) {
@@ -348,6 +350,20 @@ export function DetailsModal({
       onToast(nativeLinks.streamUrl);
     }
     setNativeMenuOpen(false);
+  };
+
+  const setCoverLogoPosition = async (pos: PosterLogoPosition) => {
+    if (!detail || detail.posterLogoPosition === pos) return;
+    const prevPos = detail.posterLogoPosition;
+    setDetail((prev) => (prev ? { ...prev, posterLogoPosition: pos } : prev));
+    try {
+      await api.updatePosterLogoPosition(detail.kind, detail.id, pos);
+      onPosterLogoPositionChanged?.(detail.kind, detail.id, pos);
+      onToast(pos === "top" ? t("details.coverLogoUpdatedTop") : t("details.coverLogoUpdatedBottom"));
+    } catch (err) {
+      setDetail((prev) => (prev ? { ...prev, posterLogoPosition: prevPos } : prev));
+      onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+    }
   };
 
   const activeCodec = probedCodec ?? detail?.codecInfo ?? null;
@@ -797,6 +813,27 @@ export function DetailsModal({
                   )}
                   {detail.studios.length > 0 && (
                     <p><span>{t("details.studio")}:</span> {detail.studios.slice(0, 3).join(", ")}</p>
+                  )}
+                  {detail.hasLogo && (
+                    <div className="logo-lang-row">
+                      <span>{t("details.coverLogoPos")}:</span>
+                      <div className="logo-lang-pills">
+                        <button
+                          type="button"
+                          className={`logo-lang-pill ${detail.posterLogoPosition === "top" ? "logo-lang-pill--active" : ""}`}
+                          onClick={() => void setCoverLogoPosition("top")}
+                        >
+                          {t("details.logoPosTop")}
+                        </button>
+                        <button
+                          type="button"
+                          className={`logo-lang-pill ${detail.posterLogoPosition !== "top" ? "logo-lang-pill--active" : ""}`}
+                          onClick={() => void setCoverLogoPosition("bottom")}
+                        >
+                          {t("details.logoPosBottom")}
+                        </button>
+                      </div>
+                    </div>
                   )}
                   {(detail.availableLogoLangs?.length ?? 0) > 1 && (
                     <div className="logo-lang-row">

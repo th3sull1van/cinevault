@@ -20,6 +20,7 @@ import type {
   MediaKind,
   MediaRowData,
   OwnerKind,
+  PosterLogoPosition,
   Profile,
   Season,
   SubtitlePrefs,
@@ -182,6 +183,7 @@ interface MediaRowDb {
   landscape_path: string | null;
   logo_path: string | null;
   localized_logos_json: string;
+  poster_logo_position?: string | null;
   file_size: number;
   codec_info_json: string | null;
   date_added: string | null;
@@ -232,6 +234,7 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     hasBackdrop: Boolean(row.backdrop_path),
     hasLandscape: Boolean(row.landscape_path),
     hasLogo: Boolean(row.logo_path || availableLogoLangs.length > 0),
+    posterLogoPosition: row.poster_logo_position === "top" ? "top" : "bottom",
     availableLogoLangs,
     fileSize: row.file_size ?? 0,
     codecInfo: safeParseJson<CodecInfo | null>(row.codec_info_json, null),
@@ -293,6 +296,7 @@ CREATE TABLE IF NOT EXISTS media_items (
   landscape_path TEXT,
   logo_path TEXT,
   localized_logos_json TEXT NOT NULL DEFAULT '{}',
+  poster_logo_position TEXT NOT NULL DEFAULT 'bottom',
   file_size INTEGER DEFAULT 0,
   codec_info_json TEXT,
   date_added TEXT,
@@ -397,6 +401,9 @@ export function createDb(dbPath: string) {
   }
   if (!mediaCols.has("localized_logos_json")) {
     sql.exec("ALTER TABLE media_items ADD COLUMN localized_logos_json TEXT NOT NULL DEFAULT '{}';");
+  }
+  if (!mediaCols.has("poster_logo_position")) {
+    sql.exec("ALTER TABLE media_items ADD COLUMN poster_logo_position TEXT NOT NULL DEFAULT 'bottom';");
   }
 
   // Seed default settings without overwriting saved preferences
@@ -1409,6 +1416,18 @@ export function createDb(dbPath: string) {
     stmtSetSetting.run(key, value);
   }
 
+  function updatePosterLogoPosition(
+    kind: MediaKind,
+    id: number,
+    position: PosterLogoPosition,
+  ): boolean {
+    const normalized: PosterLogoPosition = position === "top" ? "top" : "bottom";
+    const res = sql
+      .prepare("UPDATE media_items SET poster_logo_position = ?, updated_at = ? WHERE id = ? AND kind = ?")
+      .run(normalized, nowIso(), id, kind);
+    return res.changes > 0;
+  }
+
   function close(): void {
     sql.close();
   }
@@ -1448,6 +1467,7 @@ export function createDb(dbPath: string) {
     listMissingMetadataMedia,
     listImdbIds,
     updateImdbRatings,
+    updatePosterLogoPosition,
     getCounts,
     close,
   };
