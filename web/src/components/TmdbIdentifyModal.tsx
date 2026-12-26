@@ -8,6 +8,7 @@ import type { MediaDetail, TmdbSearchResult } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import { formatRatingBadge } from "../lib/format";
+import { useBodyScrollLock } from "../lib/scrollLock";
 import { IconClose, LogoTmdb } from "./Icons";
 
 interface TmdbIdentifyModalProps {
@@ -19,6 +20,7 @@ interface TmdbIdentifyModalProps {
 
 export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbIdentifyModalProps) {
   const { t } = useI18n();
+  useBodyScrollLock();
   const [query, setQuery] = useState(media.originalTitle || media.title);
   const [year, setYear] = useState(media.year ? String(media.year) : "");
   const [results, setResults] = useState<TmdbSearchResult[]>([]);

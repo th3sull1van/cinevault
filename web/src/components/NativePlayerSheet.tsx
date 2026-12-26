@@ -9,6 +9,7 @@ import type { OwnerKind } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import { buildNativeLinks } from "../lib/nativeLinks";
+import { useBodyScrollLock } from "../lib/scrollLock";
 import { IconClose, IconExternal } from "./Icons";
 
 export interface NativeSheetTarget {
@@ -26,6 +27,7 @@ interface NativePlayerSheetProps {
 
 export function NativePlayerSheet({ target, onClose, onToast }: NativePlayerSheetProps) {
   const { t } = useI18n();
+  useBodyScrollLock();
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
 

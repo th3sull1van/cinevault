@@ -17,6 +17,7 @@ import type {
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
 import { LOGO_LANG_OPTIONS } from "../lib/artwork";
+import { useBodyScrollLock } from "../lib/scrollLock";
 import { IconClose, LogoImdb, LogoTmdb } from "./Icons";
 
 interface SettingsModalProps {
@@ -47,6 +48,7 @@ export function SettingsModal({
   onLibraryChanged,
 }: SettingsModalProps) {
   const { locale, setLocale, t } = useI18n();
+  useBodyScrollLock();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [info, setInfo] = useState<SystemInfo | null>(null);
   const [imdbStatus, setImdbStatus] = useState<ImdbSyncStatus | null>(null);

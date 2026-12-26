@@ -13,6 +13,7 @@ import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } f
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
 import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
+import { useBodyScrollLock } from "../lib/scrollLock";
 import { IconCheck, IconClose, IconExternal, IconEye, IconPlay, IconPlus, IconSearch, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
 
 export interface PlayRequest {
@@ -104,6 +105,7 @@ export function DetailsModal({
   refreshToken,
 }: DetailsModalProps) {
   const { locale, t } = useI18n();
+  useBodyScrollLock();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const phaseRef = useRef<MorphPhase>(originRect ? "collapsed" : "expanding");

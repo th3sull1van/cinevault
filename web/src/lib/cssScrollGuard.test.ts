@@ -133,4 +133,13 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(kbMatch![1]).not.toMatch(/opacity/);
     expect(kbMatch![1]).toMatch(/transform\s*:\s*scale/);
   });
+
+  test("modals.css contains overscroll inside morph sheet and clears layout containment when open", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const backdrop = modals.match(/\.morph-backdrop\s*\{([^}]*)\}/)?.[1] ?? "";
+    const openSheet = modals.match(/\.morph-sheet--open\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(backdrop).toMatch(/overscroll-behavior\s*:\s*contain/);
+    expect(openSheet).toMatch(/overscroll-behavior-y\s*:\s*contain/);
+    expect(openSheet).toMatch(/contain\s*:\s*none/);
+  });
 });
