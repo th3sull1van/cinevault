@@ -333,14 +333,8 @@
   gap: 8px 10px;
 }
 
-.detail-hero__mobile-brand,
-.detail-mobile-facts,
-.detail-mobile-poster {
+.detail-mobile-header {
   display: none;
-}
-
-.detail-story {
-  display: flow-root;
 }
 
 .brand-heading {
@@ -850,61 +844,59 @@
   .detail-hero__content {
     display: none;
   }
-  .detail-hero__mobile-brand {
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 14px;
-    z-index: 4;
-    pointer-events: none;
+  .detail-hero__vignette {
+    background: linear-gradient(to top, var(--bg-elevated) 0%, rgba(24, 24, 24, 0.58) 44%, transparent 100%);
   }
-  .detail-hero__mobile-logo {
+  .detail-mobile-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .detail-mobile-header__poster {
+    width: 96px;
+    border-radius: 10px;
+    margin-top: -62px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+  }
+  .detail-mobile-header__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: -44px;
+    padding-bottom: 2px;
+  }
+  .detail-mobile-header--trailer .detail-mobile-header__poster,
+  .detail-mobile-header--trailer .detail-mobile-header__info {
+    margin-top: 0;
+  }
+  .detail-mobile-header__logo {
     width: auto;
     height: auto;
-    max-width: 78%;
-    max-height: 84px;
+    max-width: 100%;
+    max-height: 86px;
     object-fit: contain;
-    object-position: center bottom;
+    object-position: left bottom;
     display: block;
-    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.18));
   }
-  .detail-hero__mobile-title {
+  .detail-mobile-header__title {
     margin: 0;
-    text-align: center;
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.08;
-    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
   }
-  .detail-mobile-facts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px 10px;
-    margin-bottom: 12px;
-    font-size: 0.84rem;
-    font-weight: 600;
+  .detail-mobile-header .detail-facts {
+    font-size: 0.83rem;
     color: var(--text-secondary);
-  }
-  .detail-meta {
-    justify-content: center;
-    margin-bottom: 16px;
-  }
-  .detail-ratings {
-    justify-content: center;
-  }
-  .detail-mobile-poster {
-    display: block;
-    float: left;
-    width: 92px;
-    border-radius: 9px;
-    margin: 2px 14px 8px 0;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    font-weight: 600;
   }
   .detail-facts--desktop {
     display: none;
@@ -941,7 +933,7 @@
     flex-shrink: 0;
   }
   .detail-body {
-    padding: 10px 16px 24px;
+    padding: 12px 16px 24px;
     z-index: 6;
   }
   .modal-header {

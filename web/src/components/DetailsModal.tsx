@@ -586,20 +586,6 @@ export function DetailsModal({
                   </div>
                 </div>
               )}
-              {detail && (
-                <div className={`detail-hero__mobile-brand morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}>
-                  {detail.hasLogo && !logoError ? (
-                    <img
-                      className="detail-hero__mobile-logo"
-                      src={imageUrl(detail.kind, detail.id, "logo", 600, activeLogoLang)}
-                      alt={detail.title}
-                      onError={() => setLogoError(true)}
-                    />
-                  ) : (
-                    <h2 className="detail-hero__mobile-title">{detail.title}</h2>
-                  )}
-                </div>
-              )}
             </>
           )}
         </div>
@@ -607,17 +593,47 @@ export function DetailsModal({
         <div className={`detail-body morph-body ${isContentVisible ? "morph-body--in" : ""}`}>
           {detail && (
             <>
-              <div className="detail-mobile-facts">
-                {detail.year && <span>{detail.year}</span>}
-                {badge && (
-                  <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
-                    {badge.label}
-                  </span>
+              <div className={`detail-mobile-header ${showTrailer ? "detail-mobile-header--trailer" : ""}`}>
+                {detail.hasPoster && (
+                  <button
+                    type="button"
+                    className="detail-hero__poster-btn detail-mobile-header__poster"
+                    onClick={() => setPosterLightbox(true)}
+                    title={t("details.viewPoster")}
+                    aria-label={t("details.viewPoster")}
+                  >
+                    <img
+                      className="detail-hero__poster"
+                      src={imageUrl(detail.kind, detail.id, "poster", 500)}
+                      alt={detail.title}
+                      decoding="async"
+                    />
+                  </button>
                 )}
-                {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
-                {detail.kind === "show" && detail.seasons.length > 0 && (
-                  <span>{t("common.season", { n: detail.seasons.length })}</span>
-                )}
+                <div className="detail-mobile-header__info">
+                  {detail.hasLogo && !logoError ? (
+                    <img
+                      className="detail-mobile-header__logo"
+                      src={imageUrl(detail.kind, detail.id, "logo", 600, activeLogoLang)}
+                      alt={detail.title}
+                      onError={() => setLogoError(true)}
+                    />
+                  ) : (
+                    <h2 className="detail-mobile-header__title">{detail.title}</h2>
+                  )}
+                  <div className="detail-facts">
+                    {detail.year && <span>{detail.year}</span>}
+                    {badge && (
+                      <span className="mpaa-badge" style={{ background: badge.bg, color: badge.fg }}>
+                        {badge.label}
+                      </span>
+                    )}
+                    {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
+                    {detail.kind === "show" && detail.seasons.length > 0 && (
+                      <span>{t("common.season", { n: detail.seasons.length })}</span>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="detail-actions--mobile">
@@ -734,34 +750,15 @@ export function DetailsModal({
                     </div>
                   </div>
 
-                  <div className="detail-story">
-                    {detail.hasPoster && (
-                      <button
-                        type="button"
-                        className="detail-hero__poster-btn detail-mobile-poster"
-                        onClick={() => setPosterLightbox(true)}
-                        title={t("details.viewPoster")}
-                        aria-label={t("details.viewPoster")}
-                      >
-                        <img
-                          className="detail-hero__poster"
-                          src={imageUrl(detail.kind, detail.id, "poster", 500)}
-                          alt={detail.title}
-                          decoding="async"
-                        />
-                      </button>
-                    )}
-
-                    {detail.tagline && (
-                      <p style={{ fontStyle: "italic", color: "var(--text-secondary)", margin: "0 0 8px" }}>
-                        “{detail.tagline}”
-                      </p>
-                    )}
-
-                    <p className="detail-plot">
-                      {detail.plot || t("details.missingMetaBadge")}
+                  {detail.tagline && (
+                    <p style={{ fontStyle: "italic", color: "var(--text-secondary)", margin: "0 0 8px" }}>
+                      “{detail.tagline}”
                     </p>
-                  </div>
+                  )}
+
+                  <p className="detail-plot">
+                    {detail.plot || t("details.missingMetaBadge")}
+                  </p>
 
                   {activeCodec && (
                     <div className="tech-badges">
