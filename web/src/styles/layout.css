@@ -1040,9 +1040,9 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.88) 0%,
-    rgba(0, 0, 0, 0.34) 34%,
-    transparent 60%
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.14) 24%,
+    transparent 44%
   );
   pointer-events: none;
 }
@@ -1050,31 +1050,32 @@
 .poster-card__scrim--top {
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.88) 0%,
-    rgba(0, 0, 0, 0.34) 34%,
-    transparent 60%
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.14) 24%,
+    transparent 44%
   );
 }
 
 .poster-card__logo {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  max-width: calc(100% - 24px);
-  max-height: min(26%, 72px);
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  max-width: calc(100% - 36px);
+  max-height: min(24%, 68px);
   width: auto;
   height: auto;
   margin: 0 auto;
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.48));
   transform-origin: center bottom;
   transition: transform 0.24s var(--ease-cinema), opacity 0.2s ease;
 }
 
 .poster-card__logo--top {
-  top: 12px;
+  top: 18px;
   bottom: auto;
   object-position: center top;
   transform-origin: center top;
@@ -1082,12 +1083,12 @@
 
 .poster-card:hover .poster-card__logo,
 .poster-card:focus-visible .poster-card__logo {
-  transform: translate3d(0, -40px, 0) scale(0.88);
+  transform: translate3d(0, -38px, 0) scale(0.88);
 }
 
 .poster-card:hover .poster-card__logo--top,
 .poster-card:focus-visible .poster-card__logo--top {
-  transform: translate3d(0, 36px, 0) scale(0.88);
+  transform: translate3d(0, 34px, 0) scale(0.88);
 }
 
 .poster-card__overlay {
@@ -1633,14 +1634,14 @@
     scroll-snap-align: start;
   }
   .poster-card__logo {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    max-width: calc(100% - 16px);
-    max-height: min(24%, 48px);
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    max-width: calc(100% - 28px);
+    max-height: min(23%, 48px);
   }
   .poster-card__logo--top {
-    top: 8px;
+    top: 14px;
     bottom: auto;
   }
   .poster-grid {
