@@ -149,3 +149,27 @@ export function computeCardMorphStyle(
     openClipPath: `inset(0px 0px 0px 0px round ${target.borderRadius}px)`,
   };
 }
+
+/** Clamps a downward pull-to-dismiss drag offset (ignores upward dragging). */
+export function computePullDismissOffset(dy: number): number {
+  return dy <= 0 ? 0 : Math.round(dy);
+}
+
+/** Decides whether a released pull-down gesture should dismiss the details sheet. */
+export function shouldDismissSheet(opts: {
+  dragY: number;
+  velocityPxPerMs: number;
+  sheetHeight: number;
+}): boolean {
+  const distanceThreshold = Math.min(130, Math.max(72, opts.sheetHeight * 0.22));
+  if (opts.dragY >= distanceThreshold) return true;
+  if (opts.dragY >= 40 && opts.velocityPxPerMs >= 0.45) return true;
+  return false;
+}
+
+/** Maps downward sheet drag distance to a smooth backdrop opacity (1.0 -> 0.25). */
+export function computeBackdropDragOpacity(dragY: number, sheetHeight: number): number {
+  if (dragY <= 0) return 1;
+  const denom = Math.max(240, sheetHeight * 0.85);
+  return Math.max(0.25, Math.min(1, 1 - dragY / denom));
+}

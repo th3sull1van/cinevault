@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
+  computeBackdropDragOpacity,
   computeCardMorphStyle,
   computeExpandedModalBox,
   computeFlipTransform,
+  computePullDismissOffset,
   formatFlipTransform,
   getActiveTabIndex,
   resolveHorizontalSwipe,
+  shouldDismissSheet,
 } from "./motion";
 
 describe("motion & gesture utilities", () => {
@@ -107,5 +110,27 @@ describe("motion & gesture utilities", () => {
     const posterVisH = (target.height - poster.bottomClip) * poster.scale;
     expect(posterVisW).toBeCloseTo(posterOrigin.width, 1);
     expect(posterVisH).toBeCloseTo(posterOrigin.height, 1);
+  });
+
+  test("computes pull-to-dismiss offset, dismissal threshold/flick, and backdrop opacity", () => {
+    expect(computePullDismissOffset(-40)).toBe(0);
+    expect(computePullDismissOffset(0)).toBe(0);
+    expect(computePullDismissOffset(64.6)).toBe(65);
+
+    // Distance threshold on 760px sheet -> min(130, max(72, 167.2)) = 130px
+    expect(shouldDismissSheet({ dragY: 129, velocityPxPerMs: 0.1, sheetHeight: 760 })).toBe(false);
+    expect(shouldDismissSheet({ dragY: 130, velocityPxPerMs: 0.0, sheetHeight: 760 })).toBe(true);
+    // Shorter sheet clamps threshold down to >= 72px
+    expect(shouldDismissSheet({ dragY: 71, velocityPxPerMs: 0.0, sheetHeight: 300 })).toBe(false);
+    expect(shouldDismissSheet({ dragY: 72, velocityPxPerMs: 0.0, sheetHeight: 300 })).toBe(true);
+    // Fast downward flick dismisses after 40px
+    expect(shouldDismissSheet({ dragY: 45, velocityPxPerMs: 0.5, sheetHeight: 760 })).toBe(true);
+    expect(shouldDismissSheet({ dragY: 39, velocityPxPerMs: 0.9, sheetHeight: 760 })).toBe(false);
+
+    // Backdrop opacity fades smoothly down to 0.25
+    expect(computeBackdropDragOpacity(0, 760)).toBe(1);
+    expect(computeBackdropDragOpacity(-20, 760)).toBe(1);
+    expect(computeBackdropDragOpacity(323, 760)).toBeCloseTo(0.5, 2);
+    expect(computeBackdropDragOpacity(999, 760)).toBe(0.25);
   });
 });

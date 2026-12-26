@@ -525,7 +525,6 @@ export function App() {
                     key={`${entry.ownerKind}-${entry.ownerId}`}
                     entry={entry}
                     cardKey={`cw-${entry.ownerKind}-${entry.ownerId}`}
-                    isHidden={detailTarget?.cardKey === `cw-${entry.ownerKind}-${entry.ownerId}`}
                     cleanArt={cleanArt}
                     logoLang={effectiveLogoLang}
                     onResume={handleResumeContinue}
@@ -543,7 +542,6 @@ export function App() {
                     key={`wl-${item.id}`}
                     item={item}
                     cardKey={`wl-${item.kind}-${item.id}`}
-                    isHidden={detailTarget?.cardKey === `wl-${item.kind}-${item.id}`}
                     cleanArt={cleanArt}
                     logoLang={effectiveLogoLang}
                     onPlay={handlePlayItem}
@@ -572,7 +570,6 @@ export function App() {
                     key={`${row.id}-${item.id}`}
                     item={item}
                     cardKey={`${row.id}-${item.kind}-${item.id}`}
-                    isHidden={detailTarget?.cardKey === `${row.id}-${item.kind}-${item.id}`}
                     cleanArt={cleanArt}
                     logoLang={effectiveLogoLang}
                     onPlay={handlePlayItem}
@@ -616,7 +613,7 @@ export function App() {
           sort={sort}
           loading={catalogLoading}
           showFilters={!isSearching}
-          hiddenCardKey={detailTarget?.cardKey ?? null}
+          hiddenCardKey={null}
           cleanArt={cleanArt}
           logoLang={effectiveLogoLang}
           onGenreChange={setSelectedGenre}

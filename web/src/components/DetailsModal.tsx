@@ -1,8 +1,8 @@
 /**
  * @module web/src/components/DetailsModal
- * Details sheet with **physical shared-element morph expansion and collapse**
- * starting from the exact position, size, and artwork of the clicked card and
- * shrinking back into its original carousel/grid slot when closed.
+ * Overlay details sheet that slides up from the bottom edge of the viewport,
+ * slides back down on close (chevron button or Escape), and supports interactive
+ * 60 FPS pull-down-to-dismiss when scrolled to the top.
  */
 
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,11 +11,18 @@ import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
 import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
 import { formatDurationMin, formatMpaaBadge, progressPercent } from "../lib/format";
-import { computeCardMorphStyle, computeExpandedModalBox, type ExpandedModalBox, type RectBox } from "../lib/motion";
+import {
+  computeBackdropDragOpacity,
+  computeExpandedModalBox,
+  computePullDismissOffset,
+  shouldDismissSheet,
+  type ExpandedModalBox,
+  type RectBox,
+} from "../lib/motion";
 import { buildNativeLinks } from "../lib/nativeLinks";
 import { useBodyScrollLock } from "../lib/scrollLock";
 import { resolveDisplayTitle } from "../lib/titles";
-import { IconCheck, IconClose, IconEdit, IconExternal, IconEye, IconPlay, IconPlus, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
+import { IconCheck, IconChevronDown, IconClose, IconEdit, IconExternal, IconEye, IconPlay, IconPlus, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
 
 const MediaEditModal = lazy(() => import("./MediaEditModal"));
 
@@ -116,15 +123,16 @@ export function DetailsModal({
   const { locale, t } = useI18n();
   useBodyScrollLock();
   const sheetRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
-  const phaseRef = useRef<MorphPhase>(originRect ? "collapsed" : "expanding");
+  const phaseRef = useRef<MorphPhase>("collapsed");
   const pendingDetailRef = useRef<MediaDetail | null>(null);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
 
   const [targetBox, setTargetBox] = useState<ExpandedModalBox>(() => getTargetBox());
-  const [phase, setPhase] = useState<MorphPhase>(originRect ? "collapsed" : "expanding");
-  const [collapseOrigin, setCollapseOrigin] = useState<RectBox | null>(null);
+  const [phase, setPhase] = useState<MorphPhase>("collapsed");
   const [hiResLoaded, setHiResLoaded] = useState(false);
 
   const [detail, setDetail] = useState<MediaDetail | null>(() =>
@@ -189,9 +197,13 @@ export function DetailsModal({
     void load();
   }, [load, refreshToken]);
 
-  // Start GPU-composited expansion on the next frame without mutating layout properties
+  // Unused legacy morph props kept optional for caller compatibility
+  void originRect;
+  void cardKey;
+
+  // Slide up cleanly from the bottom edge on mount without mutating layout properties
   useLayoutEffect(() => {
-    phaseRef.current = originRect ? "collapsed" : "expanding";
+    phaseRef.current = "collapsed";
     const raf = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         if (closingRef.current) return;
@@ -208,16 +220,17 @@ export function DetailsModal({
         pendingDetailRef.current = null;
         applyDetail(nextDetail);
       }
-    }, 350);
+    }, 340);
 
     return () => {
       cancelAnimationFrame(raf);
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+      if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
     };
-  }, [originRect, applyDetail]);
+  }, [applyDetail]);
 
-  // Recompute expanded box on viewport resize / device rotation
+  // Recompute sheet box on viewport resize / device rotation
   useEffect(() => {
     const onResize = () => {
       if (closingRef.current) return;
@@ -232,31 +245,178 @@ export function DetailsModal({
     closingRef.current = true;
     phaseRef.current = "collapsing";
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
     setShowTrailer(false);
     setNativeMenuOpen(false);
     setPosterLightbox(false);
     setEditModalOpen(false);
 
     if (sheetRef.current) {
-      sheetRef.current.scrollTop = 0;
+      sheetRef.current.classList.remove("morph-sheet--dragging", "morph-sheet--snapping");
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.opacity = "";
     }
 
-    // Re-measure the original card slot in the DOM once to snap back accurately
-    let returnRect: RectBox | null = originRect ?? null;
-    if (cardKey) {
-      const cardEl = document.querySelector(`[data-card-key="${cardKey}"]`);
-      if (cardEl) {
-        const r = cardEl.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          returnRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    setPhase("collapsing");
+    closeTimerRef.current = window.setTimeout(onClose, 280);
+  }, [onClose]);
+
+  // Interactive 60 FPS pull-down-to-dismiss when scrolled to the top
+  useEffect(() => {
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) return;
+
+    let tracking = false;
+    let mode: "undecided" | "pull" | "scroll" = "undecided";
+    let startX = 0;
+    let startY = 0;
+    let pullStartY = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let dragY = 0;
+    let velocity = 0;
+
+    const canTrackPull = () =>
+      phaseRef.current === "open" &&
+      !closingRef.current &&
+      !editModalOpen &&
+      !posterLightbox &&
+      !showTrailer &&
+      !nativeMenuOpen;
+
+    const clearSnap = () => {
+      if (snapTimerRef.current) {
+        window.clearTimeout(snapTimerRef.current);
+        snapTimerRef.current = null;
+      }
+      sheetEl.classList.remove("morph-sheet--snapping");
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (!canTrackPull() || e.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const touch = e.touches[0]!;
+      tracking = true;
+      mode = "undecided";
+      startX = touch.clientX;
+      startY = touch.clientY;
+      pullStartY = touch.clientY;
+      lastY = touch.clientY;
+      lastTime = performance.now();
+      dragY = 0;
+      velocity = 0;
+      clearSnap();
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!tracking || !canTrackPull() || e.touches.length !== 1) return;
+      const touch = e.touches[0]!;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (mode === "undecided") {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          mode = "scroll";
+          return;
+        }
+        if (dy > 6 && dy > Math.abs(dx) * 1.25 && sheetEl.scrollTop <= 1) {
+          mode = "pull";
+          pullStartY = touch.clientY;
+          sheetEl.classList.add("morph-sheet--dragging");
+        } else if (dy < -6) {
+          mode = "scroll";
+          return;
+        } else {
+          return;
         }
       }
-    }
 
-    setCollapseOrigin(returnRect);
-    setPhase("collapsing");
-    closeTimerRef.current = window.setTimeout(onClose, 290);
-  }, [cardKey, originRect, onClose]);
+      if (mode === "scroll") {
+        if (sheetEl.scrollTop <= 0 && dy > 6 && dy > Math.abs(dx) * 1.25 && e.cancelable) {
+          mode = "pull";
+          pullStartY = touch.clientY;
+          lastY = touch.clientY;
+          lastTime = performance.now();
+          sheetEl.classList.add("morph-sheet--dragging");
+        } else {
+          return;
+        }
+      }
+
+      const now = performance.now();
+      const dt = Math.max(1, now - lastTime);
+      velocity = (touch.clientY - lastY) / dt;
+      lastY = touch.clientY;
+      lastTime = now;
+
+      const offset = computePullDismissOffset(touch.clientY - pullStartY);
+      if (offset <= 0) {
+        dragY = 0;
+        sheetEl.style.transform = "translate3d(0, 0, 0)";
+        if (backdropRef.current) backdropRef.current.style.opacity = "";
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      dragY = offset;
+      sheetEl.style.transform = `translate3d(0, ${offset}px, 0)`;
+      if (backdropRef.current) {
+        backdropRef.current.style.opacity = String(
+          computeBackdropDragOpacity(offset, targetBox.height),
+        );
+      }
+    };
+
+    const finishTouch = () => {
+      if (!tracking) return;
+      tracking = false;
+      const wasPull = mode === "pull";
+      mode = "undecided";
+      if (!wasPull) return;
+
+      sheetEl.classList.remove("morph-sheet--dragging");
+      if (
+        shouldDismissSheet({
+          dragY,
+          velocityPxPerMs: velocity,
+          sheetHeight: targetBox.height,
+        })
+      ) {
+        if (backdropRef.current) backdropRef.current.style.opacity = "";
+        requestClose();
+        return;
+      }
+
+      if (dragY > 0) {
+        sheetEl.classList.add("morph-sheet--snapping");
+        sheetEl.style.transform = "translate3d(0, 0, 0)";
+        if (backdropRef.current) backdropRef.current.style.opacity = "";
+        snapTimerRef.current = window.setTimeout(() => {
+          sheetEl.classList.remove("morph-sheet--snapping");
+          sheetEl.style.transform = "";
+          snapTimerRef.current = null;
+        }, 240);
+      } else {
+        sheetEl.style.transform = "";
+        if (backdropRef.current) backdropRef.current.style.opacity = "";
+      }
+    };
+
+    sheetEl.addEventListener("touchstart", onTouchStart, { passive: true });
+    sheetEl.addEventListener("touchmove", onTouchMove, { passive: false });
+    sheetEl.addEventListener("touchend", finishTouch, { passive: true });
+    sheetEl.addEventListener("touchcancel", finishTouch, { passive: true });
+
+    return () => {
+      sheetEl.removeEventListener("touchstart", onTouchStart);
+      sheetEl.removeEventListener("touchmove", onTouchMove);
+      sheetEl.removeEventListener("touchend", finishTouch);
+      sheetEl.removeEventListener("touchcancel", finishTouch);
+    };
+  }, [editModalOpen, posterLightbox, showTrailer, nativeMenuOpen, targetBox.height, requestClose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -415,32 +575,18 @@ export function DetailsModal({
       : null;
 
   const isMobileBox = window.innerWidth <= 720;
-  const collapsedMorph = originRect ? computeCardMorphStyle(originRect, targetBox) : null;
-  const reverseMorph = collapseOrigin ? computeCardMorphStyle(collapseOrigin, targetBox) : null;
+  const slideOffY = Math.max(window.innerHeight - targetBox.top + 32, targetBox.height + 32);
 
   let sheetTransform: string | undefined;
-  let sheetOpacity = 1;
-
-  if (phase === "collapsed") {
-    if (collapsedMorph) {
-      sheetTransform = collapsedMorph.transform;
-    } else {
-      sheetTransform = "translate3d(0, 32px, 0) scale(0.96)";
-      sheetOpacity = 0;
-    }
+  if (phase === "collapsed" || phase === "collapsing") {
+    sheetTransform = `translate3d(0, ${slideOffY}px, 0)`;
   } else if (phase === "expanding") {
-    sheetTransform = "translate3d(0, 0, 0) scale(1)";
-  } else if (phase === "collapsing") {
-    if (reverseMorph) {
-      sheetTransform = reverseMorph.transform;
-    } else {
-      sheetTransform = "translate3d(0, 28px, 0) scale(0.96)";
-      sheetOpacity = 0;
-    }
+    sheetTransform = "translate3d(0, 0, 0)";
   }
 
   return (
     <div
+      ref={backdropRef}
       className={`morph-backdrop ${isContentVisible ? "morph-backdrop--visible" : ""}`}
       onClick={requestClose}
     >
@@ -456,14 +602,14 @@ export function DetailsModal({
             ? `${targetBox.borderRadius}px ${targetBox.borderRadius}px 0 0`
             : `${targetBox.borderRadius}px`,
           transform: sheetTransform,
-          opacity: sheetOpacity,
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sheet-grabber" aria-hidden="true" />
         {detail && (
           <button
             type="button"
-            className={`modal-edit morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}
+            className="modal-edit"
             onClick={() => setEditModalOpen(true)}
             title={t("common.edit")}
             aria-label={t("common.edit")}
@@ -472,11 +618,12 @@ export function DetailsModal({
           </button>
         )}
         <button
-          className={`modal-close morph-fade ${isContentVisible ? "morph-fade--in" : ""}`}
+          className="modal-close"
           onClick={requestClose}
+          title={t("common.close")}
           aria-label={t("common.close")}
         >
-          <IconClose />
+          <IconChevronDown size={20} />
         </button>
 
         <div
@@ -511,10 +658,10 @@ export function DetailsModal({
                   onLoad={() => setHiResLoaded(true)}
                 />
               )}
-              <div className={`detail-hero__vignette morph-fade ${isContentVisible ? "morph-fade--in" : ""}`} />
+              <div className="detail-hero__vignette" />
               {detail && (
                 <div
-                  className={`detail-hero__content morph-fade ${detail.hasPoster ? "detail-hero__content--with-poster" : ""} ${isContentVisible ? "morph-fade--in" : ""}`}
+                  className={`detail-hero__content ${detail.hasPoster ? "detail-hero__content--with-poster" : ""}`}
                 >
                   {detail.hasPoster && (
                     <button
@@ -638,7 +785,7 @@ export function DetailsModal({
           )}
         </div>
 
-        <div className={`detail-body morph-body ${isContentVisible ? "morph-body--in" : ""}`}>
+        <div className="detail-body">
           {detail && (
             <>
               <div className={`detail-mobile-header ${showTrailer ? "detail-mobile-header--trailer" : ""}`}>

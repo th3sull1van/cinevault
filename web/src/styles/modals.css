@@ -839,19 +839,17 @@
 .morph-sheet--collapsed {
   transition: none;
   overflow: hidden;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .morph-sheet--expanding {
-  transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .morph-sheet--open {
-  transform: none !important;
+  transform: none;
   will-change: auto;
   contain: none;
   overflow-y: auto;
@@ -861,13 +859,26 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.morph-sheet--dragging {
+  transition: none !important;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.morph-sheet--snapping {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 .morph-sheet--collapsing {
-  transition:
-    transform 0.26s cubic-bezier(0.32, 0.08, 0.24, 1),
-    opacity 0.22s ease;
+  transition: transform 0.28s cubic-bezier(0.32, 0.08, 0.24, 1);
   overflow: hidden;
   pointer-events: none;
-  will-change: transform, opacity;
+  will-change: transform;
+}
+
+.sheet-grabber {
+  display: none;
 }
 
 .morph-fade {
@@ -942,6 +953,19 @@
   }
   .toast {
     bottom: calc(86px + var(--sab));
+  }
+  .sheet-grabber {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.38);
+    z-index: 10;
+    pointer-events: none;
   }
   .sheet-handle {
     display: block;

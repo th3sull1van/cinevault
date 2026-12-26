@@ -202,4 +202,18 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(details).toContain('lazy(() => import("./MediaEditModal"))');
     expect(modals).toMatch(/\.modal-edit\s*\{/);
   });
+
+  test("details sheet uses bottom slide transition with chevron close and pull-to-dismiss", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+    const details = readFileSync(join(componentsDir, "DetailsModal.tsx"), "utf8");
+    expect(details).toContain("IconChevronDown");
+    expect(details).toContain("shouldDismissSheet");
+    expect(details).toContain("touchmove");
+    expect(modals).toMatch(/\.morph-sheet--dragging\s*\{/);
+    expect(modals).toMatch(/\.morph-sheet--snapping\s*\{/);
+    const openSheet = modals.match(/\.morph-sheet--open\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(openSheet).not.toMatch(/transform\s*:\s*none\s*!important/);
+    expect(openSheet).toMatch(/overscroll-behavior-y\s*:\s*contain/);
+  });
 });
