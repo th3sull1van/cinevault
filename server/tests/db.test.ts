@@ -233,6 +233,21 @@ describe("Catalog, Watch Progress, Watchlist & Search", () => {
       metadataComplete: true,
     });
     expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("top");
+    expect(db.updatePosterLogoPosition("movie", movieId, "center")).toBe(true);
+    expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("center");
+    expect(db.queryLibrary({ kind: "movie" })[0]?.posterLogoPosition).toBe("center");
+    expect(db.getHomeData(1).rows[0]?.items[0]?.posterLogoPosition).toBe("center");
+
+    // Re-upserting the same folder on scan/TMDB refresh must preserve the user's choice
+    db.upsertMedia({
+      kind: "movie",
+      title: "Top Logo Film (Updated)",
+      folderPath,
+      logoPath: `${folderPath}/logo.png`,
+      posterPath: `${folderPath}/folder.jpg`,
+      metadataComplete: true,
+    });
+    expect(db.getMediaDetail("movie", movieId, 1)?.posterLogoPosition).toBe("center");
     db.close();
   });
 

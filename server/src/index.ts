@@ -357,8 +357,12 @@ export function createServer(opts: ServerOptions = {}) {
           const kind = displayMatch[1] as MediaKind;
           const id = Number.parseInt(displayMatch[2]!, 10);
           const body = (await req.json().catch(() => ({}))) as { posterLogoPosition?: unknown };
-          if (body.posterLogoPosition !== "top" && body.posterLogoPosition !== "bottom") {
-            return errorJson("Invalid posterLogoPosition. Expected 'top' or 'bottom'.", 400);
+          if (
+            body.posterLogoPosition !== "top" &&
+            body.posterLogoPosition !== "center" &&
+            body.posterLogoPosition !== "bottom"
+          ) {
+            return errorJson("Invalid posterLogoPosition. Expected 'top', 'center', or 'bottom'.", 400);
           }
           const updated = db.updatePosterLogoPosition(
             kind,

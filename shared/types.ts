@@ -9,7 +9,7 @@ export type OwnerKind = "movie" | "episode";
 export type DefaultPlayer = "web" | "native";
 export type SubtitleSize = "sm" | "md" | "lg" | "xl";
 export type SubtitleStyle = "netflix" | "yellow" | "subtle" | "contrast";
-export type PosterLogoPosition = "bottom" | "top";
+export type PosterLogoPosition = "bottom" | "center" | "top";
 
 export interface CastMember {
   name: string;

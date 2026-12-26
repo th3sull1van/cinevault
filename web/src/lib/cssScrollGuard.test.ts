@@ -114,16 +114,23 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
     const posterLogo = layout.match(/\.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
     const posterLogoTop = layout.match(/\.poster-card__logo--top\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogoCenter = layout.match(/\.poster-card__logo--center\s*\{([^}]*)\}/)?.[1] ?? "";
     const posterScrimTop = layout.match(/\.poster-card__scrim--top\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterScrimCenter = layout.match(/\.poster-card__scrim--center\s*\{([^}]*)\}/)?.[1] ?? "";
     const posterLogoHover =
       layout.match(/\.poster-card:hover \.poster-card__logo,\s*\.poster-card:focus-visible \.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
     const posterLogoTopHover =
       layout.match(/\.poster-card:hover \.poster-card__logo--top,\s*\.poster-card:focus-visible \.poster-card__logo--top\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogoCenterHover =
+      layout.match(/\.poster-card:hover \.poster-card__logo--center,\s*\.poster-card:focus-visible \.poster-card__logo--center\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(posterLogo).not.toMatch(/will-change/);
     expect(posterLogoTop).not.toMatch(/will-change/);
+    expect(posterLogoCenter).not.toMatch(/will-change/);
     expect(posterScrimTop).toMatch(/to bottom/);
+    expect(posterScrimCenter).toMatch(/radial-gradient/);
     expect(posterLogoHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-\d+px,\s*0\)/);
     expect(posterLogoTopHover).toMatch(/transform\s*:\s*translate3d\(0,\s*\d+px,\s*0\)/);
+    expect(posterLogoCenterHover).toMatch(/transform\s*:\s*translate3d\(0,\s*-50%,\s*0\)/);
   });
 
   test("kenBurns keyframes animate transform only so hero artwork reaches full brightness immediately", () => {

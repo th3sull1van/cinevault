@@ -43,7 +43,12 @@ export function HeroBillboard({
   if (!item) return null;
 
   const badge = formatMpaaBadge(item.mpaa);
-  const isLogoTop = item.posterLogoPosition === "top";
+  const logoPos =
+    item.posterLogoPosition === "top" || item.posterLogoPosition === "center"
+      ? item.posterLogoPosition
+      : "bottom";
+  const isLogoTop = logoPos === "top";
+  const isLogoCenter = logoPos === "center";
   const displayTitle = resolveDisplayTitle(item, locale);
   const duration = formatDurationMin(item.runtimeMin);
   const topGenres = item.genres.slice(0, 2);
@@ -190,8 +195,9 @@ export function HeroBillboard({
               decoding="async"
             />
           )}
-          <div className={`hero-mobile__fade ${isLogoTop ? "hero-mobile__fade--compact" : ""}`} />
+          <div className={`hero-mobile__fade ${isLogoTop || isLogoCenter ? "hero-mobile__fade--compact" : ""}`} />
           {isLogoTop && <div className="hero-mobile__fade-top" />}
+          {isLogoCenter && <div className="hero-mobile__fade-center" />}
           {isLogoTop && (
             <div className="hero-mobile__brand-top" key={`mob-brand-${item.id}`}>
               {item.hasLogo ? (
@@ -205,8 +211,22 @@ export function HeroBillboard({
               )}
             </div>
           )}
+          {isLogoCenter && (
+            <div className="hero-mobile__brand-center" key={`mob-brand-c-${item.id}`}>
+              {item.hasLogo ? (
+                <img
+                  className="hero-mobile__logo"
+                  src={imageUrl(item.kind, item.id, "logo", 640, activeLogoLang)}
+                  alt={displayTitle}
+                />
+              ) : (
+                <h1 className="hero-mobile__title">{displayTitle}</h1>
+              )}
+            </div>
+          )}
           <div className="hero-mobile__info" key={`mob-info-${item.id}`} onClick={(e) => e.stopPropagation()}>
             {!isLogoTop &&
+              !isLogoCenter &&
               (item.hasLogo ? (
                 <img
                   className="hero-mobile__logo"

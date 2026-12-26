@@ -1112,6 +1112,15 @@
   );
 }
 
+.poster-card__scrim--center {
+  background: radial-gradient(
+    ellipse 86% 32% at 50% 50%,
+    rgba(0, 0, 0, 0.46) 0%,
+    rgba(0, 0, 0, 0.18) 58%,
+    transparent 100%
+  );
+}
+
 .poster-card__logo {
   position: absolute;
   left: 18px;
@@ -1137,6 +1146,14 @@
   transform-origin: center top;
 }
 
+.poster-card__logo--center {
+  top: 50%;
+  bottom: auto;
+  object-position: center center;
+  transform-origin: center center;
+  transform: translate3d(0, -50%, 0);
+}
+
 .poster-card:hover .poster-card__logo,
 .poster-card:focus-visible .poster-card__logo {
   transform: translate3d(0, -38px, 0) scale(0.88);
@@ -1145,6 +1162,11 @@
 .poster-card:hover .poster-card__logo--top,
 .poster-card:focus-visible .poster-card__logo--top {
   transform: translate3d(0, 34px, 0) scale(0.88);
+}
+
+.poster-card:hover .poster-card__logo--center,
+.poster-card:focus-visible .poster-card__logo--center {
+  transform: translate3d(0, -50%, 0) scale(0.92);
 }
 
 .poster-card__overlay {
@@ -1312,6 +1334,9 @@
   .poster-card:hover .poster-card__logo--top {
     transform: none;
   }
+  .poster-card:hover .poster-card__logo--center {
+    transform: translate3d(0, -50%, 0);
+  }
 }
 
 @media (max-width: 760px) {
@@ -1409,6 +1434,17 @@
     );
     pointer-events: none;
   }
+  .hero-mobile__fade-center {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 88% 28% at 50% 44%,
+      rgba(12, 12, 12, 0.5) 0%,
+      rgba(12, 12, 12, 0.18) 60%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
   .hero-mobile__brand-top {
     position: absolute;
     top: 38px;
@@ -1420,6 +1456,18 @@
     text-align: center;
     pointer-events: none;
     animation: heroReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-mobile__brand-center {
+    position: absolute;
+    top: 44%;
+    left: 16px;
+    right: 16px;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    transform: translate3d(0, -50%, 0);
   }
   .hero-mobile__info {
     position: absolute;
@@ -1749,6 +1797,10 @@
   }
   .poster-card__logo--top {
     top: 14px;
+    bottom: auto;
+  }
+  .poster-card__logo--center {
+    top: 50%;
     bottom: auto;
   }
   .poster-grid {

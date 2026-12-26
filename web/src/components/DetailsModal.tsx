@@ -542,7 +542,13 @@ export function DetailsModal({
     try {
       await api.updatePosterLogoPosition(detail.kind, detail.id, pos);
       onPosterLogoPositionChanged?.(detail.kind, detail.id, pos);
-      onToast(pos === "top" ? t("details.coverLogoUpdatedTop") : t("details.coverLogoUpdatedBottom"));
+      onToast(
+        pos === "top"
+          ? t("details.coverLogoUpdatedTop")
+          : pos === "center"
+            ? t("details.coverLogoUpdatedCenter")
+            : t("details.coverLogoUpdatedBottom"),
+      );
     } catch (err) {
       setDetail((prev) => (prev ? { ...prev, posterLogoPosition: prevPos } : prev));
       onToast(err instanceof Error ? err.message : t("common.errorGeneric"));

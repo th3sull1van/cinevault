@@ -272,6 +272,16 @@ describe("CineVault HTTP API integration", () => {
     const libTop = (await fetch(`${baseUrl}/api/library?kind=movie&profileId=1`).then((r) => r.json())) as any[];
     expect(libTop.find((i) => i.id === movieId)?.posterLogoPosition).toBe("top");
 
+    const centerRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/display`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ posterLogoPosition: "center" }),
+    });
+    expect(centerRes.status).toBe(200);
+    expect(((await centerRes.json()) as any).posterLogoPosition).toBe("center");
+    const detailCenter = (await fetch(`${baseUrl}/api/media/movie/${movieId}?profileId=1`).then((r) => r.json())) as any;
+    expect(detailCenter.posterLogoPosition).toBe("center");
+
     const bottomRes = await fetch(`${baseUrl}/api/media/movie/${movieId}/display`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

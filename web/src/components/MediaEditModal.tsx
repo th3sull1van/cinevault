@@ -123,7 +123,14 @@ export default function MediaEditModal({
                     </button>
                     <button
                       type="button"
-                      className={`logo-lang-pill ${detail.posterLogoPosition !== "top" ? "logo-lang-pill--active" : ""}`}
+                      className={`logo-lang-pill ${detail.posterLogoPosition === "center" ? "logo-lang-pill--active" : ""}`}
+                      onClick={() => void onPosterLogoPositionChange("center")}
+                    >
+                      {t("details.logoPosCenter")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`logo-lang-pill ${detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center" ? "logo-lang-pill--active" : ""}`}
                       onClick={() => void onPosterLogoPositionChange("bottom")}
                     >
                       {t("details.logoPosBottom")}

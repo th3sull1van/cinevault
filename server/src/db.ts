@@ -237,7 +237,7 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     hasBackdrop: Boolean(row.backdrop_path),
     hasLandscape: Boolean(row.landscape_path),
     hasLogo: Boolean(row.logo_path || availableLogoLangs.length > 0),
-    posterLogoPosition: row.poster_logo_position === "top" ? "top" : "bottom",
+    posterLogoPosition: normalizePosterLogoPosition(row.poster_logo_position),
     availableLogoLangs,
     fileSize: row.file_size ?? 0,
     codecInfo: safeParseJson<CodecInfo | null>(row.codec_info_json, null),
@@ -245,6 +245,12 @@ function mapMediaRow(row: MediaRowDb): MediaItem {
     metadataComplete: row.metadata_complete === 1,
     ...(row.in_watchlist !== undefined ? { inWatchlist: row.in_watchlist === 1 } : {}),
   };
+}
+
+function normalizePosterLogoPosition(raw?: string | null): PosterLogoPosition {
+  if (raw === "top") return "top";
+  if (raw === "center") return "center";
+  return "bottom";
 }
 
 function nowIso(): string {
@@ -1441,7 +1447,7 @@ export function createDb(dbPath: string) {
     id: number,
     position: PosterLogoPosition,
   ): boolean {
-    const normalized: PosterLogoPosition = position === "top" ? "top" : "bottom";
+    const normalized = normalizePosterLogoPosition(position);
     const res = sql
       .prepare("UPDATE media_items SET poster_logo_position = ?, updated_at = ? WHERE id = ? AND kind = ?")
       .run(normalized, nowIso(), id, kind);

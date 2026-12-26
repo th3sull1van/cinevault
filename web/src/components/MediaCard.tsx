@@ -58,7 +58,10 @@ export const MediaCard = memo(function MediaCard({
   const { main: mainTitle, subtitle: titleSubtitle } = splitMediaTitle(displayTitle);
   const coverSlot = item.hasPoster ? "poster" : item.hasBackdrop ? "backdrop" : null;
   const showFloatingLogo = cleanArt && item.hasLogo && coverSlot !== null;
-  const logoPos = item.posterLogoPosition === "top" ? "top" : "bottom";
+  const logoPos =
+    item.posterLogoPosition === "top" || item.posterLogoPosition === "center"
+      ? item.posterLogoPosition
+      : "bottom";
   const detailSlot: "backdrop" | "landscape" | "poster" = item.hasBackdrop
     ? "backdrop"
     : item.hasLandscape
