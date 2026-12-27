@@ -366,4 +366,30 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(posterMedia).toMatch(/transition\s*:[^;]*0\.34s\s+var\(--ease-in-out\)/);
     expect(posterLogo).toMatch(/transition\s*:[^;]*0\.34s\s+var\(--ease-in-out\)/);
   });
+
+  test("layers card logos above the hover dark fade scrim on poster and 16:9 cards", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    const posterMediaAfter = layout.match(/\.poster-card__media::after\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterScrim = layout.match(/\.poster-card__scrim\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogo = layout.match(/\.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterOverlay = layout.match(/\.poster-card__overlay\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardScrim = layout.match(/\.card-16x9__scrim\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardLogo = layout.match(/\.card-16x9__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardLabel = layout.match(/\.card-16x9__label\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardOverlay = layout.match(/\.card-16x9__overlay\s*\{([^}]*)\}/)?.[1] ?? "";
+    const cardProgress = layout.match(/\.card-progress\s*\{([^}]*)\}/)?.[1] ?? "";
+
+    expect(posterMediaAfter).toMatch(/z-index\s*:\s*1\b/);
+    expect(posterMediaAfter).toMatch(/linear-gradient/);
+    expect(posterScrim).toMatch(/z-index\s*:\s*1\b/);
+    expect(posterLogo).toMatch(/z-index\s*:\s*2\b/);
+    expect(posterOverlay).toMatch(/z-index\s*:\s*3\b/);
+    expect(posterOverlay).toMatch(/background\s*:\s*transparent/);
+
+    expect(cardScrim).toMatch(/z-index\s*:\s*1\b/);
+    expect(cardLogo).toMatch(/z-index\s*:\s*2\b/);
+    expect(cardLabel).toMatch(/z-index\s*:\s*2\b/);
+    expect(cardOverlay).toMatch(/z-index\s*:\s*3\b/);
+    expect(cardProgress).toMatch(/z-index\s*:\s*4\b/);
+  });
 });

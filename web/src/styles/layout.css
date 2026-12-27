@@ -818,6 +818,8 @@
 .card-16x9__scrim {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  pointer-events: none;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.38) 46%, transparent 100%);
   opacity: 0.9;
   transition: opacity 0.22s var(--ease-in-out), background 0.22s var(--ease-in-out);
@@ -839,6 +841,7 @@
   position: absolute;
   left: 12px;
   bottom: 12px;
+  z-index: 2;
   width: 72%;
   height: 46%;
   max-width: 72%;
@@ -863,6 +866,7 @@
   left: 12px;
   right: 12px;
   bottom: 10px;
+  z-index: 2;
   font-size: 0.9rem;
   font-weight: 700;
   white-space: nowrap;
@@ -890,6 +894,7 @@
 .card-16x9__overlay {
   position: absolute;
   inset: 0;
+  z-index: 3;
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -983,6 +988,7 @@
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 4;
   height: 4px;
   background: rgba(255, 255, 255, 0.25);
 }
@@ -1193,9 +1199,31 @@
   transform: scale(1.05);
 }
 
+.poster-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.58) 0%,
+    rgba(0, 0, 0, 0.08) 42%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-in-out);
+}
+
+.poster-card:hover .poster-card__media::after,
+.poster-card:focus-visible .poster-card__media::after {
+  opacity: 1;
+}
+
 .poster-card__scrim {
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.42) 0%,
@@ -1228,6 +1256,7 @@
   left: 18px;
   right: 18px;
   bottom: 18px;
+  z-index: 2;
   width: calc(100% - 36px);
   height: min(24%, 68px);
   max-width: calc(100% - 36px);
@@ -1274,16 +1303,12 @@
 .poster-card__overlay {
   position: absolute;
   inset: 0;
+  z-index: 3;
   padding: 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.58) 0%,
-    rgba(0, 0, 0, 0.08) 42%,
-    rgba(0, 0, 0, 0.72) 100%
-  );
+  background: transparent;
   opacity: 0;
   transition: opacity 0.3s var(--ease-in-out);
 }
@@ -1422,7 +1447,8 @@
     box-shadow: none;
   }
   .card-16x9__overlay,
-  .poster-card__overlay {
+  .poster-card__overlay,
+  .poster-card__media::after {
     display: none;
   }
   .card-16x9:hover .card-16x9__label,
