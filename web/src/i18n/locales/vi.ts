@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Thư viện trống",
   "home.emptyDesc": "Mở Cài đặt để chọn thư mục phim.",
   "home.openSettings": "Mở Cài đặt",
+  "hero.pause": "Tạm dừng tự chuyển",
+  "hero.resume": "Tiếp tục tự chuyển",
   "card.missingMeta": "Thiếu siêu dữ liệu",
   "card.resumeEp": "M{s}:T{e} • Tập {e}: {title}",
   "card.watchedPct": "Đã xem {pct}%",

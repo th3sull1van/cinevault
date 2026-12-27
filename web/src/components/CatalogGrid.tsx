@@ -7,6 +7,7 @@
 import type { MediaItem } from "../../../shared/types";
 import { useI18n } from "../i18n";
 import { MediaCard, type CardOpenMeta } from "./MediaCard";
+import { CatalogSkeleton } from "./ui";
 
 interface CatalogGridProps {
   title: string;
@@ -129,7 +130,7 @@ export function CatalogGrid({
       )}
 
       {loading ? (
-        <div className="empty-state">{t("common.loading")}</div>
+        <CatalogSkeleton label={t("common.loading")} />
       ) : items.length === 0 ? (
         <div className="empty-state">{t("catalog.emptyDefault")}</div>
       ) : (

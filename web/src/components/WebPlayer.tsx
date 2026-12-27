@@ -18,6 +18,7 @@ import { api } from "../api";
 import { useI18n, type TranslationKey } from "../i18n";
 import { formatTimestamp } from "../lib/format";
 import { chooseWebStreamMode, detectPlatform, type WebStreamMode } from "../lib/nativeLinks";
+import { computeScrubRatio } from "../lib/uiHelpers";
 import { parseVtt, type VttCue } from "../lib/vtt";
 import type { PlayRequest } from "./DetailsModal";
 import {
@@ -31,6 +32,7 @@ import {
   IconSubtitles,
 } from "./Icons";
 import { NetflixSubtitles } from "./NetflixSubtitles";
+import { SegmentedControl } from "./ui";
 
 interface WebPlayerProps {
   request: PlayRequest;
@@ -76,6 +78,8 @@ export function WebPlayer({
   const lastTapRef = useRef<{ time: number; side: "left" | "right" }>({ time: 0, side: "left" });
   const [seekBadge, setSeekBadge] = useState<string | null>(null);
   const [centerPulse, setCenterPulse] = useState<"play" | "pause" | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const scrubbingRef = useRef(false);
 
   const platform = detectPlatform();
   const [codecInfo, setCodecInfo] = useState<CodecInfo | null>(request.codecInfo);
@@ -519,16 +523,35 @@ export function WebPlayer({
           <div className="scrub-row">
             <span className="scrub-time">{formatTimestamp(effectiveTime)}</span>
             <div
-              className="scrub-bar"
-              onClick={(e) => {
+              className={`scrub-bar ${scrubbing ? "scrub-bar--dragging" : ""}`}
+              onPointerDown={(e) => {
+                if (duration <= 0) return;
+                scrubbingRef.current = true;
+                setScrubbing(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
                 const rect = e.currentTarget.getBoundingClientRect();
-                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                if (duration > 0) seekTo(ratio * duration);
+                seekTo(computeScrubRatio(e.clientX, rect.left, rect.width) * duration);
+              }}
+              onPointerMove={(e) => {
+                if (!scrubbingRef.current || duration <= 0) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                seekTo(computeScrubRatio(e.clientX, rect.left, rect.width) * duration);
+              }}
+              onPointerUp={(e) => {
+                if (!scrubbingRef.current) return;
+                scrubbingRef.current = false;
+                setScrubbing(false);
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }}
+              onPointerCancel={() => {
+                scrubbingRef.current = false;
+                setScrubbing(false);
               }}
             >
               <div className="scrub-bar__track">
                 <div className="scrub-bar__fill" style={{ width: `${pct}%` }} />
               </div>
+              <div className="scrub-bar__thumb" style={{ left: `${pct}%` }} aria-hidden="true" />
             </div>
             <span className="scrub-time">{formatTimestamp(duration)}</span>
           </div>
@@ -650,53 +673,53 @@ export function WebPlayer({
 
                     <div>
                       <h4>{t("player.subtitleSize")}</h4>
-                      <div className="chip-row">
-                        {SIZE_KEYS.map((sz) => (
-                          <button
-                            key={sz.id}
-                            className={`chip ${prefs.size === sz.id ? "chip--active" : ""}`}
-                            onClick={() => updatePrefs({ size: sz.id })}
-                          >
-                            {t(sz.key)}
-                          </button>
-                        ))}
-                      </div>
+                      <SegmentedControl<SubtitleSize>
+                        label={t("player.subtitleSize")}
+                        value={prefs.size}
+                        compact
+                        fullWidth
+                        options={SIZE_KEYS.map((sz) => ({ value: sz.id, label: t(sz.key) }))}
+                        onChange={(size) => updatePrefs({ size })}
+                      />
                     </div>
 
                     <div>
                       <h4>{t("player.subtitleStyle")}</h4>
-                      <div className="chip-row">
-                        {STYLE_KEYS.map((st) => (
-                          <button
-                            key={st.id}
-                            className={`chip ${prefs.style === st.id ? "chip--active" : ""}`}
-                            onClick={() => updatePrefs({ style: st.id })}
-                          >
-                            {t(st.key)}
-                          </button>
-                        ))}
-                      </div>
+                      <SegmentedControl<SubtitleStyle>
+                        label={t("player.subtitleStyle")}
+                        value={prefs.style}
+                        compact
+                        fullWidth
+                        options={STYLE_KEYS.map((st) => ({ value: st.id, label: t(st.key) }))}
+                        onChange={(style) => updatePrefs({ style })}
+                      />
                     </div>
 
                     <div>
                       <h4>{t("player.subtitleSync")} ({prefs.syncOffset > 0 ? `+${prefs.syncOffset.toFixed(1)}s` : `${prefs.syncOffset.toFixed(1)}s`})</h4>
-                      <div className="row-inline">
-                        <button
-                          className="chip"
-                          onClick={() => updatePrefs({ syncOffset: Math.max(-5, Math.round((prefs.syncOffset - 0.1) * 10) / 10) })}
-                        >
-                          -0.1s
-                        </button>
-                        <button className="chip" onClick={() => updatePrefs({ syncOffset: 0 })}>
-                          0.0s
-                        </button>
-                        <button
-                          className="chip"
-                          onClick={() => updatePrefs({ syncOffset: Math.min(5, Math.round((prefs.syncOffset + 0.1) * 10) / 10) })}
-                        >
-                          +0.1s
-                        </button>
-                      </div>
+                      <SegmentedControl
+                        label={t("player.subtitleSync")}
+                        value="0"
+                        compact
+                        fullWidth
+                        options={[
+                          { value: "-0.1", label: "-0.1s" },
+                          { value: "0", label: "0.0s" },
+                          { value: "+0.1", label: "+0.1s" },
+                        ]}
+                        onChange={(delta) => {
+                          if (delta === "0") updatePrefs({ syncOffset: 0 });
+                          else if (delta === "-0.1") {
+                            updatePrefs({
+                              syncOffset: Math.max(-5, Math.round((prefs.syncOffset - 0.1) * 10) / 10),
+                            });
+                          } else {
+                            updatePrefs({
+                              syncOffset: Math.min(5, Math.round((prefs.syncOffset + 0.1) * 10) / 10),
+                            });
+                          }
+                        }}
+                      />
                     </div>
                   </div>
                 )}

@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Biblioteka jest pusta",
   "home.emptyDesc": "Otwórz Ustawienia, aby wskazać foldery.",
   "home.openSettings": "Otwórz ustawienia",
+  "hero.pause": "Wstrzymaj przewijanie",
+  "hero.resume": "Wznów przewijanie",
   "card.missingMeta": "Brak metadanych",
   "card.resumeEp": "S{s}:O{e} • Odcinek {e}: {title}",
   "card.watchedPct": "Obejrzano {pct}%",

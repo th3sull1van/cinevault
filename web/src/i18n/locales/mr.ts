@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "तुमची लायब्ररी रिकामी आहे",
   "home.emptyDesc": "फोल्डर सेट करण्यासाठी सेटिंग्ज उघडा.",
   "home.openSettings": "सेटिंग्ज उघडा",
+  "hero.pause": "स्वयंचलित बदल थांबवा",
+  "hero.resume": "स्वयंचलित बदल सुरू ठेवा",
   "card.missingMeta": "अपूर्ण मेटाडेटा",
   "card.resumeEp": "S{s}:E{e} • भाग {e}: {title}",
   "card.watchedPct": "{pct}% पाहिले",

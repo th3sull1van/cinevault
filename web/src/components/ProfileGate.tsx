@@ -7,10 +7,11 @@ import { useState } from "react";
 import type { DefaultPlayer, Profile } from "../../../shared/types";
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
-import { IconChevronDown, IconClose, IconPlus, ProfileAvatarGlyph } from "./Icons";
+import { IconChevronDown, IconPlus, ProfileAvatarGlyph } from "./Icons";
+import { ModalSheet, SegmentedControl } from "./ui";
 
 const AVATAR_COLORS = ["#E50914", "#2563EB", "#16A34A", "#D97706", "#7C3AED", "#0891B2"];
-const AVATAR_ICONS = ["smile", "star", "tv", "popcorn", "bolt"];
+const AVATAR_ICONS = ["smile", "star", "tv", "popcorn", "bolt"] as const;
 
 interface ProfileGateProps {
   profiles: Profile[];
@@ -25,7 +26,7 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
   const [editing, setEditing] = useState<Profile | "new" | null>(null);
   const [name, setName] = useState("");
   const [avatarBg, setAvatarBg] = useState(AVATAR_COLORS[0]!);
-  const [avatarIcon, setAvatarIcon] = useState(AVATAR_ICONS[0]!);
+  const [avatarIcon, setAvatarIcon] = useState<string>(AVATAR_ICONS[0]!);
   const [defaultPlayer, setDefaultPlayer] = useState<DefaultPlayer>("web");
   const [saving, setSaving] = useState(false);
 
@@ -42,39 +43,6 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
       setDefaultPlayer(p.defaultPlayer);
     }
     setEditing(p);
-  };
-
-  const saveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setSaving(true);
-    try {
-      if (editing === "new") {
-        await api.createProfile({ name: name.trim(), avatarBg, avatarIcon, defaultPlayer });
-        onToast(t("profiles.created"));
-      } else if (editing) {
-        await api.updateProfile(editing.id, { name: name.trim(), avatarBg, avatarIcon, defaultPlayer });
-        onToast(t("profiles.updated"));
-      }
-      await onChanged();
-      setEditing(null);
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : t("profiles.errorSave"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const deleteProfile = async () => {
-    if (!editing || editing === "new") return;
-    try {
-      await api.deleteProfile(editing.id);
-      await onChanged();
-      setEditing(null);
-      onToast(t("profiles.deleted"));
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
-    }
   };
 
   return (
@@ -106,6 +74,7 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
         {profiles.map((p) => (
           <button
             key={p.id}
+            type="button"
             className="profile-tile"
             onClick={() => (managing ? openEditor(p) : onSelect(p))}
           >
@@ -113,9 +82,7 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
               <ProfileAvatarGlyph icon={p.avatarIcon} />
               {managing && (
                 <div className="profile-avatar__edit">
-                  <span style={{ fontSize: "0.85rem", fontWeight: 700, border: "1px solid #fff", padding: "4px 10px", borderRadius: 4 }}>
-                    {t("common.edit")}
-                  </span>
+                  <span className="profile-avatar__edit-tag">{t("common.edit")}</span>
                 </div>
               )}
             </div>
@@ -124,7 +91,7 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
         ))}
 
         {profiles.length < 6 && (
-          <button className="profile-tile" onClick={() => openEditor("new")}>
+          <button type="button" className="profile-tile" onClick={() => openEditor("new")}>
             <div className="profile-avatar profile-avatar--add">
               <IconPlus size={44} />
             </div>
@@ -133,118 +100,145 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
         )}
       </div>
 
-      <button className="profile-gate__manage" onClick={() => setManaging((m) => !m)}>
+      <button type="button" className="profile-gate__manage" onClick={() => setManaging((m) => !m)}>
         {managing ? t("common.done") : t("profiles.manage")}
       </button>
 
       {editing && (
-        <div className="modal-backdrop" onClick={() => setEditing(null)}>
-          <div
-            className="modal-panel modal-panel--narrow"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="profile-editor-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button className="modal-close" onClick={() => setEditing(null)} aria-label={t("common.close")}>
-              <IconClose />
-            </button>
-            <div className="modal-header">
-              <h2 id="profile-editor-title">{editing === "new" ? t("profiles.newProfile") : t("profiles.editProfile")}</h2>
-            </div>
-            <form className="modal-body" onSubmit={saveProfile}>
-              <div className="row-inline" style={{ alignItems: "center", gap: 20 }}>
-                <div
-                  className="profile-avatar"
-                  style={{ background: avatarBg, width: 88, height: 88, flexShrink: 0 }}
-                >
-                  <ProfileAvatarGlyph icon={avatarIcon} />
+        <ModalSheet
+          title={editing === "new" ? t("profiles.newProfile") : t("profiles.editProfile")}
+          closeLabel={t("common.close")}
+          onClose={() => setEditing(null)}
+        >
+          {(requestClose) => {
+            const saveProfile = async (e: React.FormEvent) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              setSaving(true);
+              try {
+                if (editing === "new") {
+                  await api.createProfile({
+                    name: name.trim(),
+                    avatarBg,
+                    avatarIcon,
+                    defaultPlayer,
+                  });
+                  onToast(t("profiles.created"));
+                } else {
+                  await api.updateProfile(editing.id, {
+                    name: name.trim(),
+                    avatarBg,
+                    avatarIcon,
+                    defaultPlayer,
+                  });
+                  onToast(t("profiles.updated"));
+                }
+                await onChanged();
+                requestClose();
+              } catch (err) {
+                onToast(err instanceof Error ? err.message : t("profiles.errorSave"));
+              } finally {
+                setSaving(false);
+              }
+            };
+
+            const deleteProfile = async () => {
+              if (editing === "new") return;
+              try {
+                await api.deleteProfile(editing.id);
+                await onChanged();
+                requestClose();
+                onToast(t("profiles.deleted"));
+              } catch (err) {
+                onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+              }
+            };
+
+            return (
+              <form className="profile-editor" onSubmit={saveProfile}>
+                <div className="profile-editor__head">
+                  <div
+                    className="profile-avatar profile-avatar--preview"
+                    style={{ background: avatarBg }}
+                  >
+                    <ProfileAvatarGlyph icon={avatarIcon} />
+                  </div>
+                  <div className="field profile-editor__name">
+                    <label htmlFor="profile-name">{t("profiles.nameLabel")}</label>
+                    <input
+                      id="profile-name"
+                      name="profileName"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t("profiles.namePlaceholder")}
+                      maxLength={24}
+                      autoFocus
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="field" style={{ flex: 1 }}>
-                  <label htmlFor="profile-name">{t("profiles.nameLabel")}</label>
-                  <input
-                    id="profile-name"
-                    name="profileName"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t("profiles.namePlaceholder")}
-                    maxLength={24}
-                    autoFocus
-                    required
+
+                <div className="field">
+                  <label>{t("profiles.avatarColor")}</label>
+                  <div className="chip-row">
+                    {AVATAR_COLORS.map((c) => (
+                      <button
+                        type="button"
+                        key={c}
+                        className={`profile-swatch ${avatarBg === c ? "profile-swatch--active" : ""}`}
+                        onClick={() => setAvatarBg(c)}
+                        style={{ background: c }}
+                        aria-label={c}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label>{t("profiles.icon")}</label>
+                  <SegmentedControl
+                    label={t("profiles.icon")}
+                    value={avatarIcon}
+                    compact
+                    options={AVATAR_ICONS.map((ic) => ({ value: ic, label: ic }))}
+                    onChange={setAvatarIcon}
                   />
                 </div>
-              </div>
 
-              <div className="field">
-                <label>{t("profiles.avatarColor")}</label>
-                <div className="chip-row">
-                  {AVATAR_COLORS.map((c) => (
-                    <button
-                      type="button"
-                      key={c}
-                      onClick={() => setAvatarBg(c)}
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 6,
-                        background: c,
-                        border: avatarBg === c ? "3px solid #fff" : "1px solid transparent",
-                      }}
-                      aria-label={c}
-                    />
-                  ))}
+                <div className="field">
+                  <label htmlFor="profile-default-player">{t("profiles.defaultPlayer")}</label>
+                  <select
+                    id="profile-default-player"
+                    name="defaultPlayer"
+                    value={defaultPlayer}
+                    onChange={(e) => setDefaultPlayer(e.target.value as DefaultPlayer)}
+                  >
+                    <option value="web">{t("profiles.playerWeb")}</option>
+                    <option value="native">{t("profiles.playerNative")}</option>
+                  </select>
                 </div>
-              </div>
 
-              <div className="field">
-                <label>{t("profiles.icon")}</label>
-                <div className="chip-row">
-                  {AVATAR_ICONS.map((ic) => (
-                    <button
-                      type="button"
-                      key={ic}
-                      className={`chip ${avatarIcon === ic ? "chip--active" : ""}`}
-                      onClick={() => setAvatarIcon(ic)}
-                    >
-                      {ic}
+                <div className="profile-editor__footer">
+                  <div>
+                    {editing !== "new" && profiles.length > 1 && (
+                      <button type="button" className="btn btn--ghost" onClick={deleteProfile}>
+                        {t("profiles.deleteProfile")}
+                      </button>
+                    )}
+                  </div>
+                  <div className="modal-footer-actions">
+                    <button type="button" className="btn btn--ghost" onClick={requestClose}>
+                      {t("common.cancel")}
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="field">
-                <label htmlFor="profile-default-player">{t("profiles.defaultPlayer")}</label>
-                <select
-                  id="profile-default-player"
-                  name="defaultPlayer"
-                  value={defaultPlayer}
-                  onChange={(e) => setDefaultPlayer(e.target.value as DefaultPlayer)}
-                >
-                  <option value="web">{t("profiles.playerWeb")}</option>
-                  <option value="native">{t("profiles.playerNative")}</option>
-                </select>
-              </div>
-
-              <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 8 }}>
-                <div>
-                  {editing !== "new" && profiles.length > 1 && (
-                    <button type="button" className="btn btn--ghost" onClick={deleteProfile}>
-                      {t("profiles.deleteProfile")}
+                    <button type="submit" className="btn btn--accent" disabled={saving}>
+                      {saving ? t("common.saving") : t("common.save")}
                     </button>
-                  )}
+                  </div>
                 </div>
-                <div className="row-inline">
-                  <button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>
-                    {t("common.cancel")}
-                  </button>
-                  <button type="submit" className="btn btn--accent" disabled={saving}>
-                    {saving ? t("common.saving") : t("common.save")}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+              </form>
+            );
+          }}
+        </ModalSheet>
       )}
     </div>
   );

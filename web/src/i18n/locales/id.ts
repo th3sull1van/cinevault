@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Pustaka Anda kosong",
   "home.emptyDesc": "Buka Pengaturan untuk menentukan folder film dan serial.",
   "home.openSettings": "Buka Pengaturan",
+  "hero.pause": "Jeda rotasi sorotan",
+  "hero.resume": "Lanjutkan rotasi sorotan",
   "card.missingMeta": "Metadata tidak lengkap",
   "card.resumeEp": "S{s}:E{e} • Episode {e}: {title}",
   "card.watchedPct": "{pct}% ditonton",

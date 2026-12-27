@@ -8,7 +8,7 @@
   justify-content: center;
   overflow: hidden;
   user-select: none;
-  animation: fadeIn 0.22s ease both;
+  animation: fadeIn 0.22s var(--ease-in-out) both;
 }
 
 .player-root--idle {
@@ -34,7 +34,7 @@
   gap: 4px;
   pointer-events: none;
   z-index: 12;
-  transition: transform 0.24s var(--ease-cinema);
+  transition: transform 0.24s var(--var(--ease-in-out)-cinema);
 }
 
 .nf-subs--raised {
@@ -50,7 +50,7 @@
   padding: 2px 10px;
   border-radius: 4px;
   letter-spacing: 0.01em;
-  animation: subFade 0.14s ease both;
+  animation: subFade 0.14s var(--ease-in-out) both;
 }
 
 .nf-subs--sm .nf-subs__line {
@@ -111,7 +111,7 @@
   justify-content: space-between;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s var(--ease-in-out);
   z-index: 20;
 }
 
@@ -128,7 +128,7 @@
   padding: max(18px, calc(var(--sat) + 8px)) max(22px, var(--sar)) 36px max(18px, var(--sal));
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), transparent);
   transform: translateY(-14px);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.28s var(--ease-in-out);
 }
 
 .player-chrome--visible .player-top {
@@ -167,7 +167,7 @@
   flex-direction: column;
   gap: 10px;
   transform: translateY(14px);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.28s var(--ease-in-out);
 }
 
 .player-chrome--visible .player-bottom {
@@ -183,10 +183,11 @@
 .scrub-bar {
   position: relative;
   flex: 1;
-  height: 18px;
+  height: 22px;
   display: flex;
   align-items: center;
   cursor: pointer;
+  touch-action: none;
 }
 
 .scrub-bar__track {
@@ -194,18 +195,42 @@
   width: 100%;
   height: 5px;
   background: rgba(255, 255, 255, 0.28);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  transition: height 0.14s ease;
+  transition: height var(--dur-fast) var(--ease-in-out);
 }
 
-.scrub-bar:hover .scrub-bar__track {
+.scrub-bar:hover .scrub-bar__track,
+.scrub-bar--dragging .scrub-bar__track {
   height: 8px;
 }
 
 .scrub-bar__fill {
   height: 100%;
   background: var(--accent);
+}
+
+.scrub-bar__thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--focus-ring);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  transition: transform var(--dur-fast) var(--ease-in-out);
+}
+
+.scrub-bar:hover .scrub-bar__thumb,
+.scrub-bar--dragging .scrub-bar__thumb {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.scrub-bar--dragging .scrub-bar__thumb {
+  transition: none;
 }
 
 .scrub-time {
@@ -240,7 +265,7 @@
   gap: 6px;
   font-size: 0.88rem;
   font-weight: 600;
-  transition: background 0.15s, transform 0.15s;
+  transition: background var(--dur-fast) var(--ease-in-out), transform var(--dur-fast) var(--ease-in-out);
 }
 
 .p-btn:hover {
@@ -277,7 +302,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: popoverIn 0.22s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  animation: popoverIn 0.22s var(--var(--ease-in-out)-spring) both;
 }
 
 .player-popover h4 {
@@ -338,7 +363,7 @@
   gap: 10px;
   max-width: 300px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
-  animation: viewEnter 0.32s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  animation: viewEnter 0.32s var(--var(--ease-in-out)-spring) both;
 }
 
 .mode-pill {
@@ -369,7 +394,7 @@
   font-weight: 800;
   pointer-events: none;
   z-index: 22;
-  animation: seekPop 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+  animation: seekPop 0.45s var(--var(--ease-in-out)-spring) both;
 }
 
 .center-pulse {
@@ -387,7 +412,7 @@
   justify-content: center;
   pointer-events: none;
   z-index: 23;
-  animation: centerPulse 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: centerPulse 0.42s var(--ease-in-out) forwards;
 }
 
 @keyframes subFade {
@@ -465,7 +490,7 @@
 }
 
 @media (display-mode: standalone) {
-  .player-overlay {
+  .player-root {
     bottom: calc(-1 * var(--sab));
   }
 }

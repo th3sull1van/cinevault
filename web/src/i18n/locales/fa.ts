@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "کتابخانه شما خالی است",
   "home.emptyDesc": "برای انتخاب پوشه‌ها تنظیمات را باز کنید.",
   "home.openSettings": "باز کردن تنظیمات",
+  "hero.pause": "توقف نمایش خودکار",
+  "hero.resume": "ادامه نمایش خودکار",
   "card.missingMeta": "فراداده ناقص",
   "card.resumeEp": "S{s}:E{e} • قسمت {e}: {title}",
   "card.watchedPct": "{pct}% دیده‌شده",

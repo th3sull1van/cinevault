@@ -2,6 +2,7 @@
   color-scheme: dark;
   accent-color: var(--accent);
 
+  /* Surfaces & overlays */
   --bg-main: #141414;
   --bg-elevated: #181818;
   --bg-surface: #222222;
@@ -10,38 +11,96 @@
   --bg-toast: #242424;
   --bg-option: #1a1a1d;
   --bg-glass: rgba(20, 20, 20, 0.88);
+  --bg-scrim: rgba(0, 0, 0, 0.82);
+  --bg-card-placeholder: linear-gradient(135deg, #1b1b1f 0%, #232329 100%);
   --surface-hover: rgba(255, 255, 255, 0.08);
   --surface-active: rgba(255, 255, 255, 0.14);
   --border-subtle: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.22);
 
+  /* Typography colors */
   --text-primary: #f5f5f5;
   --text-secondary: #b8b8b8;
+  --text-tertiary: #d4d4d4;
   --text-muted: #808080;
 
+  /* Brand & semantic status */
   --accent: #e50914;
   --accent-hover: #f6121d;
   --accent-soft: rgba(229, 9, 20, 0.22);
   --match: #46d369;
   --warn: #f59e0b;
+  --warn-fg: #fcd34d;
   --danger: #f87171;
   --focus-ring: #ffffff;
 
+  /* External rating brand accents */
+  --brand-imdb: #f5c518;
+  --brand-imdb-fg: #fde047;
+  --brand-tmdb: #01b4e4;
+  --brand-tmdb-fg: #38bdf8;
+  --brand-rt-fresh: #fa320a;
+  --brand-rt-fresh-fg: #ff947a;
+  --brand-rt-rotten: #84cc16;
+  --brand-rt-rotten-fg: #bef264;
+
+  /* Typography scale */
   --font-display: "Outfit", "Inter", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-sm: 0.82rem;
   --text-body: 0.92rem;
   --text-lg: 1.05rem;
 
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 36px;
+
+  /* Radii scale */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-sheet: 18px;
   --radius-pill: 999px;
-  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
 
+  /* Elevation shadows */
+  --shadow-card: 0 16px 36px rgba(0, 0, 0, 0.65);
+  --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.78);
+  --shadow-sheet: 0 32px 84px rgba(0, 0, 0, 0.85);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.7);
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-card-hover: 5;
+  --z-row-arrow: 6;
+  --z-nav: 25;
+  --z-dock: 28;
+  --z-gate: 40;
+  --z-dropdown: 50;
+  --z-sheet: 60;
+  --z-modal: 80;
+  --z-lightbox: 95;
+  --z-player: 100;
+  --z-toast: 120;
+  --z-top-sheet: 130;
+
+  /* Motion — smooth ease-in-out everywhere except instant drag/reset states */
+  --ease-in-out: cubic-bezier(0.42, 0, 0.2, 1);
+  --ease-cinema: cubic-bezier(0.42, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.42, 0, 0.18, 1.08);
+  --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-sheet: 320ms;
+  --dur-exit: 220ms;
+
+  /* Layout & safe-area insets */
   --nav-height: 68px;
   --gutter: clamp(18px, 4vw, 56px);
   --sat: env(safe-area-inset-top, 0px);
@@ -115,12 +174,6 @@ textarea {
   user-select: text;
 }
 
-button:active,
-.card-16x9:active,
-.poster-card:active {
-  transform: scale(0.96);
-}
-
 button {
   cursor: pointer;
 }
@@ -159,14 +212,14 @@ img {
 
 ::-webkit-scrollbar-thumb {
   background: #333;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
 
-/* Global GPU-composited motion primitives */
+/* Global GPU-composited motion primitives (ease-in-out) */
 @keyframes viewEnter {
   from {
     opacity: 0;
@@ -181,7 +234,7 @@ img {
 @keyframes modalSpring {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(18px);
+    transform: scale(0.96) translateY(16px);
   }
   to {
     opacity: 1;
@@ -192,7 +245,7 @@ img {
 @keyframes toastPop {
   from {
     opacity: 0;
-    transform: translate(-50%, 16px) scale(0.95);
+    transform: translate(-50%, 14px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -200,18 +253,47 @@ img {
   }
 }
 
-.view-stage {
-  overflow-x: clip;
-  animation: viewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes skeletonPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
 }
 
+.view-stage {
+  overflow-x: clip;
+  animation: viewEnter var(--dur-base) var(--ease-in-out);
+}
+
+/* Targeted reduced-motion: disable spatial/persistent animations while keeping smooth color/opacity changes */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .view-stage,
+  .hero__bg,
+  .hero__content,
+  .hero-mobile__brand-top,
+  .hero-mobile__info,
+  .profile-tile,
+  .scan-pill__dot,
+  .skeleton-box,
+  .mobile-tab--active .mobile-tab__pill,
+  .modal-panel,
+  .toast {
+    animation: none !important;
+  }
+
+  .card-16x9,
+  .poster-card,
+  .season-card,
+  .episode-row,
+  .btn,
+  .icon-btn,
+  .mini-btn,
+  .hero__dot,
+  .mobile-tabbar__slider {
+    transition-property: opacity, background-color, border-color, color !important;
   }
 }
 

@@ -22,7 +22,7 @@
 3. **`web/` (React + TypeScript + Vite):**
    - Lightweight SPA compiled to `web/dist/` and served directly by Bun.
    - Zero-dependency lazy i18n (`web/src/i18n/`) covering the **30 most spoken world languages** (`en` default, `pt-BR` built in, 28 lazy-loaded chunks under `locales/`, RTL support for `ar`/`fa`/`ur`).
-   - Formal tokenized visual language documented in [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (`color-scheme: dark`, `accent-color`, semantic CSS variables, `tabular-nums`, connected segmented controls, WCAG AA focus/contrast, `forced-colors` support).
+   - Formal tokenized visual language documented in [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (`tokens.css` + `primitives.css` + `web/src/components/ui/` reusable primitives: `ModalSheet`, `SegmentedControl`, `CheckboxField`, `Badge`, `MediaSkeleton`; unified `--ease-in-out` motion curve, targeted `prefers-reduced-motion`, WCAG AA focus/contrast, `forced-colors` support).
    - Pure utilities (`vtt.ts`, `nativeLinks.ts`, `format.ts`, `carousel.ts`, `motion.ts`, `titles.ts`, `artwork.ts`, `externalLinks.ts`, `scrollLock.ts`) isolated in `web/src/lib/` and TDD-tested via `bun test`.
    - Adaptive mobile navigation: **iOS Liquid Glass** floating dock + circular search button vs. **Android Material 3 Expressive** bottom bar, portaled to `document.body` with isolated `::before` `backdrop-filter` and safe-area insets.
    - Bottom-slide `DetailsModal` sheet with chevron close, interactive 60 FPS pull-down-to-dismiss, **Seasons & Specials poster strip** (`/api/image/season/:id/poster?w=360`), and lazy-loaded secondary modals (`MediaEditModal`, `SettingsModal`, `TmdbIdentifyModal`).

@@ -201,8 +201,11 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
   test("mobile hero renders colored outlined mpaa-badge instead of plain text", () => {
     const componentsDir = join(import.meta.dir, "..", "components");
     const hero = readFileSync(join(componentsDir, "HeroBillboard.tsx"), "utf8");
+    const badge = readFileSync(join(componentsDir, "ui", "Badge.tsx"), "utf8");
     expect(hero).not.toContain("badge?.label");
-    expect(hero).toContain("mpaa-badge mpaa-badge--sm");
+    expect(hero).toContain("MpaaBadgePill");
+    expect(hero).toContain("small");
+    expect(badge).toContain("mpaa-badge--sm");
   });
 
   test("details modal delegates editing controls to lazy MediaEditModal behind pencil button", () => {
@@ -297,14 +300,16 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
 
   test("keeps checkboxes inline and mobile modal form controls touch-friendly without iOS zoom", () => {
     const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
-    const checkField = modals.match(/\.check-field\s*\{([^}]*)\}/)?.[1] ?? "";
+    const primitives = readFileSync(join(STYLES_DIR, "primitives.css"), "utf8");
+    const checkField = primitives.match(/\.check-field\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(checkField).toMatch(/flex-wrap\s*:\s*nowrap/);
     expect(checkField).toMatch(/align-items\s*:\s*flex-start/);
 
-    const mobileBlock = modals.split("@media (max-width: 720px)")[1] ?? "";
-    expect(mobileBlock).toMatch(/min-height\s*:\s*44px/);
-    expect(mobileBlock).toMatch(/font-size\s*:\s*16px/);
-    expect(mobileBlock).toMatch(/\.segmented-control\s*\{[\s\S]*grid-template-columns\s*:\s*repeat\(3,\s*1fr\)/);
+    const mobileModals = modals.split("@media (max-width: 720px)")[1] ?? "";
+    const mobilePrimitives = primitives.split("@media (max-width: 720px)")[1] ?? "";
+    expect(mobileModals).toMatch(/min-height\s*:\s*44px/);
+    expect(mobileModals).toMatch(/font-size\s*:\s*16px/);
+    expect(mobilePrimitives).toMatch(/\.segmented-control\s*\{[\s\S]*width\s*:\s*100%/);
   });
 
   test("renders show localized logos on season poster cards without overlapping Specials badge", () => {
@@ -317,5 +322,35 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(seasonLogo).toMatch(/object-fit\s*:\s*contain/);
     expect(seasonLogo).not.toMatch(/will-change/);
     expect(modals).toMatch(/\.season-card__badge--bottom\s*\{/);
+  });
+
+  test("enforces Design System v2 tokens, ModalSheet standardization, ease-in-out timing, and standalone player fix", () => {
+    const tokens = readFileSync(join(STYLES_DIR, "tokens.css"), "utf8");
+    const primitives = readFileSync(join(STYLES_DIR, "primitives.css"), "utf8");
+    const player = readFileSync(join(STYLES_DIR, "player.css"), "utf8");
+    const componentsDir = join(import.meta.dir, "..", "components");
+
+    expect(tokens).toMatch(/--ease-in-out\s*:/);
+    expect(tokens).toMatch(/--z-modal\s*:/);
+    expect(tokens).toMatch(/--space-4\s*:/);
+    expect(tokens).toMatch(/--shadow-sheet\s*:/);
+    expect(tokens).not.toMatch(/animation-duration\s*:\s*0\.01ms\s*!important/);
+
+    const modalBackdrop = primitives.match(/\.modal-backdrop\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(modalBackdrop).not.toMatch(/backdrop-filter/);
+
+    expect(player).toContain(".player-root");
+    expect(player).not.toContain(".player-overlay");
+
+    for (const file of [
+      "SettingsModal.tsx",
+      "MediaEditModal.tsx",
+      "TmdbIdentifyModal.tsx",
+      "NativePlayerSheet.tsx",
+      "ProfileGate.tsx",
+    ]) {
+      const src = readFileSync(join(componentsDir, file), "utf8");
+      expect(src).toContain("ModalSheet");
+    }
   });
 });

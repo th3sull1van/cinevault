@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Kütüphaneniz boş",
   "home.emptyDesc": "Klasörleri ayarlamak için Ayarlar'ı açın.",
   "home.openSettings": "Ayarları Aç",
+  "hero.pause": "Otomatik geçişi duraklat",
+  "hero.resume": "Otomatik geçişi sürdür",
   "card.missingMeta": "Eksik meta veri",
   "card.resumeEp": "S{s}:B{e} • Bölüm {e}: {title}",
   "card.watchedPct": "%{pct} izlendi",

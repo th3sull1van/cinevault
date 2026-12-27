@@ -8,10 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import type { MediaItem } from "../../../shared/types";
 import { imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { formatDurationMin, formatMpaaBadge } from "../lib/format";
+import { formatDurationMin } from "../lib/format";
 import { resolveHorizontalSwipe, type RectBox } from "../lib/motion";
 import { resolveDisplayTitle } from "../lib/titles";
-import { IconCheck, IconExternal, IconInfo, IconPlay, IconPlus } from "./Icons";
+import { IconCheck, IconExternal, IconInfo, IconPause, IconPlay, IconPlus } from "./Icons";
+import { MpaaBadgePill } from "./ui";
 
 interface HeroBillboardProps {
   items: MediaItem[];
@@ -31,18 +32,19 @@ export function HeroBillboard({
   const { locale, t } = useI18n();
   const activeLogoLang = logoLang ?? locale;
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [interacting, setInteracting] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (items.length <= 1) return;
+    if (items.length <= 1 || paused || interacting) return;
     const id = setInterval(() => setIndex((i) => (i + 1) % items.length), 9000);
     return () => clearInterval(id);
-  }, [items.length]);
+  }, [items.length, paused, interacting]);
 
   const item = items[index % Math.max(1, items.length)];
   if (!item) return null;
 
-  const badge = formatMpaaBadge(item.mpaa);
   const logoPos =
     item.posterLogoPosition === "top" || item.posterLogoPosition === "center"
       ? item.posterLogoPosition
@@ -54,16 +56,8 @@ export function HeroBillboard({
   const topGenres = item.genres.slice(0, 2);
   const mobileMetaNodes: React.ReactNode[] = [];
   if (item.year) mobileMetaNodes.push(<span key="year">{item.year}</span>);
-  if (badge) {
-    mobileMetaNodes.push(
-      <span
-        key="mpaa"
-        className="mpaa-badge mpaa-badge--sm"
-        style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}
-      >
-        {badge.label}
-      </span>,
-    );
+  if (item.mpaa) {
+    mobileMetaNodes.push(<MpaaBadgePill key="mpaa" rating={item.mpaa} small />);
   }
   for (const g of topGenres) {
     mobileMetaNodes.push(<span key={`g-${g}`}>{g}</span>);
@@ -87,7 +81,17 @@ export function HeroBillboard({
   return (
     <>
       {/* Desktop full-bleed Billboard */}
-      <section className="hero">
+      <section
+        className="hero"
+        onMouseEnter={() => setInteracting(true)}
+        onMouseLeave={() => setInteracting(false)}
+        onFocus={() => setInteracting(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setInteracting(false);
+          }
+        }}
+      >
         {item.hasBackdrop && (
           <img
             key={item.id}
@@ -113,11 +117,7 @@ export function HeroBillboard({
 
           <div className="hero__meta">
             {item.year && <span>{item.year}</span>}
-            {badge && (
-              <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
-                {badge.label}
-              </span>
-            )}
+            <MpaaBadgePill rating={item.mpaa} />
             {duration && <span>{duration}</span>}
             {item.kind === "show" && <span>{t("common.series")}</span>}
           </div>
@@ -147,9 +147,19 @@ export function HeroBillboard({
 
         {items.length > 1 && (
           <div className="hero__dots">
+            <button
+              type="button"
+              className="hero__pause-btn"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? t("hero.resume") : t("hero.pause")}
+              title={paused ? t("hero.resume") : t("hero.pause")}
+            >
+              {paused ? <IconPlay size={11} /> : <IconPause size={11} />}
+            </button>
             {items.map((h, i) => (
               <button
                 key={h.id}
+                type="button"
                 className={`hero__dot ${i === index % items.length ? "hero__dot--active" : ""}`}
                 onClick={() => setIndex(i)}
                 aria-label={`${i + 1}`}

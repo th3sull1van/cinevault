@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "คลังของคุณว่างเปล่า",
   "home.emptyDesc": "เปิดตั้งค่าเพื่อกำหนดโฟลเดอร์",
   "home.openSettings": "เปิดตั้งค่า",
+  "hero.pause": "หยุดการหมุนอัตโนมัติ",
+  "hero.resume": "หมุนอัตโนมัติต่อ",
   "card.missingMeta": "ข้อมูลไม่ครบ",
   "card.resumeEp": "S{s}:E{e} • ตอนที่ {e}: {title}",
   "card.watchedPct": "ดูแล้ว {pct}%",

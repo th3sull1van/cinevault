@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "مكتبتك فارغة",
   "home.emptyDesc": "افتح الإعدادات لتحديد مجلدات الأفلام والمسلسلات.",
   "home.openSettings": "فتح الإعدادات",
+  "hero.pause": "إيقاف العرض التلقائي",
+  "hero.resume": "استئناف العرض التلقائي",
   "card.missingMeta": "بيانات ناقصة",
   "card.resumeEp": "S{s}:E{e} • الحلقة {e}: {title}",
   "card.watchedPct": "شوهد {pct}%",

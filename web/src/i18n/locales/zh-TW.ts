@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "媒體庫為空",
   "home.emptyDesc": "請開啟設定以指定資料夾並開始掃描。",
   "home.openSettings": "開啟設定",
+  "hero.pause": "暫停自動輪播",
+  "hero.resume": "繼續自動輪播",
   "card.missingMeta": "中繼資料不完整",
   "card.resumeEp": "S{s}:E{e} • 第 {e} 集：{title}",
   "card.watchedPct": "已看 {pct}%",

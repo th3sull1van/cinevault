@@ -27,6 +27,7 @@ import { MediaRow } from "./components/MediaRow";
 import { Navbar, type NavTab } from "./components/Navbar";
 import { NativePlayerSheet, type NativeSheetTarget } from "./components/NativePlayerSheet";
 import { ProfileGate } from "./components/ProfileGate";
+import { HomeSkeleton } from "./components/ui";
 import { WebPlayer } from "./components/WebPlayer";
 
 const SettingsModal = lazy(() => import("./components/SettingsModal"));
@@ -506,7 +507,9 @@ export function App() {
       />
 
       <div className="view-stage" key={isSearching ? "search" : tab}>
-        {tab === "home" && !isSearching && homeData ? (
+        {tab === "home" && !isSearching && !homeData ? (
+          <HomeSkeleton label={t("common.loading")} />
+        ) : tab === "home" && !isSearching && homeData ? (
           <main>
           <HeroBillboard
             items={homeData.heroItems}

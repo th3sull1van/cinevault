@@ -4,7 +4,7 @@
  */
 
 import qrcode from "qrcode-generator";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type {
   AppSettings,
@@ -18,8 +18,8 @@ import type {
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
 import { LOGO_LANG_OPTIONS } from "../lib/artwork";
-import { useBodyScrollLock } from "../lib/scrollLock";
-import { IconClose, LogoImdb, LogoTmdb } from "./Icons";
+import { LogoImdb, LogoTmdb } from "./Icons";
+import { CheckboxField, ModalSheet } from "./ui";
 
 interface SettingsModalProps {
   profile: Profile;
@@ -49,29 +49,11 @@ export function SettingsModal({
   onLibraryChanged,
 }: SettingsModalProps) {
   const { locale, setLocale, t } = useI18n();
-  useBodyScrollLock();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [info, setInfo] = useState<SystemInfo | null>(null);
   const [imdbStatus, setImdbStatus] = useState<ImdbSyncStatus | null>(null);
   const [defaultPlayer, setDefaultPlayer] = useState<DefaultPlayer>(profile.defaultPlayer);
   const [saving, setSaving] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const closingRef = useRef(false);
-
-  const requestClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    setClosing(true);
-    window.setTimeout(onClose, 220);
-  }, [onClose]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [requestClose]);
 
   useEffect(() => {
     Promise.all([api.getSettings(), api.systemInfo(), api.imdbStatus()])
@@ -91,9 +73,7 @@ export function SettingsModal({
         const next = await api.imdbStatus();
         if (cancelled) return;
         setImdbStatus(next);
-        if (!next.running) {
-          onLibraryChanged();
-        }
+        if (!next.running) onLibraryChanged();
       } catch {
         // ignore transient poll error
       }
@@ -146,24 +126,9 @@ export function SettingsModal({
       : 0;
 
   return (
-    <div className={`modal-backdrop ${closing ? "modal-backdrop--closing" : ""}`} onClick={requestClose}>
-      <div
-        className={`modal-panel modal-panel--narrow ${closing ? "modal-panel--exit" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-        <button className="modal-close" onClick={requestClose} aria-label={t("common.close")}>
-          <IconClose />
-        </button>
-        <div className="modal-header">
-          <h2 id="settings-modal-title">{t("settings.title")}</h2>
-        </div>
-
-        <div className="modal-body">
-          {/* Interface & Artwork */}
+    <ModalSheet title={t("settings.title")} closeLabel={t("common.close")} onClose={onClose}>
+      {(requestClose) => (
+        <>
           <section className="settings-card">
             <h3>{t("settings.appearanceTitle")}</h3>
             <div className="field">
@@ -180,7 +145,7 @@ export function SettingsModal({
                   </option>
                 ))}
               </select>
-              <small style={{ color: "var(--text-muted)" }}>{t("settings.langHint")}</small>
+              <small className="settings-hint">{t("settings.langHint")}</small>
             </div>
             <div className="field">
               <label htmlFor="settings-logo-lang">{t("settings.logoLangLabel")}</label>
@@ -200,32 +165,27 @@ export function SettingsModal({
                   </option>
                 ))}
               </select>
-              <small style={{ color: "var(--text-muted)" }}>{t("settings.logoLangHint")}</small>
+              <small className="settings-hint">{t("settings.logoLangHint")}</small>
             </div>
-            <label htmlFor="settings-clean-art" className="check-field">
-              <input
-                id="settings-clean-art"
-                name="cleanArt"
-                type="checkbox"
-                checked={cleanArt}
-                onChange={(e) => onCleanArtChange(e.target.checked)}
-              />
-              <span>{t("settings.cleanArtLabel")}</span>
-            </label>
-            <small style={{ color: "var(--text-muted)", marginTop: -4 }}>{t("settings.cleanArtHint")}</small>
+            <CheckboxField
+              id="settings-clean-art"
+              name="cleanArt"
+              checked={cleanArt}
+              label={t("settings.cleanArtLabel")}
+              hint={t("settings.cleanArtHint")}
+              onChange={onCleanArtChange}
+            />
           </section>
 
-          {/* Local Network & QR Code */}
           <section className="settings-card">
             <h3>{t("settings.lanTitle")}</h3>
             <div className="lan-grid">
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                  {t("settings.lanDesc")}
-                </p>
+              <div className="lan-info">
+                <p className="settings-desc">{t("settings.lanDesc")}</p>
                 <code className="lan-url-code">{primaryLanUrl}</code>
                 <div className="row-inline lan-actions">
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm"
                     onClick={async () => {
                       await navigator.clipboard.writeText(primaryLanUrl).catch(() => {});
@@ -235,7 +195,7 @@ export function SettingsModal({
                     {t("settings.copyAddress")}
                   </button>
                   {info && (
-                    <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+                    <span className="lan-stats">
                       {t("settings.stats", {
                         ram: info.rssMemoryMb,
                         movies: info.moviesCount,
@@ -252,7 +212,6 @@ export function SettingsModal({
 
           {settings && (
             <>
-              {/* Playback Preferences */}
               <section className="settings-card">
                 <h3>{t("settings.playbackTitle", { name: profile.name })}</h3>
                 <div className="field">
@@ -279,7 +238,6 @@ export function SettingsModal({
                 </div>
               </section>
 
-              {/* Library & Scanner */}
               <section className="settings-card">
                 <h3>{t("settings.libraryTitle")}</h3>
                 <div className="field">
@@ -308,7 +266,9 @@ export function SettingsModal({
                     id="settings-scan-interval"
                     name="scanIntervalMin"
                     value={settings.scanIntervalMin}
-                    onChange={(e) => setSettings({ ...settings, scanIntervalMin: Number(e.target.value) })}
+                    onChange={(e) =>
+                      setSettings({ ...settings, scanIntervalMin: Number(e.target.value) })
+                    }
                   >
                     <option value={0}>{t("settings.intervalOff")}</option>
                     <option value={15}>{t("settings.interval15")}</option>
@@ -318,6 +278,7 @@ export function SettingsModal({
                 </div>
                 <div className="modal-actions-grid">
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm"
                     disabled={scanStatus?.running}
                     onClick={async () => {
@@ -328,6 +289,7 @@ export function SettingsModal({
                     {scanStatus?.running ? t("settings.scanning") : t("settings.updateLibrary")}
                   </button>
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm"
                     disabled={scanStatus?.running}
                     onClick={async () => {
@@ -343,14 +305,13 @@ export function SettingsModal({
                     <div className="progress-track">
                       <div style={{ width: `${scanPct}%` }} />
                     </div>
-                    <small style={{ color: "var(--text-muted)" }}>
+                    <small className="settings-hint">
                       {scanStatus.processed}/{scanStatus.total} • {scanStatus.currentItem}
                     </small>
                   </div>
                 )}
               </section>
 
-              {/* TMDB & IMDb */}
               <section className="settings-card">
                 <h3 className="brand-heading">
                   <LogoTmdb height={12} /> <span>{t("settings.tmdbTitle")}</span>
@@ -381,18 +342,16 @@ export function SettingsModal({
                     ))}
                   </select>
                 </div>
-                <label htmlFor="settings-write-local" className="check-field">
-                  <input
-                    id="settings-write-local"
-                    name="writeLocalMetadata"
-                    type="checkbox"
-                    checked={settings.writeLocalMetadata}
-                    onChange={(e) => setSettings({ ...settings, writeLocalMetadata: e.target.checked })}
-                  />
-                  <span>{t("settings.writeLocalLabel")}</span>
-                </label>
+                <CheckboxField
+                  id="settings-write-local"
+                  name="writeLocalMetadata"
+                  checked={settings.writeLocalMetadata}
+                  label={t("settings.writeLocalLabel")}
+                  onChange={(checked) => setSettings({ ...settings, writeLocalMetadata: checked })}
+                />
                 <div className="modal-actions-stack">
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm"
                     disabled={tmdbStatus?.running || !settings.tmdbApiKey.trim()}
                     onClick={async () => {
@@ -405,6 +364,7 @@ export function SettingsModal({
                       : `${t("settings.enrichBtn")} (${info?.missingMetadataCount ?? 0})`}
                   </button>
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm"
                     disabled={tmdbStatus?.running || !settings.tmdbApiKey.trim()}
                     onClick={async () => {
@@ -415,6 +375,7 @@ export function SettingsModal({
                     {t("settings.syncTranslationsBtn")}
                   </button>
                   <button
+                    type="button"
                     className="btn btn--ghost btn--sm brand-heading"
                     disabled={imdbStatus?.running}
                     onClick={async () => {
@@ -424,11 +385,13 @@ export function SettingsModal({
                     }}
                   >
                     <LogoImdb height={14} />
-                    <span>{imdbStatus?.running ? t("settings.imdbSyncing") : t("settings.imdbSyncBtn")}</span>
+                    <span>
+                      {imdbStatus?.running ? t("settings.imdbSyncing") : t("settings.imdbSyncBtn")}
+                    </span>
                   </button>
                 </div>
                 {imdbStatus && (
-                  <small style={{ color: "var(--text-muted)" }}>
+                  <small className="settings-hint">
                     {t("settings.imdbStatus", {
                       matched: imdbStatus.matched,
                       total: imdbStatus.totalWithImdbId,
@@ -441,29 +404,27 @@ export function SettingsModal({
                     <div className="progress-track">
                       <div style={{ width: `${tmdbPct}%` }} />
                     </div>
-                    <small style={{ color: "var(--text-muted)" }}>
+                    <small className="settings-hint">
                       {tmdbStatus.processed}/{tmdbStatus.total} • {tmdbStatus.currentItem}
                     </small>
                   </div>
                 )}
-                <small style={{ color: "var(--text-muted)", fontSize: "0.74rem" }}>
-                  {t("settings.tmdbAttribution")}
-                </small>
+                <small className="settings-hint--xs">{t("settings.tmdbAttribution")}</small>
               </section>
 
               <div className="modal-footer-actions">
-                <button className="btn btn--ghost" onClick={requestClose}>
+                <button type="button" className="btn btn--ghost" onClick={requestClose}>
                   {t("common.close")}
                 </button>
-                <button className="btn btn--accent" disabled={saving} onClick={save}>
+                <button type="button" className="btn btn--accent" disabled={saving} onClick={save}>
                   {saving ? t("common.saving") : t("settings.saveChanges")}
                 </button>
               </div>
             </>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalSheet>
   );
 }
 

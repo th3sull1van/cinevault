@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "라이브러리가 비어 있습니다",
   "home.emptyDesc": "설정에서 폴더를 지정하고 스캔하세요.",
   "home.openSettings": "설정 열기",
+  "hero.pause": "자동 전환 일시정지",
+  "hero.resume": "자동 전환 재개",
   "card.missingMeta": "메타데이터 부족",
   "card.resumeEp": "S{s}:E{e} • {e}화: {title}",
   "card.watchedPct": "{pct}% 시청",

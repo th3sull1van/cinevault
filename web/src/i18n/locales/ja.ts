@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "ライブラリが空です",
   "home.emptyDesc": "設定からフォルダを指定してスキャンしてください。",
   "home.openSettings": "設定を開く",
+  "hero.pause": "自動切り替えを一時停止",
+  "hero.resume": "自動切り替えを再開",
   "card.missingMeta": "メタデータ不足",
   "card.resumeEp": "S{s}:E{e} • 第{e}話: {title}",
   "card.watchedPct": "{pct}% 視聴",

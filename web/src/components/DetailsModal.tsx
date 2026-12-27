@@ -10,8 +10,8 @@ import { createPortal } from "react-dom";
 import type { CodecInfo, Episode, MediaDetail, MediaItem, MediaKind, OwnerKind, PosterLogoPosition, SubtitleTrack } from "../../../shared/types";
 import { api, imageUrl } from "../api";
 import { useI18n } from "../i18n";
-import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl, formatVoteCount } from "../lib/externalLinks";
-import { formatDurationMin, formatMpaaBadge, formatShowSeasonsSummary, progressPercent } from "../lib/format";
+import { buildImdbUrl, buildRottenTomatoesUrl, buildTmdbUrl } from "../lib/externalLinks";
+import { formatDurationMin, formatShowSeasonsSummary, progressPercent } from "../lib/format";
 import {
   computeBackdropDragOpacity,
   computeExpandedModalBox,
@@ -23,7 +23,8 @@ import {
 import { buildNativeLinks } from "../lib/nativeLinks";
 import { useBodyScrollLock } from "../lib/scrollLock";
 import { resolveDisplayTitle } from "../lib/titles";
-import { IconCheck, IconChevronDown, IconClose, IconEdit, IconExternal, IconEye, IconPlay, IconPlus, LogoImdb, LogoRottenTomatoes, LogoTmdb } from "./Icons";
+import { IconCheck, IconChevronDown, IconClose, IconEdit, IconExternal, IconEye, IconPlay, IconPlus } from "./Icons";
+import { ImdbRatingPill, MpaaBadgePill, RottenTomatoesPill, TechBadge, TmdbRatingPill } from "./ui";
 
 const MediaEditModal = lazy(() => import("./MediaEditModal"));
 
@@ -125,6 +126,7 @@ export function DetailsModal({
   useBodyScrollLock();
   const sheetRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const invokerRef = useRef<HTMLElement | null>(null);
   const closingRef = useRef(false);
   const phaseRef = useRef<MorphPhase>("collapsed");
   const pendingDetailRef = useRef<MediaDetail | null>(null);
@@ -204,6 +206,8 @@ export function DetailsModal({
 
   // Slide up cleanly from the bottom edge on mount without mutating layout properties
   useLayoutEffect(() => {
+    invokerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     phaseRef.current = "collapsed";
     const raf = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -228,6 +232,7 @@ export function DetailsModal({
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
       if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
+      invokerRef.current?.focus?.({ preventScroll: true });
     };
   }, [applyDetail]);
 
@@ -439,7 +444,6 @@ export function DetailsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [requestClose, posterLightbox, editModalOpen]);
 
-  const badge = detail ? formatMpaaBadge(detail.mpaa) : null;
   const displayTitle = detail ? resolveDisplayTitle(detail, locale) : "";
   const imdbUrl = detail ? buildImdbUrl(detail.imdbId) : null;
   const tmdbUrl = detail ? buildTmdbUrl(detail.kind, detail.tmdbId) : null;
@@ -850,11 +854,7 @@ export function DetailsModal({
                   )}
                   <div className="detail-facts">
                     {detail.year && <span>{detail.year}</span>}
-                    {badge && (
-                      <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
-                        {badge.label}
-                      </span>
-                    )}
+                    <MpaaBadgePill rating={detail.mpaa} />
                     {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
                     {seasonsSummary && <span>{seasonsSummary}</span>}
                   </div>
@@ -913,82 +913,28 @@ export function DetailsModal({
                 <div>
                   <div className="detail-meta">
                     <div className="detail-ratings">
-                    {(detail.imdbRating || imdbUrl) &&
-                      (imdbUrl ? (
-                        <a
-                          className="rating-pill rating-pill--imdb"
-                          href={imdbUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={t("details.openImdb")}
-                        >
-                          <LogoImdb height={16} />
-                          {detail.imdbRating ? <strong>{detail.imdbRating.toFixed(1)}</strong> : null}
-                          {detail.imdbVotes ? (
-                            <small className="rating-pill__votes">
-                              ({formatVoteCount(detail.imdbVotes)})
-                            </small>
-                          ) : null}
-                        </a>
-                      ) : (
-                        <span className="rating-pill rating-pill--imdb">
-                          <LogoImdb height={16} />
-                          <strong>{detail.imdbRating!.toFixed(1)}</strong>
-                          {detail.imdbVotes ? (
-                            <small className="rating-pill__votes">
-                              ({formatVoteCount(detail.imdbVotes)})
-                            </small>
-                          ) : null}
-                        </span>
-                      ))}
-                    {(detail.rating || tmdbUrl) &&
-                      (tmdbUrl ? (
-                        <a
-                          className="rating-pill rating-pill--tmdb"
-                          href={tmdbUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={t("details.openTmdb")}
-                        >
-                          <LogoTmdb height={10} />
-                          {detail.rating ? <strong>{detail.rating.toFixed(1)}</strong> : null}
-                        </a>
-                      ) : (
-                        <span className="rating-pill rating-pill--tmdb">
-                          <LogoTmdb height={10} />
-                          <strong>{detail.rating!.toFixed(1)}</strong>
-                        </span>
-                      ))}
-                    {rtPct !== null &&
-                      (rtUrl ? (
-                        <a
-                          className={`rating-pill ${rtPct >= 60 ? "rating-pill--rt-fresh" : "rating-pill--rt-rotten"}`}
-                          href={rtUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={t("details.openRottenTomatoes")}
-                        >
-                          <LogoRottenTomatoes fresh={rtPct >= 60} height={15} />
-                          <strong>{rtPct}%</strong>
-                        </a>
-                      ) : (
-                        <span
-                          className={`rating-pill ${rtPct >= 60 ? "rating-pill--rt-fresh" : "rating-pill--rt-rotten"}`}
-                        >
-                          <LogoRottenTomatoes fresh={rtPct >= 60} height={15} />
-                          <strong>{rtPct}%</strong>
-                        </span>
-                      ))}
+                      <ImdbRatingPill
+                        score={detail.imdbRating}
+                        votes={detail.imdbVotes}
+                        href={imdbUrl}
+                        title={t("details.openImdb")}
+                      />
+                      <TmdbRatingPill
+                        score={detail.rating}
+                        href={tmdbUrl}
+                        title={t("details.openTmdb")}
+                      />
+                      <RottenTomatoesPill
+                        pct={rtPct}
+                        href={rtUrl}
+                        title={t("details.openRottenTomatoes")}
+                      />
                     </div>
                     <div className="detail-facts detail-facts--desktop">
-                    {detail.year && <span>{detail.year}</span>}
-                    {badge && (
-                      <span className="mpaa-badge" style={{ background: badge.bg, borderColor: badge.border, color: badge.fg }}>
-                        {badge.label}
-                      </span>
-                    )}
-                    {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
-                    {seasonsSummary && <span>{seasonsSummary}</span>}
+                      {detail.year && <span>{detail.year}</span>}
+                      <MpaaBadgePill rating={detail.mpaa} />
+                      {detail.runtimeMin ? <span>{formatDurationMin(detail.runtimeMin)}</span> : null}
+                      {seasonsSummary && <span>{seasonsSummary}</span>}
                     </div>
                   </div>
 
@@ -1006,19 +952,19 @@ export function DetailsModal({
                     <div className="tech-badges">
                       {activeCodec.video && (
                         <>
-                          <span className="tech-badge">{activeCodec.video.resolutionLabel}</span>
-                          <span className="tech-badge">
+                          <TechBadge>{activeCodec.video.resolutionLabel}</TechBadge>
+                          <TechBadge>
                             {activeCodec.video.codec.toUpperCase()}
                             {activeCodec.video.bitDepth ? ` ${activeCodec.video.bitDepth}-bit` : ""}
-                          </span>
+                          </TechBadge>
                         </>
                       )}
                       {activeCodec.audioTracks[0] && (
-                        <span className={`tech-badge ${activeCodec.needsAudioCompat ? "tech-badge--warn" : ""}`}>
+                        <TechBadge warn={activeCodec.needsAudioCompat}>
                           {activeCodec.audioTracks[0].codec.toUpperCase()}{" "}
                           {activeCodec.audioTracks[0].channels === 6 ? "5.1" : `${activeCodec.audioTracks[0].channels}.0`}
                           {activeCodec.needsAudioCompat ? ` • ${t("details.audioCompat")}` : ` • ${t("details.directPlay")}`}
-                        </span>
+                        </TechBadge>
                       )}
                     </div>
                   )}

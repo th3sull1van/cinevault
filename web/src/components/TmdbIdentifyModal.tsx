@@ -8,8 +8,8 @@ import type { MediaDetail, TmdbSearchResult } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import { formatRatingBadge } from "../lib/format";
-import { useBodyScrollLock } from "../lib/scrollLock";
-import { IconClose, LogoTmdb } from "./Icons";
+import { LogoTmdb } from "./Icons";
+import { ModalSheet } from "./ui";
 
 interface TmdbIdentifyModalProps {
   media: MediaDetail;
@@ -20,7 +20,6 @@ interface TmdbIdentifyModalProps {
 
 export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbIdentifyModalProps) {
   const { t } = useI18n();
-  useBodyScrollLock();
   const [query, setQuery] = useState(media.originalTitle || media.title);
   const [year, setYear] = useState(media.year ? String(media.year) : "");
   const [results, setResults] = useState<TmdbSearchResult[]>([]);
@@ -61,83 +60,81 @@ export function TmdbIdentifyModal({ media, onClose, onApplied, onToast }: TmdbId
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} style={{ zIndex: 80 }}>
-      <div
-        className="modal-panel modal-panel--narrow"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tmdb-identify-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-        <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
-          <IconClose />
+    <ModalSheet
+      title={t("tmdb.identifyHeading")}
+      headerIcon={<LogoTmdb height={14} />}
+      closeLabel={t("common.close")}
+      onClose={onClose}
+    >
+      <form className="tmdb-search-form" onSubmit={runSearch}>
+        <div className="field tmdb-search-form__query">
+          <label htmlFor="tmdb-query">{t("tmdb.queryLabel")}</label>
+          <input
+            id="tmdb-query"
+            name="query"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("tmdb.queryPlaceholder")}
+            autoFocus
+          />
+        </div>
+        <div className="field tmdb-search-form__year">
+          <label htmlFor="tmdb-year">{t("tmdb.yearLabel")}</label>
+          <input
+            id="tmdb-year"
+            name="year"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            placeholder={t("tmdb.yearPlaceholder")}
+          />
+        </div>
+        <button type="submit" className="btn btn--accent" disabled={searching}>
+          {searching ? t("common.searching") : t("common.search")}
         </button>
-        <div className="modal-header">
-          <h2 id="tmdb-identify-title" className="brand-heading">
-            <LogoTmdb height={14} /> <span>{t("tmdb.identifyHeading")}</span>
-          </h2>
-        </div>
+      </form>
 
-        <div className="modal-body">
-          <form className="tmdb-search-form" onSubmit={runSearch}>
-            <div className="field" style={{ flex: 1, minWidth: 180 }}>
-              <label htmlFor="tmdb-query">{t("tmdb.queryLabel")}</label>
-              <input id="tmdb-query" name="query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tmdb.queryPlaceholder")} autoFocus />
-            </div>
-            <div className="field" style={{ width: 96 }}>
-              <label htmlFor="tmdb-year">{t("tmdb.yearLabel")}</label>
-              <input id="tmdb-year" name="year" value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("tmdb.yearPlaceholder")} />
-            </div>
-            <button type="submit" className="btn btn--accent" disabled={searching}>
-              {searching ? t("common.searching") : t("common.search")}
-            </button>
-          </form>
+      {error && <div className="tmdb-error">{error}</div>}
 
-          {error && <div style={{ color: "#fca5a5", fontSize: "0.88rem" }}>{error}</div>}
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {results.map((r) => (
-              <div key={r.tmdbId} className="tmdb-result">
-                {r.posterUrl ? <img src={r.posterUrl} alt={r.title} /> : <div style={{ width: 68, height: 102, background: "#222", borderRadius: 5 }} />}
-                <div>
-                  <strong>
-                    {r.title} {r.year ? `(${r.year})` : ""}
-                  </strong>
-                  {(() => {
-                    const rb = formatRatingBadge(r.rating);
-                    return r.rating && rb ? (
-                      <span
-                        className="rating-chip"
-                        style={{
-                          marginLeft: 8,
-                          background: rb.bg,
-                          borderColor: rb.border,
-                          color: rb.fg,
-                        }}
-                      >
-                        ★ {r.rating.toFixed(1)}
-                      </span>
-                    ) : null;
-                  })()}
-                  {r.originalTitle && r.originalTitle !== r.title && (
-                    <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{r.originalTitle}</div>
-                  )}
-                  <p>{r.overview || ""}</p>
-                </div>
-                <button
-                  className="btn btn--play btn--sm"
-                  disabled={applyingId !== null}
-                  onClick={() => apply(r.tmdbId)}
-                >
-                  {applyingId === r.tmdbId ? t("tmdb.applying") : t("common.apply")}
-                </button>
+      <div className="tmdb-results">
+        {results.map((r) => {
+          const rb = formatRatingBadge(r.rating);
+          return (
+            <div key={r.tmdbId} className="tmdb-result">
+              {r.posterUrl ? (
+                <img src={r.posterUrl} alt={r.title} width={68} height={102} loading="lazy" />
+              ) : (
+                <div className="tmdb-result__placeholder" aria-hidden="true" />
+              )}
+              <div>
+                <strong>
+                  {r.title} {r.year ? `(${r.year})` : ""}
+                </strong>
+                {r.rating && rb ? (
+                  <span
+                    className="rating-chip tmdb-result__score"
+                    style={{ background: rb.bg, borderColor: rb.border, color: rb.fg }}
+                  >
+                    ★ {r.rating.toFixed(1)}
+                  </span>
+                ) : null}
+                {r.originalTitle && r.originalTitle !== r.title && (
+                  <div className="tmdb-result__orig">{r.originalTitle}</div>
+                )}
+                <p>{r.overview || ""}</p>
               </div>
-            ))}
-          </div>
-        </div>
+              <button
+                type="button"
+                className="btn btn--play btn--sm"
+                disabled={applyingId !== null}
+                onClick={() => apply(r.tmdbId)}
+              >
+                {applyingId === r.tmdbId ? t("tmdb.applying") : t("common.apply")}
+              </button>
+            </div>
+          );
+        })}
       </div>
-    </div>
+    </ModalSheet>
   );
 }
 

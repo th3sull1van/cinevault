@@ -29,8 +29,10 @@ cinevault/
 │   └── src/
 │       ├── i18n/               # Zero-dep 30-language lazy i18n (en.ts, pt-BR.ts, locales/*.ts)
 │       ├── lib/                # Pure TDD-tested utilities (*.test.ts + cssScrollGuard.test.ts)
-│       ├── styles/             # Tokenized GPU-friendly CSS (see docs/DESIGN_SYSTEM.md)
-│       ├── components/         # React components (lazy Settings/MediaEdit/TmdbIdentify modals)
+│       ├── styles/             # Design System v2 CSS (tokens, primitives, layout, modals, player)
+│       ├── components/
+│       │   ├── ui/             # Reusable zero-dep primitives (ModalSheet, SegmentedControl, Badge...)
+│       │   └── *.tsx           # Feature components (lazy Settings/MediaEdit/TmdbIdentify modals)
 │       ├── api.ts              # Typed REST client using shared/types.ts
 │       ├── App.tsx             # Main shell and navigation state
 │       └── main.tsx            # Entry point wrapped in <I18nProvider>

@@ -2,7 +2,8 @@
 
 A concise, enforceable visual and interaction specification for **CineVault**, designed for dark cinema environments across desktop browsers, Windows WebView2, iOS/Android PWAs, and Smart TVs.
 
-> **Source of truth in code:** [`web/src/styles/tokens.css`](../web/src/styles/tokens.css)  
+> **Source of truth in code:** [`web/src/styles/tokens.css`](../web/src/styles/tokens.css) · [`web/src/styles/primitives.css`](../web/src/styles/primitives.css)  
+> **Reusable UI primitives:** [`web/src/components/ui/`](../web/src/components/ui/) (`ModalSheet`, `SegmentedControl`, `CheckboxField`, `Badge`, `MediaSkeleton`)  
 > **Enforced guards:** [`web/src/lib/cssScrollGuard.test.ts`](../web/src/lib/cssScrollGuard.test.ts)
 
 ---
@@ -97,14 +98,17 @@ All badges inside the Details Sheet use a unified **rectangular outlined style**
 
 ## 5. Motion & 60 FPS GPU Rules
 
-- **Easing Curves:**
-  - `--ease-cinema: cubic-bezier(0.22, 1, 0.36, 1)` — smooth deceleration for sheets, carousels, and fades.
-  - `--ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1)` — subtle tactile entrance for tiles and popovers.
-- **GPU-Only Properties:** Animate `transform` and `opacity` only. Never transition `left`, `top`, `width`, `height`, `border-radius`, or `backdrop-filter`.
+- **Ease-in-Out Everywhere (Except Instant Drag/Reset):**
+  - `--ease-in-out: cubic-bezier(0.42, 0, 0.2, 1)` — smooth acceleration in and deceleration out across all UI transitions and animations.
+  - `--ease-spring: cubic-bezier(0.42, 0, 0.18, 1.08)` — gentle overshoot for modal/toast/popover entrances.
+  - `--ease-exit: cubic-bezier(0.4, 0, 0.2, 1)` — brisk ease-in-out dismissal.
+  - Durations: `--dur-fast: 160ms`, `--dur-base: 240ms`, `--dur-sheet: 320ms`, `--dur-exit: 220ms`.
+  - Genuinely instant states only: `.morph-sheet--dragging`, `.scrub-bar--dragging .scrub-bar__thumb`, and `.morph-sheet--collapsed`.
+- **GPU-Only Properties:** Animate `transform` and `opacity` only. Never transition `left`, `top`, `width`, `height`, `border-radius`, or `backdrop-filter`. `.modal-backdrop` avoids `backdrop-filter` blur for consistent 60 FPS on mobile/WebView2.
 - **No Permanent `will-change`:** Apply `will-change: transform` only during active sheet transitions (`.morph-sheet--expanding`, `--dragging`, `--collapsing`) and reset to `auto` when settled (`.morph-sheet--open`).
-- **iOS PWA Fixed Dock Isolation:** Keep `overflow-x: clip` strictly on `.view-stage` (never on `body`/`#root`), isolate `backdrop-filter` onto `::before` pseudo-elements, and portal the mobile dock and `DetailsModal` directly to `document.body`.
-- **Accessibility Overrides:**
-  - `@media (prefers-reduced-motion: reduce)` collapses animations/transitions to `0.01ms`.
+- **iOS PWA Fixed Dock Isolation:** Keep `overflow-x: clip` strictly on `.view-stage` (never on `body`/`#root`), isolate `backdrop-filter` onto `::before` pseudo-elements, and portal the mobile dock, `ModalSheet`, and `DetailsModal` directly to `document.body`.
+- **Targeted Accessibility Overrides:**
+  - `@media (prefers-reduced-motion: reduce)` suppresses spatial/persistent animations (`viewEnter`, `kenBurns`, `heroReveal`, `modalSpring`, `skeletonPulse`, `pillBounce`, `pulse`, `slideUp`) while keeping smooth color, border, and opacity transitions intact.
   - `@media (forced-colors: active)` restores crisp `ButtonText` / `Highlight` outlines for high-contrast modes.
 
 ---

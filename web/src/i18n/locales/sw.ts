@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Maktaba yako ni tupu",
   "home.emptyDesc": "Fungua Mipangilio kuweka folda zako.",
   "home.openSettings": "Fungua Mipangilio",
+  "hero.pause": "Sitisha mzunguko",
+  "hero.resume": "Endelea na mzunguko",
   "card.missingMeta": "Taarifa hazijakamilika",
   "card.resumeEp": "S{s}:E{e} • Kipindi {e}: {title}",
   "card.watchedPct": "{pct}% imeangaliwa",

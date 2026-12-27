@@ -95,6 +95,8 @@ export const en = {
   "home.emptyTitle": "Your library is empty",
   "home.emptyDesc": "Open Settings to set your Movies and TV Shows folders and start scanning.",
   "home.openSettings": "Open Settings",
+  "hero.pause": "Pause featured rotation",
+  "hero.resume": "Resume featured rotation",
   "card.missingMeta": "Incomplete metadata",
   "card.resumeEp": "S{s}:E{e} • Episode {e}: {title}",
   "card.watchedPct": "{pct}% watched",

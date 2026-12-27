@@ -9,8 +9,8 @@ import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type { MediaDetail, PosterLogoPosition } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import { useBodyScrollLock } from "../lib/scrollLock";
-import { IconClose, IconEdit, IconSearch, LogoTmdb } from "./Icons";
+import { IconEdit, IconSearch, LogoTmdb } from "./Icons";
+import { CodeTag, ModalSheet, SegmentedControl } from "./ui";
 
 interface MediaEditModalProps {
   detail: MediaDetail;
@@ -41,7 +41,6 @@ export default function MediaEditModal({
   onClose,
 }: MediaEditModalProps) {
   const { locale, t } = useI18n();
-  useBodyScrollLock();
 
   const [origTitleDraft, setOrigTitleDraft] = useState(detail.originalTitle ?? "");
   const [titlesDraft, setTitlesDraft] = useState<Record<string, string>>(() => ({
@@ -52,6 +51,10 @@ export default function MediaEditModal({
   const [savingTitles, setSavingTitles] = useState(false);
 
   const hasDisplaySection = detail.hasLogo || (detail.availableLogoLangs?.length ?? 0) > 1;
+  const activePos: PosterLogoPosition =
+    detail.posterLogoPosition === "top" || detail.posterLogoPosition === "center"
+      ? detail.posterLogoPosition
+      : "bottom";
 
   const saveTitles = async () => {
     const merged: Record<string, string> = {};
@@ -85,72 +88,29 @@ export default function MediaEditModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={(e) => {
-        e.stopPropagation();
-        onClose();
-      }}
-      style={{ zIndex: 80 }}
+    <ModalSheet
+      title={t("common.edit")}
+      subtitle={displayTitle || undefined}
+      headerIcon={<IconEdit size={18} />}
+      closeLabel={t("common.close")}
+      onClose={onClose}
     >
-      <div
-        className="modal-panel modal-panel--narrow"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="media-edit-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-        <button className="modal-close" onClick={onClose} aria-label={t("common.close")}>
-          <IconClose />
-        </button>
-
-        <div className="modal-header">
-          <h2 id="media-edit-title" className="brand-heading">
-            <IconEdit size={18} />
-            <span>{t("common.edit")}</span>
-          </h2>
-          {displayTitle && <p className="modal-header__sub">{displayTitle}</p>}
-        </div>
-
-        <div className="modal-body">
+      {(requestClose) => (
+        <>
           {hasDisplaySection && (
             <section className="settings-card">
               <h3>{t("details.coverLogoPos")}</h3>
               {detail.hasLogo && (
-                <div
-                  className="segmented-control"
-                  role="radiogroup"
-                  aria-label={t("details.coverLogoPos")}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={detail.posterLogoPosition === "top"}
-                    className={`segmented-control__btn ${detail.posterLogoPosition === "top" ? "segmented-control__btn--active" : ""}`}
-                    onClick={() => void onPosterLogoPositionChange("top")}
-                  >
-                    {t("details.logoPosTop")}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={detail.posterLogoPosition === "center"}
-                    className={`segmented-control__btn ${detail.posterLogoPosition === "center" ? "segmented-control__btn--active" : ""}`}
-                    onClick={() => void onPosterLogoPositionChange("center")}
-                  >
-                    {t("details.logoPosCenter")}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center"}
-                    className={`segmented-control__btn ${detail.posterLogoPosition !== "top" && detail.posterLogoPosition !== "center" ? "segmented-control__btn--active" : ""}`}
-                    onClick={() => void onPosterLogoPositionChange("bottom")}
-                  >
-                    {t("details.logoPosBottom")}
-                  </button>
-                </div>
+                <SegmentedControl<PosterLogoPosition>
+                  label={t("details.coverLogoPos")}
+                  value={activePos}
+                  options={[
+                    { value: "top", label: t("details.logoPosTop") },
+                    { value: "center", label: t("details.logoPosCenter") },
+                    { value: "bottom", label: t("details.logoPosBottom") },
+                  ]}
+                  onChange={(pos) => void onPosterLogoPositionChange(pos)}
+                />
               )}
               {(detail.availableLogoLangs?.length ?? 0) > 1 && (
                 <div className="logo-lang-row">
@@ -160,7 +120,9 @@ export default function MediaEditModal({
                       const isSelected =
                         previewLogoLang === code ||
                         (!previewLogoLang &&
-                          activeLogoLang.toLowerCase().startsWith(code.split("-")[0]!.toLowerCase()));
+                          activeLogoLang
+                            .toLowerCase()
+                            .startsWith(code.split("-")[0]!.toLowerCase()));
                       return (
                         <button
                           key={code}
@@ -182,7 +144,7 @@ export default function MediaEditModal({
             <h3>{t("details.titlesByLang")}</h3>
             <div className="titles-editor">
               <div className="titles-editor__row">
-                <code className="detail-titles__code">ORIG</code>
+                <CodeTag>ORIG</CodeTag>
                 <input
                   id="media-edit-orig-title"
                   name="originalTitle"
@@ -194,7 +156,7 @@ export default function MediaEditModal({
               </div>
               {Object.entries(titlesDraft).map(([code, val]) => (
                 <div key={code} className="titles-editor__row">
-                  <code className="detail-titles__code">{code}</code>
+                  <CodeTag>{code}</CodeTag>
                   <input
                     id={`media-edit-title-${code}`}
                     name={`title-${code}`}
@@ -262,16 +224,14 @@ export default function MediaEditModal({
               <LogoTmdb height={12} />
               <span>{t("details.identifyMeta")}</span>
             </h3>
-            <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-              {t("tmdb.hint")}
-            </p>
+            <p className="settings-desc">{t("tmdb.hint")}</p>
             <div>
               <button
                 type="button"
                 className="btn btn--secondary btn--sm modal-card-cta"
                 onClick={() => {
-                  onClose();
-                  onOpenTmdb();
+                  requestClose();
+                  window.setTimeout(onOpenTmdb, 230);
                 }}
               >
                 <IconSearch size={14} />
@@ -279,8 +239,8 @@ export default function MediaEditModal({
               </button>
             </div>
           </section>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalSheet>
   );
 }

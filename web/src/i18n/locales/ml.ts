@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "ലൈബ്രറി ശൂന്യമാണ്",
   "home.emptyDesc": "ഫോൾഡറുകൾ സജ്ജമാക്കാൻ ക്രമീകരണങ്ങൾ തുറക്കുക.",
   "home.openSettings": "ക്രമീകരണങ്ങൾ തുറക്കുക",
+  "hero.pause": "ഓട്ടോ മാറ്റം താൽക്കാലികമായി നിർത്തുക",
+  "hero.resume": "ഓട്ടോ മാറ്റം പുനരാരംഭിക്കുക",
   "card.missingMeta": "വിവരങ്ങൾ അപൂർണ്ണം",
   "card.resumeEp": "S{s}:E{e} • എപ്പിസോഡ് {e}: {title}",
   "card.watchedPct": "{pct}% കണ്ടു",

@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "Walang laman ang library",
   "home.emptyDesc": "Buksan ang Mga Setting para itakda ang folder.",
   "home.openSettings": "Buksan ang Setting",
+  "hero.pause": "I-pause ang pag-ikot",
+  "hero.resume": "Ipagpatuloy ang pag-ikot",
   "card.missingMeta": "Kulang ang metadata",
   "card.resumeEp": "S{s}:E{e} • Episode {e}: {title}",
   "card.watchedPct": "{pct}% napanood",

@@ -97,6 +97,8 @@ export const ptBR: Translations = {
   "home.emptyTitle": "Sua biblioteca está vazia",
   "home.emptyDesc": "Abra as Configurações para definir suas pastas de Filmes e Séries e iniciar a varredura.",
   "home.openSettings": "Abrir Configurações",
+  "hero.pause": "Pausar destaque automático",
+  "hero.resume": "Retomar destaque automático",
   "card.missingMeta": "Metadados incompletos",
   "card.resumeEp": "T{s}:E{e} • Episódio {e}: {title}",
   "card.watchedPct": "{pct}% assistido",

@@ -90,6 +90,8 @@ export const dict: Translations = {
   "home.emptyTitle": "நூலகம் காலியாக உள்ளது",
   "home.emptyDesc": "கோப்புறைகளை அமைக்க அமைப்புகளை திறக்கவும்.",
   "home.openSettings": "அமைப்புகளை திற",
+  "hero.pause": "தானியங்கி மாற்றத்தை நிறுத்து",
+  "hero.resume": "தானியங்கி மாற்றத்தைத் தொடர்",
   "card.missingMeta": "தரவு முழுமையற்றது",
   "card.resumeEp": "S{s}:E{e} • அத்தியாயம் {e}: {title}",
   "card.watchedPct": "{pct}% பார்த்தது",
