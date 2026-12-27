@@ -34,7 +34,7 @@
   gap: 4px;
   pointer-events: none;
   z-index: 12;
-  transition: transform 0.24s var(--var(--ease-in-out)-cinema);
+  transition: transform 0.24s var(--ease-cinema);
 }
 
 .nf-subs--raised {
@@ -302,7 +302,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: popoverIn 0.22s var(--var(--ease-in-out)-spring) both;
+  animation: popoverIn 0.22s var(--ease-spring) both;
 }
 
 .player-popover h4 {
@@ -363,7 +363,7 @@
   gap: 10px;
   max-width: 300px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
-  animation: viewEnter 0.32s var(--var(--ease-in-out)-spring) both;
+  animation: viewEnter 0.32s var(--ease-spring) both;
 }
 
 .mode-pill {
@@ -394,7 +394,7 @@
   font-weight: 800;
   pointer-events: none;
   z-index: 22;
-  animation: seekPop 0.45s var(--var(--ease-in-out)-spring) both;
+  animation: seekPop 0.45s var(--ease-spring) both;
 }
 
 .center-pulse {

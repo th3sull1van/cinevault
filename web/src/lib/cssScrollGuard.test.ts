@@ -353,4 +353,17 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
       expect(src).toContain("ModalSheet");
     }
   });
+
+  test("contains zero malformed var(--var(...) tokens and keeps smooth card/logo hover transitions", () => {
+    const layout = readFileSync(join(STYLES_DIR, "layout.css"), "utf8");
+    for (const file of ["tokens.css", "primitives.css", "layout.css", "modals.css", "player.css"]) {
+      const css = readFileSync(join(STYLES_DIR, file), "utf8");
+      expect(css).not.toContain("var(--var(");
+      expect(css).not.toContain("--var(");
+    }
+    const posterMedia = layout.match(/\.poster-card__media\s*\{([^}]*)\}/)?.[1] ?? "";
+    const posterLogo = layout.match(/\.poster-card__logo\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(posterMedia).toMatch(/transition\s*:[^;]*0\.34s\s+var\(--ease-in-out\)/);
+    expect(posterLogo).toMatch(/transition\s*:[^;]*0\.34s\s+var\(--ease-in-out\)/);
+  });
 });

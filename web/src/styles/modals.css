@@ -6,7 +6,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   overflow: hidden;
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85);
-  animation: modalSpring 0.3s var(--var(--ease-in-out)-spring) both;
+  animation: modalSpring 0.3s var(--ease-spring) both;
 }
 
 .modal-panel--narrow {
@@ -124,7 +124,7 @@
     0 20px 44px rgba(0, 0, 0, 0.82),
     0 4px 14px rgba(0, 0, 0, 0.55);
   cursor: zoom-in;
-  transition: transform 0.24s var(--var(--ease-in-out)-cinema), border-color 0.2s ease;
+  transition: transform 0.24s var(--ease-cinema), border-color 0.2s var(--ease-in-out);
 }
 
 .detail-hero__poster-btn::after {
@@ -169,7 +169,7 @@
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 32px 96px rgba(0, 0, 0, 0.92);
-  animation: modalSpring 0.26s var(--var(--ease-in-out)-cinema) both;
+  animation: modalSpring 0.26s var(--ease-cinema) both;
 }
 
 .detail-hero__logo {
@@ -325,7 +325,7 @@
   padding: 7px 14px;
   font-size: var(--text-sm);
   font-weight: 600;
-  transition: background 0.16s var(--ease-in-out), color 0.16s ease;
+  transition: background 0.16s var(--ease-in-out), color 0.16s var(--ease-in-out);
 }
 
 .segmented-control__btn + .segmented-control__btn {
@@ -359,7 +359,7 @@
   padding: 6px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
   z-index: 50;
-  animation: popoverIn 0.2s var(--var(--ease-in-out)-spring) both;
+  animation: popoverIn 0.2s var(--ease-spring) both;
 }
 
 .dropdown-item {
@@ -456,7 +456,7 @@
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  transition: border-color 0.16s var(--ease-in-out), background 0.16s ease;
+  transition: border-color 0.16s var(--ease-in-out), background 0.16s var(--ease-in-out);
 }
 
 .rating-pill--imdb {
@@ -582,7 +582,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.4;
-  transition: border-color 0.15s var(--ease-in-out), background 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s var(--ease-in-out), background 0.15s var(--ease-in-out), color 0.15s var(--ease-in-out);
 }
 
 .logo-lang-pill:hover {
@@ -645,7 +645,7 @@
   border: none;
   text-align: left;
   color: var(--text-secondary);
-  transition: transform 0.22s var(--var(--ease-in-out)-cinema), color 0.18s ease;
+  transition: transform 0.22s var(--ease-cinema), color 0.18s var(--ease-in-out);
 }
 
 .season-card:hover {
@@ -661,7 +661,7 @@
   overflow: hidden;
   background: var(--bg-surface);
   border: 2px solid var(--border-subtle);
-  transition: border-color 0.2s var(--ease-in-out), box-shadow 0.2s ease;
+  transition: border-color 0.2s var(--ease-in-out), box-shadow 0.2s var(--ease-in-out);
 }
 
 .season-card:hover .season-card__poster {
@@ -1113,7 +1113,7 @@
   font-weight: 600;
   z-index: 120;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
-  animation: toastPop 0.28s var(--var(--ease-in-out)-spring) both;
+  animation: toastPop 0.28s var(--ease-spring) both;
 }
 
 .detail-actions--mobile {
@@ -1183,7 +1183,7 @@
 }
 
 .morph-sheet--collapsing {
-  transition: transform 0.28s var(--var(--ease-in-out)-exit);
+  transition: transform 0.28s var(--ease-exit);
   overflow: hidden;
   pointer-events: none;
   will-change: transform;
@@ -1224,7 +1224,7 @@
   animation: none;
   opacity: 0;
   transform: scale(0.94) translateY(16px);
-  transition: transform 0.22s var(--var(--ease-in-out)-exit), opacity 0.2s ease;
+  transition: transform 0.22s var(--ease-exit), opacity 0.2s var(--ease-in-out);
 }
 
 .sheet-handle {
