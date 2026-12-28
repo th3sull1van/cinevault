@@ -5,6 +5,7 @@
 
 import type {
   AppSettings,
+  AuthStatus,
   CodecInfo,
   DefaultPlayer,
   HomeData,
@@ -23,20 +24,57 @@ import type {
   TmdbStatus,
 } from "../../shared/types";
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  retryAfterSec?: number;
+
+  constructor(message: string, status: number, code?: string, retryAfterSec?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Registers a callback invoked on any 401 response outside `/api/auth/login` and `/api/auth/status`. */
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn;
+}
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
+    credentials: "same-origin",
     headers: init?.body ? { "Content-Type": "application/json", ...(init.headers ?? {}) } : init?.headers,
     ...init,
   });
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
+    let code: string | undefined;
+    let retryAfterSec: number | undefined;
     try {
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        code?: string;
+        retryAfterSec?: number;
+      };
       if (data.error) msg = data.error;
+      if (data.code) code = data.code;
+      if (typeof data.retryAfterSec === "number") retryAfterSec = data.retryAfterSec;
     } catch {
       // ignore
     }
-    throw new Error(msg);
+    if (
+      res.status === 401 &&
+      !url.startsWith("/api/auth/login") &&
+      !url.startsWith("/api/auth/status")
+    ) {
+      unauthorizedHandler?.();
+    }
+    throw new ApiError(msg, res.status, code, retryAfterSec);
   }
   return res.json() as Promise<T>;
 }
@@ -61,6 +99,19 @@ export function imageUrl(
 }
 
 export const api = {
+  authStatus: () => req<AuthStatus>("/api/auth/status"),
+  login: (username: string, password: string) =>
+    req<{ ok: boolean; username: string | null }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+  logout: () => req<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  createMediaToken: (ownerKind: OwnerKind, ownerId: number) =>
+    req<{ token: string | null; expiresAt: number | null }>("/api/auth/media-token", {
+      method: "POST",
+      body: JSON.stringify({ ownerKind, ownerId }),
+    }),
+
   systemInfo: () => req<SystemInfo>("/api/system/info"),
   getSettings: () => req<AppSettings>("/api/settings"),
   updateSettings: (patch: Partial<AppSettings>) =>

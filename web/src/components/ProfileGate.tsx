@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { DefaultPlayer, Profile } from "../../../shared/types";
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
-import { IconChevronDown, IconPlus, ProfileAvatarGlyph } from "./Icons";
+import { IconChevronDown, IconLogout, IconPlus, ProfileAvatarGlyph } from "./Icons";
 import { ModalSheet, SegmentedControl } from "./ui";
 
 const AVATAR_COLORS = ["#E50914", "#2563EB", "#16A34A", "#D97706", "#7C3AED", "#0891B2"];
@@ -18,9 +18,18 @@ interface ProfileGateProps {
   onSelect: (profile: Profile) => void;
   onChanged: () => Promise<void>;
   onToast: (msg: string) => void;
+  authEnabled?: boolean;
+  onLogout?: () => void;
 }
 
-export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileGateProps) {
+export function ProfileGate({
+  profiles,
+  onSelect,
+  onChanged,
+  onToast,
+  authEnabled = false,
+  onLogout,
+}: ProfileGateProps) {
   const { locale, setLocale, t } = useI18n();
   const [managing, setManaging] = useState(false);
   const [editing, setEditing] = useState<Profile | "new" | null>(null);
@@ -100,9 +109,22 @@ export function ProfileGate({ profiles, onSelect, onChanged, onToast }: ProfileG
         )}
       </div>
 
-      <button type="button" className="profile-gate__manage" onClick={() => setManaging((m) => !m)}>
-        {managing ? t("common.done") : t("profiles.manage")}
-      </button>
+      <div className="row-inline" style={{ justifyContent: "center" }}>
+        <button type="button" className="profile-gate__manage" onClick={() => setManaging((m) => !m)}>
+          {managing ? t("common.done") : t("profiles.manage")}
+        </button>
+        {authEnabled && onLogout && (
+          <button
+            type="button"
+            className="profile-gate__manage"
+            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+            onClick={onLogout}
+          >
+            <IconLogout size={15} />
+            <span>{t("auth.signOut")}</span>
+          </button>
+        )}
+      </div>
 
       {editing && (
         <ModalSheet

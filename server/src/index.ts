@@ -7,7 +7,8 @@
 import { existsSync, statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import type { CodecInfo, MediaKind, OwnerKind, PosterLogoPosition, SystemInfo } from "../../shared/types";
+import type { AuthStatus, CodecInfo, MediaKind, OwnerKind, PosterLogoPosition, SystemInfo } from "../../shared/types";
+import { createAuthManager, resolveAuthConfigFromEnv, type AuthOptions } from "./auth";
 import {
   APP_NAME,
   APP_VERSION,
@@ -82,6 +83,7 @@ export interface ServerOptions {
   port?: number;
   hostname?: string;
   autoScan?: boolean;
+  auth?: AuthOptions;
   webDistDir?: string;
   imageCacheDir?: string;
   logoCacheDir?: string;
@@ -104,6 +106,10 @@ export function createServer(opts: ServerOptions = {}) {
   const imageCache = createImageCache(imageCacheDir);
   const hlsManager = createHlsManager(hlsCacheDir);
   const imdbSync = createImdbRatingsSync(db, { fetchFn: opts.imdbFetchFn });
+  const authManager = createAuthManager(opts.auth ?? resolveAuthConfigFromEnv(), {
+    get: () => db.getMetaValue("authSecret"),
+    set: (val) => db.setMetaValue("authSecret", val),
+  });
 
   function getImageCacheVersion(): number {
     const raw = db.getMetaValue("imageCacheVersion");
@@ -240,9 +246,129 @@ export function createServer(opts: ServerOptions = {}) {
       }
 
       try {
-        // Health & System Info
+        // Health & Public Auth endpoints
         if (path === "/api/health" && method === "GET") {
           return json({ ok: true, uptimeSec: Math.floor((Date.now() - startedAt) / 1000) });
+        }
+
+        if (path === "/api/auth/status" && method === "GET") {
+          const status: AuthStatus = authManager.getStatus(req);
+          return json(status);
+        }
+
+        if (path === "/api/auth/login" && method === "POST") {
+          if (!authManager.enabled) {
+            return json({ ok: true, username: null });
+          }
+          const body = (await req.json().catch(() => ({}))) as {
+            username?: unknown;
+            password?: unknown;
+          };
+          const ip = authManager.getClientIp(req, server.requestIP(req)?.address);
+          const result = await authManager.verifyLogin(
+            typeof body.username === "string" ? body.username : "",
+            typeof body.password === "string" ? body.password : "",
+            ip,
+          );
+          if (!result.ok) {
+            const headers: Record<string, string> = {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            };
+            if (result.retryAfterSec) {
+              headers["Retry-After"] = String(result.retryAfterSec);
+            }
+            return new Response(
+              JSON.stringify({
+                error: result.error,
+                code: result.code,
+                ...(result.retryAfterSec ? { retryAfterSec: result.retryAfterSec } : {}),
+              }),
+              { status: result.status, headers },
+            );
+          }
+          const secure = authManager.isSecureRequest(req, url);
+          return new Response(JSON.stringify({ ok: true, username: result.username }), {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+              "Set-Cookie": authManager.buildSessionCookie(result.username, secure),
+            },
+          });
+        }
+
+        if (path === "/api/auth/logout" && method === "POST") {
+          const secure = authManager.isSecureRequest(req, url);
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+              "Set-Cookie": authManager.buildClearSessionCookie(secure),
+            },
+          });
+        }
+
+        // Global auth gate for all remaining /api/* routes when authentication is enabled
+        if (authManager.enabled) {
+          const session = authManager.getSession(req);
+          if (!session) {
+            let tokenAllowed = false;
+            const queryToken = url.searchParams.get("token");
+            if (queryToken && (method === "GET" || method === "HEAD")) {
+              const streamTokenMatch = path.match(
+                /^\/api\/(?:stream\/(movie|episode)\/(\d+)(?:\/compat)?|hls\/(movie|episode)\/(\d+)\/(?:index\.m3u8|init\.mp4|seg_\d+\.m4s)|playlist\/(movie|episode)\/(\d+)\.m3u)$/,
+              );
+              if (streamTokenMatch) {
+                const tkKind = (streamTokenMatch[1] ?? streamTokenMatch[3] ?? streamTokenMatch[5]) as OwnerKind;
+                const tkId = Number.parseInt(
+                  streamTokenMatch[2] ?? streamTokenMatch[4] ?? streamTokenMatch[6]!,
+                  10,
+                );
+                tokenAllowed = authManager.verifyMediaToken(queryToken, tkKind, tkId);
+              } else if (method === "GET") {
+                const subTokenMatch = path.match(/^\/api\/subtitles\/(\d+)\.vtt$/);
+                if (subTokenMatch) {
+                  const subTrack = db.getSubtitleById(Number.parseInt(subTokenMatch[1]!, 10));
+                  if (subTrack) {
+                    tokenAllowed = authManager.verifyMediaToken(
+                      queryToken,
+                      subTrack.ownerKind,
+                      subTrack.ownerId,
+                    );
+                  }
+                }
+              }
+            }
+            if (!tokenAllowed) {
+              return new Response(
+                JSON.stringify({ error: "Authentication required.", code: "UNAUTHORIZED" }),
+                {
+                  status: 401,
+                  headers: {
+                    "Content-Type": "application/json; charset=utf-8",
+                    "Cache-Control": "no-store",
+                    "WWW-Authenticate": "Cookie",
+                  },
+                },
+              );
+            }
+          }
+        }
+
+        if (path === "/api/auth/media-token" && method === "POST") {
+          const body = (await req.json().catch(() => ({}))) as {
+            ownerKind?: unknown;
+            ownerId?: unknown;
+          };
+          const ownerKind: OwnerKind | null =
+            body.ownerKind === "movie" || body.ownerKind === "episode" ? body.ownerKind : null;
+          const ownerId = Number.parseInt(String(body.ownerId ?? ""), 10);
+          if (!ownerKind || !Number.isFinite(ownerId) || ownerId <= 0) {
+            return errorJson("Invalid ownerKind or ownerId.", 400);
+          }
+          return json(authManager.createMediaToken(ownerKind, ownerId));
         }
 
         if (path === "/api/system/info" && method === "GET") {
@@ -556,7 +682,7 @@ export function createServer(opts: ServerOptions = {}) {
           return new Response(vtt, {
             headers: {
               "Content-Type": "text/vtt; charset=utf-8",
-              "Cache-Control": "public, max-age=3600",
+              "Cache-Control": authManager.enabled ? "private, max-age=3600" : "public, max-age=3600",
             },
           });
         }
@@ -574,13 +700,16 @@ export function createServer(opts: ServerOptions = {}) {
             return new Response("Image not found.", { status: 404 });
           }
           const cached = await imageCache.getCachedImage(src, w, slot);
+          const imgCacheControl = authManager.enabled
+            ? "private, max-age=60, must-revalidate"
+            : "public, max-age=60, must-revalidate";
           const ifNoneMatch = req.headers.get("If-None-Match");
           if (ifNoneMatch && ifNoneMatch === cached.etag) {
             return new Response(null, {
               status: 304,
               headers: {
                 ETag: cached.etag,
-                "Cache-Control": "public, max-age=60, must-revalidate",
+                "Cache-Control": imgCacheControl,
               },
             });
           }
@@ -588,7 +717,7 @@ export function createServer(opts: ServerOptions = {}) {
             headers: {
               "Content-Type": cached.contentType,
               ETag: cached.etag,
-              "Cache-Control": "public, max-age=60, must-revalidate",
+              "Cache-Control": imgCacheControl,
             },
           });
         }
@@ -613,12 +742,17 @@ export function createServer(opts: ServerOptions = {}) {
             audioIdx,
             videoCodec,
           });
-          // Rewrite init/segment URLs preserving ?audioIdx= when non-zero
+          // Rewrite init/segment URLs preserving ?audioIdx= and ?token= when present
           let m3u8 = await Bun.file(session.playlistPath).text();
-          if (audioIdx > 0) {
+          const segParams = new URLSearchParams();
+          if (audioIdx > 0) segParams.set("audioIdx", String(audioIdx));
+          const reqToken = url.searchParams.get("token");
+          if (reqToken) segParams.set("token", reqToken);
+          const segQuery = segParams.toString();
+          if (segQuery) {
             m3u8 = m3u8
-              .replace(/URI="init\.mp4"/g, `URI="init.mp4?audioIdx=${audioIdx}"`)
-              .replace(/(seg_\d+\.m4s)/g, `$1?audioIdx=${audioIdx}`);
+              .replace(/URI="init\.mp4"/g, `URI="init.mp4?${segQuery}"`)
+              .replace(/(seg_\d+\.m4s)/g, `$1?${segQuery}`);
           }
           return new Response(m3u8, {
             headers: {
@@ -691,7 +825,11 @@ export function createServer(opts: ServerOptions = {}) {
           const ownerId = Number.parseInt(m3uMatch[2]!, 10);
           const target = resolveOwnerVideo(ownerKind, ownerId);
           if (!target) return new Response("Media item not found.", { status: 404 });
-          const streamUrl = `${url.origin}/api/stream/${ownerKind}/${ownerId}`;
+          const streamToken = authManager.enabled
+            ? url.searchParams.get("token") ?? authManager.createMediaToken(ownerKind, ownerId).token
+            : null;
+          const tokenSuffix = streamToken ? `?token=${encodeURIComponent(streamToken)}` : "";
+          const streamUrl = `${url.origin}/api/stream/${ownerKind}/${ownerId}${tokenSuffix}`;
           const m3u = buildM3uPlaylist(target.title, streamUrl);
           const safeName = target.title.replace(/[^\w\- ]+/g, "").trim() || "cinevault";
           return new Response(m3u, {

@@ -307,6 +307,28 @@ export const en = {
   "settings.logoLangAuto": "Follow interface language (Auto)",
   "settings.logoLangDefault": "Folder default (logo.png)",
   "settings.logoLangHint": "Standard BCP 47 naming: logo.pt-BR.png, logo.en.png, logo.ja.png (falls back to logo.png).",
+
+  // Authentication
+  "auth.title": "Private Access",
+  "auth.subtitle": "Sign in with the credentials configured on this server.",
+  "auth.username": "Username",
+  "auth.usernamePlaceholder": "Enter your username",
+  "auth.password": "Password",
+  "auth.passwordPlaceholder": "Enter your password",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
+  "auth.signIn": "Sign In",
+  "auth.signingIn": "Signing in...",
+  "auth.signOut": "Sign out",
+  "auth.signedOut": "Signed out.",
+  "auth.invalidCredentials": "Invalid username or password.",
+  "auth.rateLimited": "Too many attempts. Try again in {minutes} min.",
+  "auth.notConfigured": "Login is enabled, but credentials are not configured on the server.",
+  "auth.sessionExpired": "Your session expired. Please sign in again.",
+  "auth.securityTitle": "Access & Security",
+  "auth.statusProtected": "Protected ({user})",
+  "auth.statusOpen": "Open (local network mode)",
+  "auth.envHint": "Configured via server .env variables (CINEVAULT_AUTH_ENABLED, USER, PASSWORD_HASH). Account signup is disabled.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

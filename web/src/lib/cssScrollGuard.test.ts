@@ -410,4 +410,20 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(modals).toMatch(/\.settings-card--danger\s*\{/);
     expect(modals).toMatch(/\.danger-confirm\s*\{/);
   });
+
+  test("LoginGate enforces password-only pre-configured auth without signup UI", () => {
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const loginGate = readFileSync(
+      join(import.meta.dir, "..", "components", "LoginGate.tsx"),
+      "utf8",
+    );
+    const loginGateCode = loginGate.replace(/\/\*[\s\S]*?\*\//g, "");
+
+    expect(loginGateCode).toContain('autoComplete="current-password"');
+    expect(loginGateCode).toContain('role="alert"');
+    expect(loginGateCode).not.toMatch(/signup|sign up|create account|register/i);
+    expect(modals).toMatch(/\.login-gate\s*\{/);
+    expect(modals).toMatch(/\.login-card\s*\{/);
+    expect(modals).not.toContain("--var(");
+  });
 });

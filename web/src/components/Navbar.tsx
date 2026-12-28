@@ -10,7 +10,7 @@ import type { Profile, ScanStatus, TmdbStatus } from "../../../shared/types";
 import { useI18n, type TranslationKey } from "../i18n";
 import { detectPlatform, getMobileNavStyle } from "../lib/nativeLinks";
 import { getActiveTabIndex } from "../lib/motion";
-import { IconSearch, IconSettings, ProfileAvatarGlyph } from "./Icons";
+import { IconSearch, IconSettings, IconLogout, ProfileAvatarGlyph } from "./Icons";
 
 export type NavTab = "home" | "movies" | "shows" | "watchlist";
 
@@ -24,6 +24,8 @@ interface NavbarProps {
   onSearchChange: (q: string) => void;
   onOpenSettings: () => void;
   onSwitchProfile: () => void;
+  authEnabled?: boolean;
+  onLogout?: () => void;
 }
 
 const TabIcon = ({ id }: { id: NavTab }) => {
@@ -75,6 +77,8 @@ export function Navbar({
   onSearchChange,
   onOpenSettings,
   onSwitchProfile,
+  authEnabled = false,
+  onLogout,
 }: NavbarProps) {
   const { t } = useI18n();
   const [scrolled, setScrolled] = useState(false);
@@ -182,6 +186,17 @@ export function Navbar({
           <button className="icon-btn" onClick={onOpenSettings} title={t("nav.settings")} aria-label={t("nav.settings")}>
             <IconSettings size={17} />
           </button>
+
+          {authEnabled && onLogout && (
+            <button
+              className="icon-btn"
+              onClick={onLogout}
+              title={t("auth.signOut")}
+              aria-label={t("auth.signOut")}
+            >
+              <IconLogout size={17} />
+            </button>
+          )}
 
           <button
             className="nav-avatar"

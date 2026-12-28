@@ -10,6 +10,7 @@
     "build:web": "bun --cwd web run build",
     "build:desktop": "dotnet publish desktop/CineVault.csproj -c Release -r win-x64 --no-self-contained -o dist/windows",
     "build:all": "bun run build:web && bun run build:desktop",
+    "auth:hash": "bun server/src/hashPassword.ts",
     "test": "bun test server/tests web/src",
     "test:server": "bun test server/tests",
     "test:web": "bun test web/src",

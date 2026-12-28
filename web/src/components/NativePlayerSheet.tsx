@@ -4,6 +4,7 @@
  * (VLC, Infuse, Android Intent with subtitle, .m3u playlist, copy stream URL, or host PC).
  */
 
+import { useEffect, useState } from "react";
 import type { OwnerKind } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
@@ -20,12 +21,38 @@ export interface NativeSheetTarget {
 
 interface NativePlayerSheetProps {
   target: NativeSheetTarget;
+  authEnabled?: boolean;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
 
-export function NativePlayerSheet({ target, onClose, onToast }: NativePlayerSheetProps) {
+export function NativePlayerSheet({
+  target,
+  authEnabled = false,
+  onClose,
+  onToast,
+}: NativePlayerSheetProps) {
   const { t } = useI18n();
+  const [mediaToken, setMediaToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authEnabled) {
+      setMediaToken(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .createMediaToken(target.ownerKind, target.ownerId)
+      .then((res) => {
+        if (!cancelled) setMediaToken(res.token);
+      })
+      .catch(() => {
+        if (!cancelled) setMediaToken(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authEnabled, target.ownerKind, target.ownerId]);
 
   const links = buildNativeLinks({
     origin: window.location.origin,
@@ -33,6 +60,7 @@ export function NativePlayerSheet({ target, onClose, onToast }: NativePlayerShee
     ownerId: target.ownerId,
     title: target.title,
     defaultSubId: target.defaultSubId,
+    token: mediaToken,
   });
 
   return (

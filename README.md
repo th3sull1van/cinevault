@@ -126,7 +126,34 @@ bun run start:server
   CINEVAULT_TMDB_LANGUAGE=en-US
   CINEVAULT_NATIVE_PLAYER=
   CINEVAULT_PORT=8096
+
+  # Single-owner login (disabled by default for local LAN use)
+  CINEVAULT_AUTH_ENABLED=false
+  CINEVAULT_AUTH_USER=
+  CINEVAULT_AUTH_PASSWORD_HASH=
+  CINEVAULT_TRUST_PROXY=false
   ```
+</details>
+
+<details>
+  <summary><strong>🔐 Optional Login &amp; Cloud Hosting Security</strong></summary>
+  <br />
+
+  CineVault ships with **optional single-owner authentication** (Argon2id password verification, constant-time checks, per-IP brute-force rate limiting, signed `HttpOnly` session cookies, and 12-hour scoped HMAC playback tokens for VLC/Infuse/M3U) with **no public account signup**.
+
+  - **Local LAN / desktop (default):** set `CINEVAULT_AUTH_ENABLED=false` (or leave all `CINEVAULT_AUTH_*` variables empty) to skip login completely.
+  - **Public / cloud server (e.g., Oracle Cloud + Caddy HTTPS + `rclone`):**
+    1. Generate a secure Argon2id hash:
+       ```powershell
+       bun run auth:hash -- "your-strong-password"
+       ```
+    2. Add to `.env` (never commit `.env`):
+       ```env
+       CINEVAULT_AUTH_ENABLED=true
+       CINEVAULT_AUTH_USER=your-username
+       CINEVAULT_AUTH_PASSWORD_HASH='...' # or b64:... for Docker Compose / systemd
+       CINEVAULT_TRUST_PROXY=true
+       ```
 </details>
 
 <details>

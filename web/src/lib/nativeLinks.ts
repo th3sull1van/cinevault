@@ -62,18 +62,22 @@ export function chooseWebStreamMode(opts: {
   return "direct";
 }
 
-/** Builds all external playback URLs for a movie or episode. */
+/** Builds all external playback URLs for a movie or episode (attaches `?token=` when auth is enabled). */
 export function buildNativeLinks(opts: {
   origin: string;
   ownerKind: OwnerKind;
   ownerId: number;
   title: string;
   defaultSubId?: number | null;
+  token?: string | null;
 }): NativeLinks {
   const origin = opts.origin.replace(/\/+$/, "");
-  const streamUrl = `${origin}/api/stream/${opts.ownerKind}/${opts.ownerId}`;
-  const subtitleUrl = opts.defaultSubId ? `${origin}/api/subtitles/${opts.defaultSubId}.vtt` : null;
-  const m3uUrl = `${origin}/api/playlist/${opts.ownerKind}/${opts.ownerId}.m3u`;
+  const tokenSuffix = opts.token ? `?token=${encodeURIComponent(opts.token)}` : "";
+  const streamUrl = `${origin}/api/stream/${opts.ownerKind}/${opts.ownerId}${tokenSuffix}`;
+  const subtitleUrl = opts.defaultSubId
+    ? `${origin}/api/subtitles/${opts.defaultSubId}.vtt${tokenSuffix}`
+    : null;
+  const m3uUrl = `${origin}/api/playlist/${opts.ownerKind}/${opts.ownerId}.m3u${tokenSuffix}`;
   const vlcUrl = `vlc://${streamUrl}`;
   const infuseUrl = `infuse://x-callback-url/play?url=${encodeURIComponent(streamUrl)}`;
 

@@ -6,6 +6,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type {
+  AuthStatus,
   ContinueWatchingItem,
   HomeData,
   MediaDetail,
@@ -18,7 +19,7 @@ import type {
   SubtitlePrefs,
   TmdbStatus,
 } from "../../shared/types";
-import { api, setImageCacheVersion } from "./api";
+import { api, setImageCacheVersion, setUnauthorizedHandler } from "./api";
 import { CatalogGrid } from "./components/CatalogGrid";
 import { DetailsModal, type PlayRequest } from "./components/DetailsModal";
 import { HeroBillboard } from "./components/HeroBillboard";
@@ -30,6 +31,7 @@ import { ProfileGate } from "./components/ProfileGate";
 import { HomeSkeleton } from "./components/ui";
 import { WebPlayer } from "./components/WebPlayer";
 
+const LoginGate = lazy(() => import("./components/LoginGate"));
 const SettingsModal = lazy(() => import("./components/SettingsModal"));
 const TmdbIdentifyModal = lazy(() => import("./components/TmdbIdentifyModal"));
 import { useI18n } from "./i18n";
@@ -48,6 +50,7 @@ const ACTIVE_PROFILE_KEY = "cinevault.activeProfileId";
 
 export function App() {
   const { locale, t } = useI18n();
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [booted, setBooted] = useState(false);
@@ -104,7 +107,7 @@ export function App() {
     return list;
   }, []);
 
-  useEffect(() => {
+  const loadAppData = useCallback(async () => {
     void api
       .systemInfo()
       .then((sys) => {
@@ -112,16 +115,81 @@ export function App() {
         setArtVersion(sys.imageCacheVersion);
       })
       .catch(() => {});
-    loadProfiles()
-      .then((list) => {
-        const savedId = Number(localStorage.getItem(ACTIVE_PROFILE_KEY) || "0");
-        if (savedId) {
-          const found = list.find((p) => p.id === savedId);
-          if (found) setActiveProfile(found);
+    const list = await loadProfiles();
+    const savedId = Number(localStorage.getItem(ACTIVE_PROFILE_KEY) || "0");
+    if (savedId) {
+      const found = list.find((p) => p.id === savedId);
+      if (found) setActiveProfile(found);
+    }
+  }, [loadProfiles]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthStatus((prev) =>
+        prev?.enabled ? { ...prev, authenticated: false, username: null } : prev,
+      );
+      setActiveProfile(null);
+      setDetailTarget(null);
+      setSettingsOpen(false);
+      setPlayRequest(null);
+      setNativeSheet(null);
+      setTmdbTarget(null);
+      showToast(t("auth.sessionExpired"));
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [showToast, t]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .authStatus()
+      .then(async (status) => {
+        if (cancelled) return;
+        setAuthStatus(status);
+        if (!status.enabled || status.authenticated) {
+          await loadAppData();
         }
       })
-      .finally(() => setBooted(true));
-  }, [loadProfiles]);
+      .catch(() => {
+        if (!cancelled) {
+          setAuthStatus({ enabled: false, configured: false, authenticated: true, username: null });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setBooted(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAppData]);
+
+  const handleAuthenticated = useCallback(
+    (username: string) => {
+      setAuthStatus({ enabled: true, configured: true, authenticated: true, username });
+      void loadAppData();
+    },
+    [loadAppData],
+  );
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // clear client state regardless
+    }
+    setActiveProfile(null);
+    setHomeData(null);
+    setCatalogItems([]);
+    setDetailTarget(null);
+    setTmdbTarget(null);
+    setSettingsOpen(false);
+    setPlayRequest(null);
+    setNativeSheet(null);
+    setAuthStatus((prev) =>
+      prev ? { ...prev, authenticated: false, username: null } : prev,
+    );
+    showToast(t("auth.signedOut"));
+  }, [showToast, t]);
 
   const loadHome = useCallback(async () => {
     if (!activeProfile) return;
@@ -166,6 +234,7 @@ export function App() {
 
   // Lightweight scan/TMDB status polling (2s when active, 10s when idle)
   useEffect(() => {
+    if (!authStatus || (authStatus.enabled && !authStatus.authenticated)) return;
     let timer: number;
     let cancelled = false;
     let wasScanning = false;
@@ -198,7 +267,7 @@ export function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [loadHome, loadCatalog]);
+  }, [authStatus?.enabled, authStatus?.authenticated, loadHome, loadCatalog]);
 
   const selectProfile = (p: Profile) => {
     localStorage.setItem(ACTIVE_PROFILE_KEY, String(p.id));
@@ -481,6 +550,17 @@ export function App() {
 
   if (!booted) return null;
 
+  if (authStatus?.enabled && !authStatus.authenticated) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <LoginGate configured={authStatus.configured} onAuthenticated={handleAuthenticated} />
+        </Suspense>
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
+  }
+
   if (!activeProfile) {
     return (
       <>
@@ -491,14 +571,17 @@ export function App() {
             await loadProfiles();
           }}
           onToast={showToast}
+          authEnabled={Boolean(authStatus?.enabled)}
+          onLogout={() => void handleLogout()}
         />
         {nativeSheet && (
-        <NativePlayerSheet
-          target={nativeSheet}
-          onClose={() => setNativeSheet(null)}
-          onToast={showToast}
-        />
-      )}
+          <NativePlayerSheet
+            target={nativeSheet}
+            authEnabled={Boolean(authStatus?.enabled)}
+            onClose={() => setNativeSheet(null)}
+            onToast={showToast}
+          />
+        )}
 
       {toast && <div className="toast">{toast}</div>}
       </>
@@ -530,6 +613,8 @@ export function App() {
           localStorage.removeItem(ACTIVE_PROFILE_KEY);
           setActiveProfile(null);
         }}
+        authEnabled={Boolean(authStatus?.enabled)}
+        onLogout={() => void handleLogout()}
       />
 
       <div className="view-stage" key={isSearching ? "search" : tab}>
@@ -712,6 +797,8 @@ export function App() {
               void loadHome();
               void loadCatalog();
             }}
+            authStatus={authStatus}
+            onLogout={() => void handleLogout()}
           />
         </Suspense>
       )}
@@ -734,6 +821,7 @@ export function App() {
       {nativeSheet && (
         <NativePlayerSheet
           target={nativeSheet}
+          authEnabled={Boolean(authStatus?.enabled)}
           onClose={() => setNativeSheet(null)}
           onToast={showToast}
         />

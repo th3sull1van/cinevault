@@ -272,3 +272,10 @@ export interface SystemInfo {
   tmdbConfigured: boolean;
   imageCacheVersion: number;
 }
+
+export interface AuthStatus {
+  enabled: boolean;
+  configured: boolean;
+  authenticated: boolean;
+  username: string | null;
+}

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type {
   AppSettings,
+  AuthStatus,
   DefaultPlayer,
   ImdbSyncStatus,
   Profile,
@@ -18,7 +19,7 @@ import type {
 import { api } from "../api";
 import { SUPPORTED_LOCALES, useI18n, type Locale } from "../i18n";
 import { LOGO_LANG_OPTIONS } from "../lib/artwork";
-import { LogoImdb, LogoTmdb } from "./Icons";
+import { IconLock, IconLogout, LogoImdb, LogoTmdb } from "./Icons";
 import { CheckboxField, ModalSheet } from "./ui";
 
 interface SettingsModalProps {
@@ -33,6 +34,8 @@ interface SettingsModalProps {
   onProfileUpdated: (p: Profile) => void;
   onToast: (msg: string) => void;
   onLibraryChanged: () => void;
+  authStatus?: AuthStatus | null;
+  onLogout?: () => void;
 }
 
 export function SettingsModal({
@@ -47,6 +50,8 @@ export function SettingsModal({
   onProfileUpdated,
   onToast,
   onLibraryChanged,
+  authStatus,
+  onLogout,
 }: SettingsModalProps) {
   const { locale, setLocale, t } = useI18n();
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -410,6 +415,36 @@ export function SettingsModal({
                   </div>
                 )}
                 <small className="settings-hint--xs">{t("settings.tmdbAttribution")}</small>
+              </section>
+
+              <section className="settings-card">
+                <h3 className="brand-heading">
+                  <IconLock size={16} />
+                  <span>{t("auth.securityTitle")}</span>
+                </h3>
+                <div className="auth-status-row">
+                  <span
+                    className={`auth-status-pill ${authStatus?.enabled ? "auth-status-pill--protected" : ""}`}
+                  >
+                    {authStatus?.enabled
+                      ? t("auth.statusProtected", { user: authStatus.username ?? "owner" })
+                      : t("auth.statusOpen")}
+                  </span>
+                  {authStatus?.enabled && onLogout && (
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => {
+                        requestClose();
+                        onLogout();
+                      }}
+                    >
+                      <IconLogout size={15} />
+                      <span>{t("auth.signOut")}</span>
+                    </button>
+                  )}
+                </div>
+                <small className="settings-hint">{t("auth.envHint")}</small>
               </section>
 
               <div className="modal-footer-actions">

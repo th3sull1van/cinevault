@@ -17,6 +17,24 @@ describe("native player links builder", () => {
     expect(links.infuseUrl).toContain("infuse://x-callback-url/play?url=");
     expect(links.androidIntentUrl).toContain("intent://192.168.1.20:8096/api/stream/movie/42");
     expect(links.androidIntentUrl).toContain("S.subtitles_location=");
+    expect(links.streamUrl).not.toContain("?token=");
+  });
+
+  test("appends scoped playback token to stream, subtitle, m3u, and native player deep links", () => {
+    const links = buildNativeLinks({
+      origin: "https://vault.example.com",
+      ownerKind: "episode",
+      ownerId: 7,
+      title: "Pilot",
+      defaultSubId: 12,
+      token: "abc.def+123",
+    });
+    const enc = encodeURIComponent("abc.def+123");
+    expect(links.streamUrl).toBe(`https://vault.example.com/api/stream/episode/7?token=${enc}`);
+    expect(links.subtitleUrl).toBe(`https://vault.example.com/api/subtitles/12.vtt?token=${enc}`);
+    expect(links.m3uUrl).toBe(`https://vault.example.com/api/playlist/episode/7.m3u?token=${enc}`);
+    expect(links.vlcUrl).toBe(`vlc://https://vault.example.com/api/stream/episode/7?token=${enc}`);
+    expect(links.androidIntentUrl).toContain(`token=${enc}`);
   });
 
   test("detects user platform from user agent", () => {
