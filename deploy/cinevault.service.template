@@ -1,0 +1,18 @@
+[Unit]
+Description=CineVault Personal Media Server
+After=network-online.target rclone-gdrive.service
+Wants=network-online.target rclone-gdrive.service
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_DIR__/.env
+Environment=HOME=__HOME__
+ExecStart=__BUN_BIN__ server/src/index.ts
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

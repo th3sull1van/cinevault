@@ -142,7 +142,7 @@ bun run start:server
   CineVault ships with **optional single-owner authentication** (Argon2id password verification, constant-time checks, per-IP brute-force rate limiting, signed `HttpOnly` session cookies, and 12-hour scoped HMAC playback tokens for VLC/Infuse/M3U) with **no public account signup**.
 
   - **Local LAN / desktop (default):** set `CINEVAULT_AUTH_ENABLED=false` (or leave all `CINEVAULT_AUTH_*` variables empty) to skip login completely.
-  - **Public / cloud server (e.g., Oracle Cloud + Caddy HTTPS + `rclone`):**
+  - **Public / cloud server (e.g., Oracle Cloud Always Free + Caddy HTTPS + `rclone`):** see the full guide & 1-command installer in [docs/DEPLOY_ORACLE_CLOUD.md](docs/DEPLOY_ORACLE_CLOUD.md), or configure manually:
     1. Generate a secure Argon2id hash:
        ```powershell
        bun run auth:hash -- "your-strong-password"
@@ -185,6 +185,7 @@ bun run start:server
 | [AGENTS.md](AGENTS.md) | Project map, commands, and engineering invariants for AI agents |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Semantic design tokens, typography, motion, components, and a11y rules |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layered architecture, SQLite schema, and cloud/NAS optimizations |
+| [docs/DEPLOY_ORACLE_CLOUD.md](docs/DEPLOY_ORACLE_CLOUD.md) | 24/7 free cloud hosting guide (Oracle Cloud + `rclone` + Caddy HTTPS + login) |
 | [docs/API.md](docs/API.md) | Complete REST, streaming, HLS, and subtitle endpoint contract |
 | [docs/TESTING_AND_PERFORMANCE.md](docs/TESTING_AND_PERFORMANCE.md) | TDD workflow, test suites, and performance budgets |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records (ADRs) |

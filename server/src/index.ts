@@ -146,7 +146,7 @@ export function createServer(opts: ServerOptions = {}) {
   });
 
   const configuredPort = opts.port ?? db.getSettings().port ?? 8096;
-  const hostname = opts.hostname ?? "0.0.0.0";
+  const hostname = opts.hostname ?? (process.env.CINEVAULT_HOST?.trim() || "0.0.0.0");
 
   function resolveOwnerVideo(ownerKind: OwnerKind, ownerId: number): { videoPath: string | null; title: string; codecInfoJson: string | null } | null {
     if (ownerKind === "movie") {

@@ -1,0 +1,31 @@
+[Unit]
+Description=CineVault Google Drive Mount (rclone)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=__USER__
+Environment=HOME=__HOME__
+ExecStartPre=/bin/mkdir -p __MOUNT_DIR__
+ExecStart=/usr/bin/rclone mount gdrive: __MOUNT_DIR__ \
+  --config __HOME__/.config/rclone/rclone.conf \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size __VFS_CACHE_SIZE__ \
+  --vfs-cache-max-age 72h \
+  --vfs-read-chunk-size 32M \
+  --vfs-read-chunk-size-limit 256M \
+  --vfs-read-ahead 128M \
+  --dir-cache-time 72h \
+  --poll-interval 1m \
+  --vfs-write-back 15s \
+  --buffer-size 32M \
+  --umask 002 \
+  --log-level INFO
+ExecStop=/bin/fusermount3 -uz __MOUNT_DIR__
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target
