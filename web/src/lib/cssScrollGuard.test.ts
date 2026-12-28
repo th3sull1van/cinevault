@@ -392,4 +392,22 @@ describe("CSS vertical scroll safety (iOS PWA & desktop)", () => {
     expect(cardOverlay).toMatch(/z-index\s*:\s*3\b/);
     expect(cardProgress).toMatch(/z-index\s*:\s*4\b/);
   });
+
+  test("MediaEditModal wires permanent media deletion behind inline confirmation and danger styles", () => {
+    const primitives = readFileSync(join(STYLES_DIR, "primitives.css"), "utf8");
+    const modals = readFileSync(join(STYLES_DIR, "modals.css"), "utf8");
+    const editModal = readFileSync(
+      join(import.meta.dir, "..", "components", "MediaEditModal.tsx"),
+      "utf8",
+    );
+
+    expect(editModal).toContain("api.deleteMedia(");
+    expect(editModal).toContain("confirmingDelete");
+    expect(editModal).toContain("settings-card--danger");
+    expect(editModal).toContain("IconTrash");
+    expect(primitives).toMatch(/\.btn--danger\s*\{/);
+    expect(primitives).toMatch(/\.btn--danger-outline\s*\{/);
+    expect(modals).toMatch(/\.settings-card--danger\s*\{/);
+    expect(modals).toMatch(/\.danger-confirm\s*\{/);
+  });
 });

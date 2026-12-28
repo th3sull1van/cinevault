@@ -109,6 +109,11 @@ export const api = {
       `/api/media/${kind}/${id}/titles`,
       { method: "PATCH", body: JSON.stringify(payload) },
     ),
+  deleteMedia: (kind: MediaKind, id: number) =>
+    req<{ ok: boolean; id: number; kind: MediaKind; deletedFiles: boolean }>(
+      `/api/media/${kind}/${id}`,
+      { method: "DELETE" },
+    ),
   probeMedia: (ownerKind: OwnerKind, ownerId: number) =>
     req<{ codec: CodecInfo; subtitles: SubtitleTrack[] }>(`/api/media/${ownerKind}/${ownerId}/probe`, {
       method: "POST",

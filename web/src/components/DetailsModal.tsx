@@ -65,6 +65,7 @@ interface DetailsModalProps {
     id: number,
     payload: { originalTitle: string | null; localizedTitles: Record<string, string> },
   ) => void;
+  onMediaDeleted?: (kind: MediaKind, id: number) => void;
   onToast: (msg: string) => void;
   refreshToken: number;
 }
@@ -119,6 +120,7 @@ export function DetailsModal({
   onOpenTmdb,
   onPosterLogoPositionChanged,
   onMediaTitlesChanged,
+  onMediaDeleted,
   onToast,
   refreshToken,
 }: DetailsModalProps) {
@@ -1192,6 +1194,11 @@ export function DetailsModal({
               onMediaTitlesChanged?.(detail.kind, detail.id, payload);
             }}
             onOpenTmdb={() => onOpenTmdb(detail)}
+            onDeleted={() => {
+              setEditModalOpen(false);
+              onMediaDeleted?.(detail.kind, detail.id);
+              requestClose();
+            }}
             onToast={onToast}
             onClose={() => setEditModalOpen(false)}
           />

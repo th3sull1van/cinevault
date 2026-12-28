@@ -285,6 +285,32 @@ export function App() {
     [],
   );
 
+  const handleMediaDeleted = useCallback(
+    (kind: MediaKind, id: number) => {
+      const keepItem = (item: MediaItem) => !(item.kind === kind && item.id === id);
+      setHomeData((prev) =>
+        prev
+          ? {
+              ...prev,
+              heroItems: prev.heroItems.filter(keepItem),
+              watchlist: prev.watchlist.filter(keepItem),
+              continueWatching: prev.continueWatching.filter(
+                (c) => !(c.kind === kind && c.mediaId === id),
+              ),
+              rows: prev.rows
+                .map((r) => ({ ...r, items: r.items.filter(keepItem) }))
+                .filter((r) => r.items.length > 0),
+            }
+          : prev,
+      );
+      setCatalogItems((prev) => prev.filter(keepItem));
+      setTmdbTarget((prev) => (prev && prev.kind === kind && prev.id === id ? null : prev));
+      void loadHome();
+      void loadCatalog();
+    },
+    [loadHome, loadCatalog],
+  );
+
   const handleToggleWatchlist = useCallback(
     async (itemOrId: MediaItem | number) => {
       if (!activeProfile) return;
@@ -649,6 +675,7 @@ export function App() {
           onOpenTmdb={(d) => setTmdbTarget(d)}
           onPosterLogoPositionChanged={handlePosterLogoPositionChanged}
           onMediaTitlesChanged={handleMediaTitlesChanged}
+          onMediaDeleted={handleMediaDeleted}
           onToast={showToast}
         />
       )}

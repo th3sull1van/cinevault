@@ -167,6 +167,12 @@ export const ptBR: Translations = {
   "details.nativeLaunched": "Abrindo no player nativo do PC host...",
   "details.addedToList": "Adicionado à Minha Lista!",
   "details.removedFromList": "Removido da Minha Lista.",
+  "details.deleteMedia": "Excluir mídia",
+  "details.deleteMediaDesc": "Remove permanentemente este título da biblioteca e apaga a pasta e os arquivos do disco.",
+  "details.deleteConfirm": "Excluir \"{title}\" e todos os arquivos do disco? Esta ação não pode ser desfeita.",
+  "details.confirmDeleteBtn": "Excluir permanentemente",
+  "details.deletingMedia": "Excluindo...",
+  "details.mediaDeleted": "Mídia excluída da biblioteca e do disco.",
 
   // TMDB Identify Modal
   "tmdb.title": "Identificar no TMDB",

@@ -165,6 +165,12 @@ export const en = {
   "details.nativeLaunched": "Opening in native player on the host PC...",
   "details.addedToList": "Added to My List!",
   "details.removedFromList": "Removed from My List.",
+  "details.deleteMedia": "Delete media",
+  "details.deleteMediaDesc": "Permanently removes this title from your library and deletes its folder and files from disk.",
+  "details.deleteConfirm": "Delete \"{title}\" and all its files from disk? This action cannot be undone.",
+  "details.confirmDeleteBtn": "Delete permanently",
+  "details.deletingMedia": "Deleting...",
+  "details.mediaDeleted": "Media deleted from library and disk.",
 
   // TMDB Identify Modal
   "tmdb.title": "Identify on TMDB",

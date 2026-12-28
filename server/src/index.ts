@@ -5,6 +5,7 @@
  */
 
 import { existsSync, statSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { CodecInfo, MediaKind, OwnerKind, PosterLogoPosition, SystemInfo } from "../../shared/types";
 import {
@@ -29,6 +30,7 @@ import {
   type ImageSlot,
 } from "./images";
 import { probeMedia } from "./probe";
+import { assertSafeMediaFolderPath, removeCachedMediaLogos } from "./mediaDelete";
 import { createScanner } from "./scanner";
 import {
   buildM3uPlaylist,
@@ -350,6 +352,43 @@ export function createServer(opts: ServerOptions = {}) {
           detail.availableLogoLangs = mergedLangs;
           if (mergedLangs.length > 0) detail.hasLogo = true;
           return json(detail);
+        }
+
+        if (mediaMatch && method === "DELETE") {
+          const kind = mediaMatch[1] as MediaKind;
+          const id = Number.parseInt(mediaMatch[2]!, 10);
+          const record = db.getMediaPaths(id);
+          if (!record || record.kind !== kind) {
+            return errorJson("Media item not found.", 404);
+          }
+          const settings = db.getSettings();
+          const allowedRoots = kind === "movie" ? [settings.moviesPath] : [settings.showsPath];
+          let safeFolder: string;
+          try {
+            safeFolder = assertSafeMediaFolderPath(record.folderPath, allowedRoots);
+          } catch (err) {
+            return errorJson(err instanceof Error ? err.message : "Invalid media folder path.", 400);
+          }
+
+          let deletedFiles = false;
+          if (existsSync(safeFolder)) {
+            try {
+              await rm(safeFolder, { recursive: true, force: false, maxRetries: 3, retryDelay: 150 });
+              deletedFiles = true;
+            } catch (err) {
+              const code = (err as { code?: string })?.code;
+              const status = code === "EBUSY" || code === "EPERM" || code === "EACCES" ? 409 : 500;
+              return errorJson(
+                err instanceof Error ? err.message : "Failed to delete media files from disk.",
+                status,
+              );
+            }
+          }
+
+          removeCachedMediaLogos(logoCacheDir, kind, id);
+          bumpImageCacheVersion();
+          db.deleteMediaById(id);
+          return json({ ok: true, id, kind, deletedFiles });
         }
 
         const displayMatch = path.match(/^\/api\/media\/(movie|show)\/(\d+)\/display$/);

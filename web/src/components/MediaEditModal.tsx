@@ -9,7 +9,7 @@ import { WORLD_LANGUAGES } from "../../../shared/languages";
 import type { MediaDetail, PosterLogoPosition } from "../../../shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import { IconEdit, IconSearch, LogoTmdb } from "./Icons";
+import { IconEdit, IconSearch, IconTrash, LogoTmdb } from "./Icons";
 import { CodeTag, ModalSheet, SegmentedControl } from "./ui";
 
 interface MediaEditModalProps {
@@ -24,6 +24,7 @@ interface MediaEditModalProps {
     localizedTitles: Record<string, string>;
   }) => void;
   onOpenTmdb: () => void;
+  onDeleted: () => void;
   onToast: (msg: string) => void;
   onClose: () => void;
 }
@@ -37,6 +38,7 @@ export default function MediaEditModal({
   onPosterLogoPositionChange,
   onTitlesSaved,
   onOpenTmdb,
+  onDeleted,
   onToast,
   onClose,
 }: MediaEditModalProps) {
@@ -49,6 +51,8 @@ export default function MediaEditModal({
   const [newTitleLang, setNewTitleLang] = useState(locale === "en" ? "pt-BR" : "en");
   const [newTitleVal, setNewTitleVal] = useState("");
   const [savingTitles, setSavingTitles] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const hasDisplaySection = detail.hasLogo || (detail.availableLogoLangs?.length ?? 0) > 1;
   const activePos: PosterLogoPosition =
@@ -84,6 +88,18 @@ export default function MediaEditModal({
       onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
     } finally {
       setSavingTitles(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await api.deleteMedia(detail.kind, detail.id);
+      onToast(t("details.mediaDeleted"));
+      onDeleted();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t("common.errorGeneric"));
+      setDeleting(false);
     }
   };
 
@@ -238,6 +254,53 @@ export default function MediaEditModal({
                 <span>{t("details.identifyMeta")}</span>
               </button>
             </div>
+          </section>
+
+          <section className="settings-card settings-card--danger">
+            <h3>
+              <IconTrash size={15} />
+              <span>{t("details.deleteMedia")}</span>
+            </h3>
+            <p className="settings-desc">{t("details.deleteMediaDesc")}</p>
+            {!confirmingDelete ? (
+              <div>
+                <button
+                  type="button"
+                  className="btn btn--danger-outline btn--sm modal-card-cta"
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  <IconTrash size={14} />
+                  <span>{t("details.deleteMedia")}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="danger-confirm" role="alert">
+                <p className="danger-confirm__text">
+                  {t("details.deleteConfirm", { title: displayTitle })}
+                </p>
+                <div className="danger-confirm__actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    {t("common.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    disabled={deleting}
+                    onClick={() => void handleDelete()}
+                  >
+                    <IconTrash size={14} />
+                    <span>
+                      {deleting ? t("details.deletingMedia") : t("details.confirmDeleteBtn")}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         </>
       )}
